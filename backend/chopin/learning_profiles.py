@@ -25,6 +25,8 @@ def inherit_both_hands_progress(profile):
                 stage_index=both["stage_index"],
                 streak=0,
                 completed=copy.deepcopy(both["completed"]),
+                automatic_completed=copy.deepcopy(both.get("automatic_completed", {})),
+                manual_streak=False,
             )
     return profile
 

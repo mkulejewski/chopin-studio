@@ -6,6 +6,7 @@ export default defineConfig({
   testMatch: [
     "learning.spec.ts",
     "learning-hands.spec.ts",
+    "learning-manual.spec.ts",
     "learning-pieces.spec.ts",
     "score-certification.spec.ts",
     "fullscreen-modes.spec.ts",

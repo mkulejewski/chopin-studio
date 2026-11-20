@@ -1,6 +1,13 @@
 import { RotateCcw } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
 import { TouchButton as Button } from "../TouchButton";
+import { api, json } from "../api";
+import {
+  downloadJson,
+  progressFilename,
+  ProgressTransfer,
+  type TransferPreview,
+} from "./ProgressTransfer";
 import { range } from "./format";
 import { RoutineEditor } from "./RoutineEditor";
 import type { Config, NoteError, Snapshot, Target } from "./types";
@@ -143,35 +150,59 @@ export function ChunkMap({
           const done = data.profile.completed.some((id) =>
             id.includes(`:hidden:${c.start}:${c.end}`),
           );
-          const className = `learning-chunk ${done ? "done" : ""} ${target?.chunk === i ? "current" : ""}`;
-          return done || resumeLearning ? (
-            <Button
-              key={i}
-              className={className}
-              aria-label={
-                resumeLearning
-                  ? `Return to learning chunk ${range(c.start, c.end)}`
-                  : `Review learned chunk ${range(c.start, c.end)}`
-              }
-              disabled={busy || editing || !!rule}
-              title={
-                resumeLearning
-                  ? "Return to your current learning assignment."
-                  : `Review this chunk. Your current learning position and streak are kept. ${c.focus}`
-              }
-              onClick={() =>
-                void (resumeLearning
-                  ? run("/review/leave")
-                  : run("/review", { chunk_index: i }))
-              }
-            >
-              {resumeLearning ? "↩ " : "✓ "}
-              {range(c.start, c.end)}
-            </Button>
-          ) : (
-            <span key={i} className={className} title={c.focus}>
-              {range(c.start, c.end)}
-            </span>
+          const automatic = Object.keys(
+            data.profile.automatic_completed ?? {},
+          ).some((id) => id.includes(`:hidden:${c.start}:${c.end}`));
+          const manual = data.manual_chunks?.[i];
+          const learnt = manual?.learnt;
+          const current = target?.chunk === i;
+          const className = `learning-chunk ${done || learnt ? "done" : ""} ${current ? "current" : ""}`;
+          const canReview = (done || learnt) && data.ready;
+          return (
+            <div key={i} className={className} title={c.focus}>
+              {canReview || resumeLearning ? (
+                <Button
+                  aria-label={
+                    resumeLearning
+                      ? `Return to learning chunk ${range(c.start, c.end)}`
+                      : `Review learned chunk ${range(c.start, c.end)}`
+                  }
+                  disabled={busy || editing || !!rule}
+                  onClick={() =>
+                    void (resumeLearning
+                      ? run("/review/leave")
+                      : run("/review", { chunk_index: i }))
+                  }
+                >
+                  {resumeLearning ? "↩ " : "✓ "}
+                  {range(c.start, c.end)}
+                </Button>
+              ) : (
+                <span>{range(c.start, c.end)}</span>
+              )}
+              <small>
+                {[
+                  learnt && "Manually marked learnt",
+                  done &&
+                    (automatic
+                      ? "Automatically completed"
+                      : "Recall stage complete"),
+                  manual?.review && "Previous flag needs review",
+                  current && "Current",
+                ]
+                  .filter(Boolean)
+                  .join(" · ") || "Unstudied"}
+              </small>
+              <Button
+                disabled={busy || editing}
+                aria-label={`${learnt ? "Reverse learnt flag" : "Mark as learnt"} for measures ${c.start}–${c.end}`}
+                onClick={() =>
+                  void run(`/manual/${i}`, { learnt: !learnt }, "PUT")
+                }
+              >
+                {learnt ? "Reverse learnt flag" : "Mark as learnt"}
+              </Button>
+            </div>
           );
         })}
       </div>
@@ -211,6 +242,30 @@ export function ChunkMap({
           </p>
         </details>
       </div>
+      <details>
+        <summary>Learning progress import and export</summary>
+        <ProgressTransfer
+          save={async () => {
+            downloadJson(
+              progressFilename,
+              await api("/learning/progress/export"),
+            );
+            return "Learning progress exported.";
+          }}
+          preview={(document) =>
+            api<TransferPreview>(
+              "/learning/progress/import",
+              json("POST", { document }),
+            )
+          }
+          apply={(document, token, decisions) =>
+            api<TransferPreview>(
+              "/learning/progress/import",
+              json("POST", { document, token, decisions }),
+            )
+          }
+        />
+      </details>
       {editing && config && (
         <RoutineEditor
           chunkText={chunkText}

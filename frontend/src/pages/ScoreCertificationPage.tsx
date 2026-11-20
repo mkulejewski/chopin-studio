@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { downloadJson } from "../learning/ProgressTransfer";
 import { api, json, type Piece, type Settings, type Volume } from "../api";
 import { pitchLabel } from "../comparisonScore";
 import { StaffNotation } from "../components/StaffNotation";
@@ -375,6 +376,7 @@ export function ScoreCertificationPage({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notationError, setNotationError] = useState("");
+  const [mobileStatus, setMobileStatus] = useState("");
   const [review, setReview] = useState<Review | null>(null);
   const [live, setLive] = useState<Live | null>(null);
   const [measureNumber, setMeasureNumber] = useState<number | null>(null);
@@ -644,6 +646,24 @@ export function ScoreCertificationPage({
                 ` · ${active.correction_count} saved score corrections included`}
             </p>
           )}
+          <div className="button-row">
+            <Button
+              disabled={busy || !!active}
+              onClick={() => {
+                setError("");
+                void api(`${endpoint}/mobile-content`)
+                  .then((value) =>
+                    downloadJson(
+                      `chopin-mobile-content-${piece.id}.json`,
+                      value,
+                    ),
+                  )
+                  .catch((failure: Error) => setError(failure.message));
+              }}
+            >
+              Export approved Android content
+            </Button>
+          </div>
           <div className="button-row certification-capture">
             {active ? (
               <>
@@ -791,6 +811,39 @@ export function ScoreCertificationPage({
                       reference only · {review.extra_count} played only ·{" "}
                       {review.played_count} MIDI attacks
                     </p>
+                    {take.origin === "certification" &&
+                      state &&
+                      take.start_measure === state.measures[0]?.number &&
+                      take.end_measure === state.measures.at(-1)?.number &&
+                      !take.through_pause &&
+                      !review.missing_count &&
+                      !review.extra_count && (
+                        <div className="button-row">
+                          <Button
+                            disabled={busy}
+                            onClick={() => {
+                              setBusy(true);
+                              setMobileStatus("");
+                              void api(
+                                `${endpoint}/${take.id}/approve-mobile`,
+                                { method: "POST" },
+                              )
+                                .then(() =>
+                                  setMobileStatus(
+                                    "Full-score reference approved for an Android snapshot.",
+                                  ),
+                                )
+                                .catch((failure: Error) =>
+                                  setError(failure.message),
+                                )
+                                .finally(() => setBusy(false));
+                            }}
+                          >
+                            Approve full score for Android
+                          </Button>
+                        </div>
+                      )}
+                    {mobileStatus && <p role="status">{mobileStatus}</p>}
                     <p className="muted">
                       Red marks pitch differences. Compare proposed edits with
                       the scan. Passages with repeated pitches can admit more

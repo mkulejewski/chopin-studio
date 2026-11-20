@@ -13,7 +13,7 @@ BUNDLES = {
 REVIEW_PAUSE_SECONDS = 2
 HANDS = ("both", "right", "left")
 HAND_LABELS = {"both": "both hands", "right": "right hand", "left": "left hand"}
-PROGRESS_FIELDS = ("stage_index", "streak", "completed", "manual_advances")
+PROGRESS_FIELDS = ("stage_index", "streak", "completed", "manual_advances", "automatic_completed", "manual_streak")
 
 DEFAULTS = {
     "visible": 3,

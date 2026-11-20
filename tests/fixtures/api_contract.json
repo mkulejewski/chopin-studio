@@ -376,6 +376,19 @@
         "title": "LiveContext",
         "type": "object"
       },
+      "ManualLearnt": {
+        "properties": {
+          "learnt": {
+            "title": "Learnt",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "learnt"
+        ],
+        "title": "ManualLearnt",
+        "type": "object"
+      },
       "ObjectiveRequest": {
         "properties": {
           "category": {
@@ -1799,6 +1812,38 @@
         "summary": "Catalogue"
       }
     },
+    "/api/learning/progress/export": {
+      "get": {
+        "operationId": "portable_export_api_learning_progress_export_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Portable Export"
+      }
+    },
+    "/api/learning/progress/import": {
+      "post": {
+        "operationId": "portable_import_api_learning_progress_import_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Portable Import"
+      }
+    },
     "/api/learning/selection": {
       "post": {
         "operationId": "select_piece_api_learning_selection_post",
@@ -2211,6 +2256,62 @@
           }
         },
         "summary": "Select Hand"
+      }
+    },
+    "/api/learning/{piece}/manual/{index}": {
+      "put": {
+        "operationId": "mark_learnt_api_learning__piece__manual__index__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "piece",
+            "required": true,
+            "schema": {
+              "title": "Piece",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "index",
+            "required": true,
+            "schema": {
+              "title": "Index",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualLearnt"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mark Learnt"
       }
     },
     "/api/learning/{piece}/pause": {
@@ -4001,6 +4102,43 @@
         "summary": "Certification State"
       }
     },
+    "/api/score-certification/{piece}/mobile-content": {
+      "get": {
+        "operationId": "export_mobile_content_api_score_certification__piece__mobile_content_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "piece",
+            "required": true,
+            "schema": {
+              "title": "Piece",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Mobile Content"
+      }
+    },
     "/api/score-certification/{piece}/start": {
       "post": {
         "operationId": "start_certification_api_score_certification__piece__start_post",
@@ -4048,6 +4186,52 @@
           }
         },
         "summary": "Start Certification"
+      }
+    },
+    "/api/score-certification/{piece}/{ident}/approve-mobile": {
+      "post": {
+        "operationId": "approve_mobile_api_score_certification__piece___ident__approve_mobile_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "piece",
+            "required": true,
+            "schema": {
+              "title": "Piece",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "ident",
+            "required": true,
+            "schema": {
+              "title": "Ident",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Approve Mobile"
       }
     },
     "/api/score-certification/{piece}/{ident}/finish": {

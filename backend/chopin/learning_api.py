@@ -2,11 +2,13 @@
 import time
 from functools import wraps
 from typing import Literal
-from fastapi import HTTPException, Depends
+import json
+from fastapi import HTTPException, Depends, Request
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 from .learning import BUNDLES, Learning, LearningSelection
 from .learning_source import reviewed_reference
+from .learning_transfer import MAX_BYTES, export_progress, merge_progress
 
 
 class PieceChoice(BaseModel):
@@ -62,6 +64,10 @@ class ReferenceCorrection(BaseModel):
     replacement: str = Field(default='', max_length=12)
     reason: str = Field(min_length=1, max_length=1000)
     action: Literal['replace', 'revoke'] = 'replace'
+
+
+class ManualLearnt(BaseModel):
+    learnt: bool
 
 
 class HandChoice(BaseModel):
@@ -125,6 +131,32 @@ def attach_learning_routes(app, selection: LearningSelection):
             app.state.learning = selection.select(choice.piece_id)
             return {'selected_piece': choice.piece_id}
 
+    @app.get('/api/learning/progress/export')
+    def portable_export():
+        return export_progress(selection.profile_store, 'chopin-studio-linux')
+
+    @app.post('/api/learning/progress/import')
+    async def portable_import(request: Request):
+        payload = bytearray()
+        async for chunk in request.stream():
+            payload.extend(chunk)
+            if len(payload) > MAX_BYTES:
+                raise HTTPException(413, 'Learning progress file is too large.')
+        try:
+            body = json.loads(payload)
+            doc = body['document']
+            if not isinstance(body, dict) or not set(body) <= {'document', 'token', 'decisions'}:
+                raise ValueError()
+        except (ValueError, UnicodeError, KeyError, TypeError, RecursionError) as exc:
+            raise HTTPException(422, 'Invalid Learning progress file.') from exc
+        from starlette.concurrency import run_in_threadpool
+
+        def merge():
+            with selection_lock:
+                return merge_progress(selection.profile_store, doc, token=body.get('token'),
+                                      decisions=body.get('decisions'))
+        return await run_in_threadpool(merge)
+
     @app.get('/api/learning/{piece}')
     @serialized
     def get(piece: str, learning: Learning = Depends(current)):
@@ -147,6 +179,12 @@ def attach_learning_routes(app, selection: LearningSelection):
     def configure(piece: str, update: PlanUpdate, learning: Learning = Depends(current)):
         check(piece)
         return learning.configure(update.config.model_dump(), [c.model_dump() for c in update.chunks] if update.chunks is not None else None)
+
+    @app.put('/api/learning/{piece}/manual/{index}')
+    @serialized
+    def mark_learnt(piece: str, index: int, choice: ManualLearnt, learning: Learning = Depends(current)):
+        check(piece)
+        return learning.mark_chunk(index, choice.learnt)
 
     @app.put('/api/learning/{piece}/hand')
     @serialized

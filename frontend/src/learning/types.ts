@@ -82,6 +82,7 @@ export type Snapshot = {
   source_notice: string;
   controller_error: string | null;
   target_page: number;
+  manual_chunks: { learnt: boolean; review: boolean }[];
   profile: {
     previous_profile?: { revision: string };
     config: Config;
@@ -93,6 +94,7 @@ export type Snapshot = {
     generation: number;
     streak: number;
     completed: string[];
+    automatic_completed?: Record<string, unknown>;
   };
   target: Target | null;
   learning_target: Target | null;

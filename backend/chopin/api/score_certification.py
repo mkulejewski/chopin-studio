@@ -3,6 +3,7 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from ..mobile_content import approve, approved_entry, manifest
 from ..score_certification import CertificationEnded, CertificationNotFound, CertificationUnavailable
 
 
@@ -29,6 +30,16 @@ def certification_router(studio):
     @router.get('/{piece}')
     def certification_state(piece: str):
         return call(certification.state, piece)
+
+    @router.get('/{piece}/mobile-content')
+    def export_mobile_content(piece: str):
+        certification.bundle(piece)
+        with certification.lifecycle_lock:
+            return manifest([approved_entry(studio.store, piece)])
+
+    @router.post('/{piece}/{ident}/approve-mobile')
+    def approve_mobile(piece: str, ident: str):
+        return call(approve, certification, piece, ident)
 
     @router.post('/{piece}/start')
     def start_certification(piece: str, scope: CertificationRange = CertificationRange()):

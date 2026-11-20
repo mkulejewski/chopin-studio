@@ -13,7 +13,7 @@ import threading
 import time
 import uuid
 
-from .midi_files import journal_events
+from .learning_transfer import chunk_flags, mark, reference_fingerprint
 
 from .learning_definition import (
     BUNDLE as BUNDLE, BUNDLES as BUNDLES, DEFAULTS as DEFAULTS, HANDS as HANDS,
@@ -31,9 +31,10 @@ from .learning_source import LearningSource, reviewed_reference
 
 
 class Learning:
-    def __init__(self, store, recorder, piece_id='e25-1'):
+    def __init__(self, store, recorder, piece_id='e25-1', *, profile_store=None, source=None):
         self.piece_id = piece_id
         self.store, self.recorder = store, recorder
+        self.profile_store = profile_store or store
         self.lock = threading.RLock()
         self.active = None
         self.review_target = None
@@ -45,7 +46,7 @@ class Learning:
         self.staff_matcher = None
         self.staff_attempt = None
         self.last_pedal_repeat = 0
-        self.source = LearningSource(store)
+        self.source = source or LearningSource(store)
         self.last_frontend = time.monotonic()
         self.error = None
         store.execute("UPDATE learning_attempts SET status='interrupted' WHERE status='recording' AND piece_id=?", (piece_id,))
@@ -54,13 +55,18 @@ class Learning:
         return lesson() if self.piece_id == 'e25-1' else lesson(self.piece_id)
 
     def automatic_ready(self):
-        return reviewed_reference(self.lesson())
+        return reviewed_reference(self.lesson()) and self.source.automatic_ready(self.lesson())
 
     def profile(self):
-        return load_profile(self.store, self.lesson())
+        return load_profile(self.profile_store, self.lesson())
 
     def save(self, profile):
-        save_profile(self.store, self.lesson(), profile)
+        save_profile(self.profile_store, self.lesson(), profile)
+
+    def mark_chunk(self, index, learnt):
+        with self.lock:
+            mark(self.profile_store, self.lesson(), self.profile(), index, learnt)
+            return self.snapshot()
 
     def source_status(self):
         return self.source.status(self.lesson())
@@ -99,7 +105,7 @@ class Learning:
                 row['target'] = json.loads(row['target'])
                 row['result'] = json.loads(row['result']) if row['result'] else None
             return {'lesson': {k: v for k, v in bundle.items() if k not in ('measures', 'chunks')},
-                    'profile': profile, 'stages': sequence, 'automatic_ready': self.automatic_ready(), 'target': target, 'learning_target': learning_target, 'ready': ready,
+                    'profile': profile, 'manual_chunks': chunk_flags(self.profile_store, bundle, profile), 'stages': sequence, 'automatic_ready': self.automatic_ready(), 'target': target, 'learning_target': learning_target, 'ready': ready,
                     'review': {'active': self.review_target is not None, 'learned_start': learned_start, 'learned_end': learned_end,
                                'current_start': (min(learning_target['start'], learned_start if learned_start is not None else learning_target['start']) if learning_target else learned_start) if independent else bundle['measures'][0]['number'],
                                'current_end': max(learning_target['end'], learned_end or learning_target['end']) if learning_target else learned_end},
@@ -153,12 +159,12 @@ class Learning:
                     c['label'] = f"{c['start']}–{c['end']}"
                 same = [(c['start'], c['end'], c['focus']) for c in chunks] == [(c['start'], c['end'], c['focus']) for c in profile['chunks']]
                 if not same:
-                    profile.update(chunks=chunks, stage_index=0, streak=0, completed=[], hand_progress={})
+                    profile.update(chunks=chunks, stage_index=0, streak=0, completed=[], automatic_completed={}, hand_progress={})
                     profile['generation'] += 1
             # Repetition requirements are shared across all hand modes.
-            profile['streak'] = 0
+            profile.update(streak=0, manual_streak=False)
             for progress in profile['hand_progress'].values():
-                progress['streak'] = 0
+                progress.update(streak=0, manual_streak=False)
             self.save(profile)
             return self.snapshot()
 
@@ -188,7 +194,7 @@ class Learning:
                 if not 0 <= chunk_index < len(snap['profile']['chunks']):
                     raise ValueError('Unknown chunk.')
                 chunk = snap['profile']['chunks'][chunk_index]
-                if not any(t['kind']=='hidden' and t['chunk']==chunk_index and t['id'] in snap['profile']['completed'] for t in snap['stages']):
+                if not snap['manual_chunks'][chunk_index]['learnt'] and not any(t['kind']=='hidden' and t['chunk']==chunk_index and t['id'] in snap['profile']['completed'] for t in snap['stages']):
                     raise ValueError('This chunk has not been learned yet.')
                 start, end = chunk['start'], chunk['end']
             if end is None or start is None:
@@ -224,7 +230,8 @@ class Learning:
             ident = uuid.uuid4().hex
             profile = snap['profile']
             target = {**snap['target'], 'hand': profile['hand'], 'config': profile['config'], 'variants': profile.get('corrections', []) + profile['variants'],
-                      'generation': profile['generation'], 'streak_before': profile['streak']}
+                      'generation': profile['generation'], 'streak_before': profile['streak'],
+                      'manual_streak_known': 'manual_streak' in profile}
             sid = self.recorder.start(midi_enabled=True, microphone_enabled=False)
             self.store.execute("UPDATE sessions SET source='learning',name=? WHERE id=?", (f"Learning {self.lesson()['title']} · {target['start']}–{target['end']} · {target['kind']} · {HAND_LABELS[profile['hand']]} · {ident[:6]}", sid))
             self.recorder.mark('learning_attempt', {'id': ident, 'piece_id': self.piece_id, 'target': target})
@@ -258,7 +265,7 @@ class Learning:
             return self.snapshot()
 
     def _observed(self, sid):
-        events = list(journal_events(self.store.root / 'sessions' / sid / 'events.jsonl'))
+        events = self.recorder.read_events(sid)
         return [e['message']['note'] for e in events if e.get('message', {}).get('type') == 'note_on'
                 and e['message'].get('velocity', 0) > 0], events
 
@@ -286,6 +293,8 @@ class Learning:
             result['passed'] = bool(result['passed'] and capture_ok and source_ok and not assisted and not aborted)
             if not capture_ok or not source_ok:
                 result['notice'] = 'Recording or edition integrity could not be confirmed. Progress has not advanced.'
+            elif aborted and not self.recorder.retains_history:
+                result['notice'] = 'Attempt stopped without grading. The recording is temporary.'
             elif aborted:
                 result['notice'] = ('Take automatically restarted after a pitch/order mismatch; MIDI saved without evaluation. Your correct-attempt streak is unchanged.' if auto_restarted else
                                     'Take restarted; MIDI saved without evaluation. Your correct-attempt streak is unchanged.' if restarted else
@@ -296,17 +305,27 @@ class Learning:
             profile = self.profile()
             is_review = active['target']['kind'] == 'review'
             if is_review:
-                result['notice'] += ' Review saved; learning position and streak unchanged.'
+                result['notice'] += ' Review preserves Learning position and streak.'
             if not is_review and result['passed']:
                 profile['streak'] += 1
                 kind = active['target']['kind']
                 required = profile['config'][kind] if kind in ('visible', 'hidden') else profile['config']['connections']
                 if profile['streak'] >= required:
-                    profile['completed'].append(active['target']['id'])
+                    stage_id = active['target']['id']
+                    if not profile.get('manual_streak') and (
+                            not self.recorder.retains_history or profile['streak'] == 1
+                            or active['target'].get('manual_streak_known')):
+                        profile.setdefault('automatic_completed', {})[stage_id] = {
+                            'hand': profile['hand'], 'at': datetime.now(timezone.utc).isoformat(),
+                            'method': result['version'], 'reference': reference_fingerprint(self.lesson(), profile['corrections']),
+                        }
+                    profile['completed'].append(stage_id)
                     profile['stage_index'] += 1
-                    profile['streak'] = 0
+                    profile.update(streak=0, manual_streak=False)
+                else:
+                    profile.setdefault('manual_streak', profile['streak'] > 1)
             elif not is_review and not restarted and not preserve_streak:
-                profile['streak'] = 0
+                profile.update(streak=0, manual_streak=False)
             next_review = self.review_target
             # A rewind records from the affected bar through the original end;
             # its assessment remains distinct from the interrupted full range.
@@ -326,18 +345,12 @@ class Learning:
                     next_review = {**self.review_target, 'review_complete': True}
                     result_notice = ' Expanding review complete: all learned chunks recalled.'
                 result['notice'] += result_notice
-            # Store attempt result and advancement in a single transaction.
-            inherit_both_hands_progress(profile)
-            with self.store.lock:
-                try:
-                    self.store.db.execute('UPDATE learning_attempts SET status=?,result=? WHERE id=?',
-                        ('restarted' if restarted else 'paused' if aborted else 'evaluated', json.dumps(result), active['id']))
-                    self.store.db.execute('INSERT OR REPLACE INTO learning_profiles VALUES(?,?,?)',
-                        (self.piece_id, self.lesson()['revision'], json.dumps(profile)))
-                    self.store.db.commit()
-                except Exception:
-                    self.store.db.rollback()
-                    raise
+            # The desktop commits history and progress together. The phone
+            # retains attempt evidence only in its memory-backed store.
+            with self.store.transaction():
+                self.store.execute('UPDATE learning_attempts SET status=?,result=? WHERE id=?',
+                    ('restarted' if restarted else 'paused' if aborted else 'evaluated', json.dumps(result), active['id']))
+                self.save(profile)
             self.review_target = next_review
             self.active = None
             self.pending = time.time()+REVIEW_PAUSE_SECONDS if not is_review and profile['config']['auto_continue'] and result['passed'] and not aborted and source_ok and capture_ok and profile['stage_index'] < len(stages(profile['chunks'], self.lesson())) else None
@@ -497,12 +510,13 @@ class Learning:
             if before is None:
                 raise ValueError('This older take has no saved streak snapshot. Make a new attempt to use memory judgement.')
             profile['streak'] = before+1
+            profile['manual_streak'] = True
             kind = target['kind']
             required = profile['config'][kind] if kind in ('visible', 'hidden') else profile['config']['connections']
             if profile['streak'] >= required:
                 profile['completed'].append(target['id'])
                 profile['stage_index'] += 1
-                profile['streak'] = 0
+                profile.update(streak=0, manual_streak=False)
             result.update(manual_accepted=True, accepted_at=datetime.now(timezone.utc).isoformat(),
                           acceptance_reason='Pianist declares the passage remembered despite accidental key errors.')
             # The original passed=False, errors and notice remain unchanged.
@@ -545,7 +559,7 @@ class Learning:
                 'reason': 'Pianist chose the next stage by self-assessment.'})
             profile['completed'].append(stage_id)
             profile['stage_index'] += 1
-            profile['streak'] = 0
+            profile.update(streak=0, manual_streak=False)
             self.save(profile)
             self.pending = time.time()+REVIEW_PAUSE_SECONDS if profile['config']['auto_continue'] and profile['stage_index'] < len(sequence) else None
             return self.snapshot()
@@ -562,7 +576,7 @@ class Learning:
             self.pending = None
             self.review_target = None
             p = self.profile()
-            p.update(stage_index=0, streak=0, completed=[], generation=p['generation']+1)
+            p.update(stage_index=0, streak=0, completed=[], generation=p['generation']+1, automatic_completed={}, manual_streak=False)
             self.save(p)
             return self.snapshot()
 
@@ -599,7 +613,8 @@ class Learning:
                     continue
                 progress['stage_index'] = min(progress['stage_index'], affected)
                 progress['completed'] = progress['completed'][:progress['stage_index']]
-                progress['streak'] = 0
+                progress['automatic_completed'] = {stage_id: evidence for stage_id, evidence in progress.get('automatic_completed', {}).items() if stage_id in progress['completed']}
+                progress.update(streak=0, manual_streak=False)
             profile['generation'] += 1
             self.save(profile)
             return self.snapshot()
@@ -632,9 +647,7 @@ class Learning:
                 raise ValueError('This take has no MIDI or uses a different reference revision.')
             active = bool(self.active and self.active['id'] == attempt_id)
             if active:
-                with self.recorder.lock:
-                    if self.recorder.active == row['session_id'] and not self.recorder.journal.closed:
-                        self.recorder.journal.flush()
+                self.recorder.events_ready()
             try:
                 observed, _ = self._observed(row['session_id'])
             except OSError as exc:
@@ -687,10 +700,8 @@ class Learning:
                 return
             # The writer is authoritative. Flush pending writes before reading;
             # never take notes from the lossy live-recognition queue.
-            with self.recorder.lock:
-                if not self.recorder.queue.empty():
-                    return
-                self.recorder.journal.flush()
+            if not self.recorder.events_ready():
+                return
             with self.recorder.input_lock:
                 notes_down = any(self.recorder.notes.values())
             observed, events = self._observed(self.active['session_id'])
@@ -718,23 +729,29 @@ class Learning:
 class LearningSelection:
     """One active lesson per application, with independent saved profiles."""
 
-    def __init__(self, store, recorder):
+    def __init__(self, store, recorder, *, profile_store=None, source=None, pieces=BUNDLES):
         self.store, self.recorder = store, recorder
+        self.profile_store = profile_store or store
+        self.source = source
+        self.pieces = pieces
         self.lock = threading.RLock()
-        selected = store.setting('learning_piece', 'e25-1')
-        if selected not in BUNDLES:
-            selected = 'e25-1'
-        self.current = Learning(store, recorder, selected)
+        selected = self.profile_store.setting('learning_piece', 'e25-1')
+        if selected not in pieces:
+            selected = next(iter(pieces))
+        self.current = self.controller(selected)
         self.controllers = {selected: self.current}
 
+    def controller(self, piece):
+        return Learning(self.store, self.recorder, piece, profile_store=self.profile_store, source=self.source)
+
     def select(self, piece):
-        if piece not in BUNDLES:
+        if piece not in self.pieces:
             raise ValueError('No approved lesson exists for this piece.')
         with self.lock:
             if self.current.piece_id != piece:
                 self.current.pause()
                 if piece not in self.controllers:
-                    self.controllers[piece] = Learning(self.store, self.recorder, piece)
+                    self.controllers[piece] = self.controller(piece)
                 self.current = self.controllers[piece]
-            self.store.set_setting('learning_piece', piece)
+            self.profile_store.set_setting('learning_piece', piece)
             return self.current

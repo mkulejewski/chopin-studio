@@ -508,3 +508,25 @@ together on both staves. Red crosses mark the original pitches, and red
 noteheads mark their corrections. Select a measure directly or cycle through
 changed measures with **Previous changed measure** and **Next changed measure**.
 The review uses the saved manual correction snapshot.
+
+
+## Mark chunks as learnt and transfer progress
+
+Linux's **Your chunk map** and Android's **Lesson controls** show manual learnt
+flags for the selected hand. Choose **Mark as learnt** or **Reverse learnt flag**
+at any chunk. This personal status leaves stage order, pitch results, historical
+attempts and personal mastery intact. On Linux a flagged chunk can be selected
+for review directly. Android can browse and review any chunk without moving its
+saved stage. Reference corrections or changed boundaries can leave earlier flags
+requiring review for the new content.
+
+Use the import/export controls under the Linux chunk map or the Android
+**Progress** workspace to merge hand-specific manual flags over an offline
+file. Preview compatibility and resolve any concurrent conflicting confirmations.
+The file and merge contract is described in [Portable progress](LEARNING_PROGRESS_FORMAT.md).
+
+After a saved, unpaused and pitch-matching full-score certification, the Linux
+Score certification page offers **Approve full score for Android**. Select
+**Export approved Android content** to use that revision when packaging the
+phone app. Changes to the effective corrections require another compatible
+approval. See [Android content preparation](ANDROID_PORT.md#approve-and-prepare-a-fixed-musical-snapshot).

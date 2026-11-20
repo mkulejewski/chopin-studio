@@ -17,6 +17,9 @@ DISCONNECT_GRACE = 15
 
 
 class Recorder:
+    retains_history = True
+    publishes_live = True
+
     def __init__(self, store, microphone_input: MicrophoneInput | None = None):
         self.store = store
         self.lock = threading.RLock()
@@ -145,6 +148,17 @@ class Recorder:
                 self.mark('device_status', {'connected': self.device_connected})
             return ident
 
+    def events_ready(self):
+        with self.lock:
+            if not self.active:
+                return True
+            if not self.journal.closed:
+                self.journal.flush()
+            return self.queue.empty()
+
+    def read_events(self, ident):
+        return list(journal_events(self.store.root / 'sessions' / ident / 'events.jsonl'))
+
     def set_device_connected(self, connected):
         with self.input_lock:
             if connected:
@@ -255,10 +269,11 @@ class Recorder:
             if kind == 'control_change' and str(message['control']) in self.pedals:
                 self.pedals[str(message['control'])] = message['value']
             command = self._pedal(message, now / 1e9)
-            try:
-                self.live_queue.put_nowait({'t': now / 1e9, 'message': message})
-            except queue.Full:
-                self.live_overflow = True
+            if self.publishes_live:
+                try:
+                    self.live_queue.put_nowait({'t': now / 1e9, 'message': message})
+                except queue.Full:
+                    self.live_overflow = True
             if self.active and self.midi_enabled and now >= self.epoch:
                 self._enqueue({'t': (now - self.epoch) / 1e9, 'message': message, 'application_command': command})
 

@@ -12,6 +12,9 @@ class LearningSource:
         self.store = store
         self.pdf_cache = None
 
+    def automatic_ready(self, bundle):
+        return reviewed_reference(bundle)
+
     def status(self, bundle):
         automatic_ready = reviewed_reference(bundle)
         if bundle.get('analysis_status') not in ('model-reviewed', 'human-reviewed') or (not automatic_ready and not bundle.get('allow_scan_study')):

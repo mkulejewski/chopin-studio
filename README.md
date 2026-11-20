@@ -174,6 +174,13 @@ for a standalone MIDI-first phone app. See the [port plan](docs/ANDROID_PORT.md)
 
 Completed agent changes are validated and committed locally by default. See the [agent instructions](AGENTS.md).
 
+On the shared laptop, run local validation through `scripts/test-capped`.
+It runs one job at a time and limits the whole process tree to one logical CPU,
+a 3 GiB memory ceiling with reclaim pressure from 2 GiB, zero swap and 256
+processes or threads. It lowers CPU and I/O priority. For example, run
+`scripts/test-capped .venv/bin/python -m pytest -q` from the repository root,
+or `scripts/test-capped pnpm --dir frontend test` for frontend tests.
+
 The backend is Python/FastAPI; the interface is React/TypeScript. These commands assume installation has completed; development commands use pnpm:
 
 ```sh

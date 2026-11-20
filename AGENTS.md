@@ -50,6 +50,13 @@
 
 ## Validation and completion
 
+- The laptop is also the user's work machine. Run local tests, test services,
+  browser checks, APK builds and emulators inside `scripts/test-capped`. Run
+  one validation job at a time. The launcher requires kernel-enforced
+  aggregate CPU, memory, swap and process limits before it starts a command.
+  If the scope is unavailable, use an isolated environment with equivalent
+  limits. Use a dedicated ADB server inside the emulator's capped scope.
+
 Run checks appropriate to the changed behavior using the existing environment and package manager:
 
 | Change | Check from repository root |

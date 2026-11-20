@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Keep local validation below the laptop's interactive resource budget.
+set -euo pipefail
+
+if (( $# == 0 )); then
+    echo 'Usage: scripts/test-capped command [arguments ...]' >&2
+    exit 2
+fi
+
+runtime_dir=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+if [[ ! -d "$runtime_dir" || ! -O "$runtime_dir" ]]; then
+    echo 'An active systemd user session is required for capped validation.' >&2
+    exit 1
+fi
+exec 9>"$runtime_dir/chopin-studio-validation.lock"
+if ! flock -n 9; then
+    echo 'Chopin Studio validation is already running on this laptop.' >&2
+    exit 1
+fi
+
+unit="chopin-studio-validation-$$"
+cleanup() {
+    systemctl --user stop "$unit.scope" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+systemd-run --user --scope --quiet --collect --unit="$unit" \
+    --property=CPUQuota=100% --property=CPUWeight=10 \
+    --property=MemoryHigh=2G --property=MemoryMax=3G --property=MemorySwapMax=0 \
+    --property=TasksMax=256 --property=IOWeight=10 \
+    bash -c '
+        set -euo pipefail
+        IFS=: read -r hierarchy controllers path < /proc/self/cgroup
+        group="/sys/fs/cgroup$path"
+        if [[ "$hierarchy" != 0 || "$path" != */chopin-studio-validation-*.scope ]] ||
+           ! read -r quota period < "$group/cpu.max" ||
+           [[ "$quota" == max || "$quota" -gt "$period" ]] ||
+           [[ $(<"$group/memory.high") != 2147483648 ||
+              $(<"$group/memory.max") != 3221225472 ||
+              $(<"$group/memory.swap.max") != 0 ||
+              $(<"$group/pids.max") != 256 ]]; then
+            echo "Validation limits are unavailable. The command was not started." >&2
+            exit 1
+        fi
+        exec nice -n 15 ionice -c 3 -- "$@"
+    ' capped-validation "$@"

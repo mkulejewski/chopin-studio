@@ -2,6 +2,11 @@
 
 Reviewed against the working tree on **2026-11-19**. Unchecked items below are documented plans, incomplete extensions or unverified acceptance work, not scheduled commitments. See [Roadmap](ROADMAP.md) for available workflows and [the earlier documentation review](IMPLEMENTATION_REVIEW.md) for historical context.
 
+## Shared laptop validation
+
+- [x] Put local validation in a single resource-capped systemd scope with CPU,
+  memory, swap and process limits and lower scheduling priority.
+
 ## Multiplatform Stage 1 and future standalone Android app
 
 - [x] Keep the musical engine and SQLite services shared. Inject device,

@@ -22,3 +22,10 @@ playwright-report/
 *.krn
 output/edition-pilot/
 output/verified-counterparts/
+android/.gradle/
+android/local.properties
+android/**/build/
+*.jks
+*.keystore
+*.apk
+frontend/dist-mobile/

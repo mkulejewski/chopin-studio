@@ -16,7 +16,7 @@ touchscreen still need hands-on acceptance.
 Shared services use SQLite WAL, app-private local paths and desktop-tested
 file/directory synchronization. Another host must verify its filesystem
 durability, on-device Python packaging, timestamp alignment and lifecycle
-behavior. See the [future Android port plan](ANDROID_PORT.md) and
+behavior. See the [Android companion and hardware checks](ANDROID_PORT.md) and
 [Stage 1 validation](VALIDATION.md#2026-11-19--linux-platform-refactor).
 
 ## Milestone 1 — recorder and library

@@ -1,13 +1,13 @@
 # Future work and acceptance checklist
 
-Reviewed against the working tree on **2026-11-19**. Unchecked items below are documented plans, incomplete extensions or unverified acceptance work, not scheduled commitments. See [Roadmap](ROADMAP.md) for available workflows and [the earlier documentation review](IMPLEMENTATION_REVIEW.md) for historical context.
+Reviewed against the working tree on **2026-11-20**. Unchecked items below are documented plans, incomplete extensions or unverified acceptance work, not scheduled commitments. See [Roadmap](ROADMAP.md) for available workflows and [the earlier documentation review](IMPLEMENTATION_REVIEW.md) for historical context.
 
 ## Shared laptop validation
 
 - [x] Put local validation in a single resource-capped systemd scope with CPU,
   memory, swap and process limits and lower scheduling priority.
 
-## Multiplatform Stage 1 and future standalone Android app
+## Multiplatform and standalone Android
 
 - [x] Keep the musical engine and SQLite services shared. Inject device,
   rendering and durability contracts and compose the Linux implementation
@@ -18,21 +18,22 @@ Reviewed against the working tree on **2026-11-19**. Unchecked items below are d
   velocity, pedal commands, hardware playback and capture, long sessions and
   touchscreen interaction.
 
-For the standalone Android phone port, see [Android port](ANDROID_PORT.md).
+- [x] Build the standalone offline Kotlin/Chaquopy phone APK with an embedded
+  React interface, bounded memory-only capture, landscape chunk notation,
+  shared Learning and local Practice feedback.
+- [x] Add explicit full-score Android content approval/export, independent
+  manual learnt flags, and conflict-aware offline progress exchange with Linux.
+- [ ] Complete the user's full-score Aeolian Harp approval and build with that
+  production manifest. Repeat for each additional certified piece.
+- [ ] Validate AP-470 and generic physical USB devices, cable/permission
+  recovery, screen-lock recording, long sessions and the signed release path.
+- [ ] Evaluate live position indication in phone scores, faithful measured
+  transcriptions, private PDF/crop viewing, tablet/two-page layouts and
+  Android audio enhancements.
+- [ ] Consider optional local sync through the
+  [Home Assistant roadmap](ROADMAP.md#optional-home-assistant-integration).
 
-- [ ] Verify the portable Python packages for Android, including numerical
-  libraries and native wheels, and select an embedded Python integration.
-- [ ] Implement MIDI I/O, native MIDI parsing, USB permissions and attach/detach.
-- [ ] Build foreground recording ownership and Android lifecycle/recovery,
-  including offline recording across Activity loss and screen lock.
-- [ ] Implement app-private storage, staged import/export, backups and restore.
-- [ ] Integrate the Python engine with a compact React phone workspace.
-- [ ] Produce signed installable APKs and validate AP-470 over direct USB-C/OTG,
-  generic MIDI keyboards and offline capture/analysis on physical phones.
-
-Defer tablet UI, two-page PDF and multi-panel tablet Learning, continuous
-horizontally scrolling phone notation, precise original-score measure cropping,
-Android microphone/audio enhancements and network/multi-device sync.
+See [Android build, operation and acceptance](ANDROID_PORT.md).
 
 ## Completed Score certification
 

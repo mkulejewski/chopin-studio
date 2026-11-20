@@ -717,3 +717,41 @@ Read-only forensic inspection identified a missed opening return in the latest r
 Validation: **377 backend tests passed**, clean exit, with two dependency deprecation warnings. Synthetic coverage includes bass-first/treble-first rolled chords after early, later and full preceding takes; a repeated short opening motif; exact timestamps; ornamented written returns; disjoint endpoint evidence; and rebuild preservation of original capture bytes, undo history and overlapping Keep protection. Existing capture/recovery, retention, timeline, reference-quality and live-following checks passed. The previously failing live lifecycle test used a piece-only mocked recognition result without the reference identity needed for edition-bound page maps; its fixture now retains a real synthetic reference/alignment while scripting the recognition verdict. No production navigation gate was weakened to satisfy that test. Ruff correctness/import checks on changed recognition modules and boundary tests, and git diff checks, passed.
 
 The reported recording was corrected separately from testing through the existing undoable timeline editor with the checked prior revision: one abandoned attempt followed by the complete retake. Two new range/revision-bound analyses and reports were added. Historical analysis rows and the previous timeline snapshot remain available; all five original capture files, including original MIDI, journal, microphone audio and metadata, were fingerprint-verified unchanged before and after commit. The stopped app was not launched, migrated or seeded, no device was opened, and no automatic audio cleanup was run. No personal recording or score data was added to regression fixtures or Git. Other saved timelines were not changed. Physical live-recognition acceptance beyond the diagnosed saved case remains open; arbitrary ornaments, severe errors and ambiguous repeat routes are still estimates, not guaranteed recognition.
+
+## 2026-11-20 — standalone Android Learning companion
+
+- Built and installed the Android 15-targeted debug APK for `arm64-v8a` and
+  `x86_64`, minimum API 24. Verified the APK signature and 16 KiB zip alignment.
+  Checked its packaged resources for three provisional studies and absence of
+  score PDFs, recordings, application databases and the seeded desktop
+  personal catalogue.
+- Three JVM MIDI-framing tests checked fragmentation, running status, clock
+  interleaving, SysEx, timestamps, CC88, pedal bytes, note-on zero and release
+  velocity. Three instrumented tests ran on an isolated Android 15 x86_64
+  emulator before the final WebView zoom adjustment. They exercised the
+  packaged Python matcher and RapidFuzz, complete
+  play-through and assistance rules, progress-only persistence, the shared
+  monotonic clock and synthetic capture across Activity recreation.
+- The isolated emulator displayed the installed app and landscape notation in
+  airplane mode. A manual flag survived an in-place APK update and force-stop.
+  Physical USB attach/detach, foreground notification Stop
+  with a connected instrument, screen-lock capture and long real takes remain
+  open. Release signing with the user's key and approved full-score content
+  remain open.
+- The full backend suite passed 412 tests. The targeted mobile suite
+  subsequently passed 16 tests including fault latching through the final
+  capture fence. It also covered abrupt process death, chunk notation and
+  spelling in all three hands/pieces, bidirectional manual flag transfer, stale
+  content, conflicting/repeated imports and preservation of desktop sessions.
+  Ruff passed for the changed Python code.
+- The TypeScript production build and 49 Vitest tests passed. Headless desktop
+  Playwright passed 141 general, 51 Learning/fullscreen and 30 Sessions checks,
+  plus 3 desktop manual flag/import checks across the configured viewports.
+  The general and Learning suites each skipped 9 executions requiring the
+  exact private reviewed PDF. The isolated 844×363 phone test ran under the
+  shared-laptop cap. It confirmed that the notation fits at default zoom, zoom
+  increases the SVG size, manual scrolling works and hidden recall removes
+  expected score elements. The capped synthetic mobile suite also passed.
+- The validation launcher was checked against the kernel's cgroup limits for
+  CPU, memory, swap and tasks. The smoke check verified idle I/O scheduling,
+  rejection of overlapping launches and cleanup of background children.

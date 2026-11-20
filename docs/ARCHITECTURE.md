@@ -28,7 +28,20 @@ can wake it via `request_reconnect()`. Optional facilities can be absent. Shared
 services can be exercised without a listener, a frontend, a default user path,
 or a physical device. See the [baseline dependency audit](PLATFORM_AUDIT.md),
 [adapter tests](../tests/test_platform_contracts.py) and
-[future port contract](ANDROID_PORT.md).
+[Android host](ANDROID_PORT.md).
+
+## Android host
+
+Kotlin owns Android USB MIDI, notification/service lifecycle and document and
+share intents. Its bounded native FIFO delivers ordered messages through
+`MidiInputDriver` into the shared input and capability monitor. The phone
+composes the existing Learning controller directly with a memory-backed
+recorder and SQLite connection for current takes. A separate persistent
+profile store keeps personal progress. This host has no Linux recording
+recovery, renderer or session analysis jobs. It runs shared performance and
+recognition on current Practice evidence and receives edition verification
+from the immutable approved content manifest. React is packaged in a dedicated
+WebView, with exact-origin and main-frame message checks and no socket server.
 
 ## Local service and storage
 

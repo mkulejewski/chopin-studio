@@ -8,7 +8,13 @@ from fractions import Fraction
 import xml.etree.ElementTree as ET
 
 
-def attack_score_xml(bundle):
+def attack_score_xml(bundle, *, hand="both", corrections=(), schematic=False):
+    from .learning_definition import HANDS
+
+    if hand not in HANDS:
+        raise ValueError("Choose both, right or left hand.")
+    selected = (1, 2) if hand == "both" else (1,) if hand == "right" else (2,)
+    rules = {correction["note_id"]: correction for correction in corrections}
     provisional = bundle.get('reference_status', 'model-reviewed') not in ('model-reviewed', 'human-reviewed')
     def element(parent, tag, text=None, **attributes):
         child = ET.SubElement(parent, tag, attributes)
@@ -34,18 +40,20 @@ def attack_score_xml(bundle):
         if index==0:
             time = element(attributes,'time')
             element(time,'senza-misura')
-            element(attributes,'staves',2)
-            for staff,sign,line in [(1,'G',2),(2,'F',4)]:
-                clef=element(attributes,'clef',number=str(staff))
+            element(attributes,'staves',len(selected))
+            for position, staff in enumerate(selected, 1):
+                sign, line = ('G', 2) if staff == 1 else ('F', 4)
+                clef=element(attributes,'clef',number=str(position))
                 element(clef,'sign',sign)
                 element(clef,'line',line)
+        if index == 0 and not schematic:
             direction=element(measure,'direction',placement='above')
             words=element(direction,'direction-type')
             element(words,'words',('PROVISIONAL digital draft; full note review pending. No automatic pitch verdict. ' if provisional else '')+
                     'Unmeasured ordered attacks. Printed grace notes required; ornament repetitions flexible. Consult Paderewski for rhythm, sustain, fingering and expression.')
         cursors=[]
-        for staff in (1,2):
-            if staff==2 and cursors[0]:
+        for rendered_staff, staff in enumerate(selected, 1):
+            if rendered_staff == 2 and cursors[0]:
                 backup=element(measure,'backup')
                 element(backup,'duration',cursors[0])
             cursor=0
@@ -58,7 +66,7 @@ def attack_score_xml(bundle):
                 for change in list(key_changes):
                     if Fraction(change['beat'])<=position:
                         attrs=element(measure,'attributes')
-                        key=element(attrs,'key',number=str(staff))
+                        key=element(attrs,'key',number=str(rendered_staff))
                         element(key,'fifths',change['fifths'])
                         key_changes.remove(change)
                 if gi==0:
@@ -68,36 +76,47 @@ def attack_score_xml(bundle):
                             element(n,'grace',slash='yes')
                             p=element(n,'pitch')
                             for tag in ('step','alter','octave'):element(p,tag,note[tag])
-                            element(n,'voice',staff)
+                            element(n,'voice',rendered_staff)
                             element(n,'type','eighth')
                             element(n,'notehead','normal',parentheses='yes')
-                            element(n,'staff',staff)
+                            element(n,'staff',rendered_staff)
                 grace=position in graces
                 ornaments=[o for o in bundle.get('ornaments',[]) if o['measure']==source['number'] and o['staff']==staff
                            and Fraction(o.get('notation_beat',o.get('beat',3)))==position and o.get('kind') in ('trill','short-trill')]
-                for ni,note in enumerate(spellings):
+                edited = []
+                for ni, note in enumerate(spellings):
+                    rule = rules.get(f"m{source['number']}:s{staff}:g{gi}:n{ni}")
+                    if rule is None:
+                        edited.append(note)
+                    elif rule['action'] == 'replace':
+                        edited.append(rule['spelling'])
+                if not edited:
+                    continue
+                for ni,note in enumerate(edited):
                     n=element(measure,'note')
                     if grace:element(n,'grace',slash='yes')
                     if ni:element(n,'chord')
                     p=element(n,'pitch')
                     for tag in ('step','alter','octave'):element(p,tag,note[tag])
                     if not grace:element(n,'duration',64)
-                    element(n,'voice',staff)
+                    element(n,'voice',rendered_staff)
                     element(n,'type','eighth' if grace else 'quarter')
-                    element(n,'staff',staff)
+                    if schematic and not grace:
+                        element(n,'stem','none')
+                    element(n,'staff',rendered_staff)
                     if ni==0 and ornaments:
                         notation=element(n,'notations')
                         marks=element(notation,'ornaments')
                         for ornament in ornaments:
                             element(marks,'trill-mark' if ornament['kind']=='trill' else 'inverted-mordent')
                 if not grace:cursor+=64
-            if not source['staves'][staff-1]:
+            if not cursor and not any(Fraction(beat) in graces for beat, _ in source['staves'][staff-1]):
                 n=element(measure,'note')
                 element(n,'rest',measure='yes')
                 element(n,'duration',64)
-                element(n,'voice',staff)
+                element(n,'voice',rendered_staff)
                 element(n,'type','quarter')
-                element(n,'staff',staff)
+                element(n,'staff',rendered_staff)
                 cursor=64
             cursors.append(cursor)
     ET.indent(root)

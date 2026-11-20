@@ -41,3 +41,27 @@ shared response types, score hooks and ordered stylesheet scopes are implemented
 Measured analytics optimizations and incremental Ruff/Prettier/CI configuration
 are documented in [Refactoring](REFACTORING.md). This work adds no musical feature
 or redesigned workflow; physical/long-duration/cloud acceptance stays separate.
+
+
+## Optional Home Assistant integration
+
+Consider an opt-in companion service, add-on or database hosted alongside
+Home Assistant. A future service could share user-owned Paderewski PDFs,
+reviewed digital counterparts, versioned lesson snapshots, manual learnt
+flags, compatible stage summaries and review history. It could also share
+other Chopin Studio state such as repertoire, objectives, selected reports and
+aggregate technical statistics.
+
+A future recording repository would require an explicit upload selection at
+the device, including a preview of the data being transferred. The initial
+phone design keeps recordings in memory and has no retained recording archive.
+Any future opt-in upload feature needs its own consent and retention design.
+
+Design the service for offline-first operation and network outages. Plan
+approved local-network discovery, device enrolment and revocation, scoped
+authentication and authorization, encrypted transport, data ownership and
+repository backups. Use versioned schemas and reference fingerprints. Keep
+stable device/change identities, portable import/export and explicit conflict
+resolution. The [progress envelope](LEARNING_PROGRESS_FORMAT.md) is reusable
+as the manual evidence exchange format. The standalone companion operates
+without Home Assistant or any network service.

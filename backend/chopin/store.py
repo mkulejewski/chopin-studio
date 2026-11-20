@@ -8,19 +8,21 @@ from .platform.files import LOCAL_FILES, StorageFiles
 
 
 class Store:
-    def __init__(self, root: Path, *, files: StorageFiles = LOCAL_FILES):
+    def __init__(self, root: Path, *, files: StorageFiles = LOCAL_FILES, memory=False, catalogue=None):
         self.root = root
         self.files = files
-        root.mkdir(parents=True, exist_ok=True, mode=0o700)
-        for name in ('sessions', 'scores', 'imports', 'references', 'audio', 'reports', 'exports'):
-            (root / name).mkdir(exist_ok=True)
+        if not memory:
+            root.mkdir(parents=True, exist_ok=True, mode=0o700)
+            if catalogue is None:
+                for name in ('sessions', 'scores', 'imports', 'references', 'audio', 'reports', 'exports'):
+                    (root / name).mkdir(exist_ok=True)
         self.lock = threading.RLock()
         self._transaction_depth = 0
-        self.db = sqlite3.connect(root / 'studio.sqlite3', check_same_thread=False)
+        self.db = sqlite3.connect(':memory:' if memory else root / 'studio.sqlite3', check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         if self.db.execute('PRAGMA user_version').fetchone()[0] > 7:
             raise RuntimeError('Database was created by a newer Chopin Studio; upgrade before opening it')
-        self.db.execute('PRAGMA journal_mode=WAL')
+        self.db.execute('PRAGMA temp_store=MEMORY' if memory else 'PRAGMA journal_mode=WAL')
         self.db.execute('PRAGMA foreign_keys=ON')
         version = self.db.execute('PRAGMA user_version').fetchone()[0]
         try:
@@ -33,7 +35,15 @@ class Store:
             self.db.close()
             raise
         self.db.commit()
-        self.seed()
+        if catalogue is None:
+            self.seed()
+        else:
+            with self.transaction():
+                for piece, title in catalogue:
+                    self.execute(
+                        'INSERT OR IGNORE INTO pieces(id,title,genre,opus,musical_key) VALUES(?,?,?,?,?)',
+                        (piece, title, '', '', ''),
+                    )
 
     def query(self, sql, args=()):
         with self.lock:

@@ -167,8 +167,20 @@ are available through the local device capability API. See the
 
 The base Python package is for engine and service use. For a manual Linux
 application install, use `.venv/bin/python -m pip install -e '.[linux,web]'`. The standard installer
-already installs those extras. Android is future work
-for a standalone MIDI-first phone app. See the [port plan](docs/ANDROID_PORT.md).
+already installs those extras.
+
+The [standalone Android companion](docs/ANDROID_PORT.md) includes landscape
+Learning chunks, USB MIDI capture, temporary local feedback and hand-specific
+learnt flags. The debug APK includes provisional studies for Aeolian Harp,
+Heroic Polonaise and Nocturne Op. 15 No. 1. Enable trusted automatic
+advancement by approving the exact full-score counterpart on Linux and
+building an APK with that approved manifest.
+
+On both platforms, use **Mark as learnt** in Learning to record independent
+self-assessment, or **Reverse learnt flag** to undo it. Transfer those changes
+offline using the [Learning progress file](docs/LEARNING_PROGRESS_FORMAT.md).
+Android retains progress across compatible updates and discards temporary
+takes when you exit. Linux continues to retain its existing recording library.
 
 ## Development and further reading
 

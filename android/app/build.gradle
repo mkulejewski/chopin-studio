@@ -1,0 +1,110 @@
+plugins {
+    id 'com.android.application' version '8.9.2'
+    id 'org.jetbrains.kotlin.android' version '2.1.21'
+    id 'com.chaquo.python' version '17.2.0'
+}
+
+def hostPython = providers.environmentVariable('CHOPIN_BUILD_PYTHON').orElse('python3.12')
+def approvalFiles = providers.gradleProperty('contentManifests').orElse('')
+def abis = providers.gradleProperty('chopinAbis').orElse('arm64-v8a,x86_64')
+def repo = rootProject.projectDir.parentFile
+
+android {
+    namespace 'org.chopinstudio.mobile'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'org.chopinstudio.mobile'
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName '0.3.0'
+        ndk { abiFilters.addAll(abis.get().split(',').toList()) }
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+    }
+    buildFeatures { buildConfig true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = '17' }
+    signingConfigs {
+        release {
+            if (System.getenv('CHOPIN_KEYSTORE')) {
+                storeFile file(System.getenv('CHOPIN_KEYSTORE'))
+                storePassword System.getenv('CHOPIN_STORE_PASSWORD')
+                keyAlias System.getenv('CHOPIN_KEY_ALIAS')
+                keyPassword System.getenv('CHOPIN_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (System.getenv('CHOPIN_KEYSTORE')) signingConfig signingConfigs.release
+        }
+    }
+    sourceSets {
+        main.assets.srcDirs += layout.buildDirectory.dir('generated/mobile-assets').get().asFile
+    }
+}
+
+chaquopy {
+    defaultConfig {
+        version = '3.12'
+        buildPython(hostPython.get())
+        pip {
+            install 'mido==1.3.3'
+            install 'packaging==24.2'
+        }
+    }
+    sourceSets {
+        main.srcDir layout.buildDirectory.dir('generated/mobile-python').get().asFile
+        main.exclude '**/__pycache__/**', '**/*.pyc'
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.13.0'
+    implementation 'androidx.core:core:1.16.0'
+    testImplementation 'junit:junit:4.13.2'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+}
+
+def prepareUi = tasks.register('prepareMobileUi', Exec) {
+    workingDir new File(repo, 'frontend')
+    commandLine 'pnpm', 'exec', 'vite', 'build', '--config', 'vite.mobile.config.ts',
+        '--outDir', layout.buildDirectory.dir('generated/mobile-assets/ui').get().asFile.absolutePath
+    inputs.files(fileTree(new File(repo, 'frontend/src')), fileTree(new File(repo, 'frontend/mobile')),
+                 new File(repo, 'frontend/vite.mobile.config.ts'), new File(repo, 'frontend/pnpm-lock.yaml'))
+    outputs.dir layout.buildDirectory.dir('generated/mobile-assets/ui')
+}
+
+def prepareContent = tasks.register('prepareMobileContent', Exec) {
+    workingDir repo
+    environment 'PYTHONPATH', new File(repo, 'backend').absolutePath
+    commandLine hostPython.get(), 'scripts/prepare_android.py',
+        layout.buildDirectory.dir('generated/mobile-assets').get().asFile.absolutePath,
+        layout.buildDirectory.dir('generated/mobile-python').get().asFile.absolutePath,
+        *approvalFiles.get().split(',').findAll { !it.isBlank() }
+    inputs.property 'approvals', approvalFiles.get()
+    inputs.files(approvalFiles.get().split(',').findAll { !it.isBlank() }.collect { file(it) })
+    inputs.files(fileTree(new File(repo, 'backend/chopin')) { exclude '**/__pycache__/**' }, new File(repo, 'scripts/prepare_android.py'))
+    outputs.file layout.buildDirectory.file('generated/mobile-assets/content.json')
+    outputs.dir layout.buildDirectory.dir('generated/mobile-python')
+}
+
+tasks.named('preBuild') {
+    dependsOn prepareUi, prepareContent
+}
+
+tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
+    doFirst {
+        if (approvalFiles.get().isBlank()) {
+            throw new GradleException('A release requires -PcontentManifests with approved desktop content exports.')
+        }
+    }
+}
+
+tasks.configureEach {
+    if (name.endsWith('PythonSources')) dependsOn prepareContent
+}

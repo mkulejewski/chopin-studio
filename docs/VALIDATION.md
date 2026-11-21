@@ -1,5 +1,12 @@
 # Validation history
 
+## 2026-11-21 — Compact Linux chunk map
+
+- The capped production build, **49** frontend unit tests and **3** headless
+  browser checks passed. The browser checks cover the shared legend, compact
+  tile bounds, 44-pixel touch targets, toggling a flag by touch and keyboard,
+  and the existing portable progress exchange at all three viewport sizes.
+
 ## 2026-11-21 — Certification undo and live notation
 
 - Capped validation passed **416** backend tests, **49** frontend unit tests,

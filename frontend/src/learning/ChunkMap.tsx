@@ -1,4 +1,9 @@
-import { RotateCcw } from "lucide-react";
+import {
+  BookmarkMinus,
+  BookmarkPlus,
+  CornerUpLeft,
+  RotateCcw,
+} from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
 import { TouchButton as Button } from "../TouchButton";
 import { api, json } from "../api";
@@ -52,7 +57,7 @@ export function ChunkMap({
   onError,
 }: Props) {
   return (
-    <div className="learning-card">
+    <div className="learning-card learning-chunk-map">
       <div className="section-heading">
         <h2>Your chunk map</h2>
         <Button
@@ -91,6 +96,14 @@ export function ChunkMap({
           </p>
         </details>
       )}
+      <div className="learning-chunk-legend" aria-label="Chunk map actions">
+        <span>
+          <BookmarkPlus size={16} aria-hidden="true" /> Mark as learnt
+        </span>
+        <span>
+          <BookmarkMinus size={16} aria-hidden="true" /> Mark as unlearnt
+        </span>
+      </div>
       <div className="learning-chunks">
         <Button
           className={`learning-chunk learning-chunk-review ${data.review.active && target?.start === data.review.learned_start && target?.end === reviewEnd ? "current" : ""}`}
@@ -156,16 +169,59 @@ export function ChunkMap({
           const manual = data.manual_chunks?.[i];
           const learnt = manual?.learnt;
           const current = target?.chunk === i;
-          const className = `learning-chunk ${done || learnt ? "done" : ""} ${current ? "current" : ""}`;
+          const className = `learning-chunk learning-chunk-card ${done || learnt ? "done" : ""} ${current ? "current" : ""}`;
           const canReview = (done || learnt) && data.ready;
+          const measures = range(c.start, c.end);
+          const flagAction = learnt ? "Mark as unlearnt" : "Mark as learnt";
+          const FlagIcon = learnt ? BookmarkMinus : BookmarkPlus;
+          const StatusIcon = resumeLearning ? CornerUpLeft : RotateCcw;
+          const status = manual?.review
+            ? "Check flag"
+            : learnt
+              ? "Learnt"
+              : done
+                ? "Recalled"
+                : "Unstudied";
+          const statusDetails = [
+            learnt && "Manually marked learnt",
+            done &&
+              (automatic ? "Automatically completed" : "Recall stage complete"),
+            manual?.review && "Previous flag needs review",
+            current && "Current",
+          ]
+            .filter(Boolean)
+            .join(" · ");
+          const chunkLabel = (
+            <span className="learning-chunk-label">
+              <strong>
+                {measures}
+                {(canReview || resumeLearning) && (
+                  <StatusIcon size={12} aria-hidden="true" />
+                )}
+              </strong>
+              <small
+                title={statusDetails || status}
+                aria-label={statusDetails || status}
+              >
+                {status}
+              </small>
+            </span>
+          );
           return (
-            <div key={i} className={className} title={c.focus}>
+            <div
+              key={i}
+              className={className}
+              title={c.focus}
+              aria-current={current ? "step" : undefined}
+            >
               {canReview || resumeLearning ? (
                 <Button
+                  className="learning-chunk-select"
+                  aria-description={statusDetails || status}
                   aria-label={
                     resumeLearning
-                      ? `Return to learning chunk ${range(c.start, c.end)}`
-                      : `Review learned chunk ${range(c.start, c.end)}`
+                      ? `Return to learning chunk ${measures}`
+                      : `Review learned chunk ${measures}`
                   }
                   disabled={busy || editing || !!rule}
                   onClick={() =>
@@ -174,33 +230,21 @@ export function ChunkMap({
                       : run("/review", { chunk_index: i }))
                   }
                 >
-                  {resumeLearning ? "↩ " : "✓ "}
-                  {range(c.start, c.end)}
+                  {chunkLabel}
                 </Button>
               ) : (
-                <span>{range(c.start, c.end)}</span>
+                chunkLabel
               )}
-              <small>
-                {[
-                  learnt && "Manually marked learnt",
-                  done &&
-                    (automatic
-                      ? "Automatically completed"
-                      : "Recall stage complete"),
-                  manual?.review && "Previous flag needs review",
-                  current && "Current",
-                ]
-                  .filter(Boolean)
-                  .join(" · ") || "Unstudied"}
-              </small>
               <Button
+                className="learning-chunk-flag"
                 disabled={busy || editing}
-                aria-label={`${learnt ? "Reverse learnt flag" : "Mark as learnt"} for measures ${c.start}–${c.end}`}
+                aria-label={`${flagAction} for measures ${c.start}–${c.end}`}
+                title={flagAction}
                 onClick={() =>
                   void run(`/manual/${i}`, { learnt: !learnt }, "PUT")
                 }
               >
-                {learnt ? "Reverse learnt flag" : "Mark as learnt"}
+                <FlagIcon size={18} aria-hidden="true" />
               </Button>
             </div>
           );

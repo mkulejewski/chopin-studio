@@ -522,10 +522,13 @@ The review uses the saved manual correction snapshot.
 
 ## Mark chunks as learnt and transfer progress
 
-Linux's **Your chunk map** and Android's **Lesson controls** show manual learnt
-flags for the selected hand. Choose **Mark as learnt** or **Reverse learnt flag**
-at any chunk. This personal status leaves stage order, pitch results, historical
-attempts and personal mastery intact. On Linux a flagged chunk can be selected
+Linux's **Your chunk map** packs measure ranges and short status labels into
+compact tiles. Use the bookmark plus icon to mark a chunk as learnt and the
+bookmark minus icon to clear that manual flag. The legend repeats both actions.
+Android's **Lesson controls** uses the text buttons **Mark as learnt** and
+**Reverse learnt flag**. Both platforms record the flag for the selected hand.
+This personal status leaves stage order, pitch results, historical attempts
+and personal mastery intact. On Linux a flagged chunk can be selected
 for review directly. Android can browse and review any chunk without moving its
 saved stage. Reference corrections or changed boundaries can leave earlier flags
 requiring review for the new content.

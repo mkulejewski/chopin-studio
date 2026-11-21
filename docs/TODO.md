@@ -38,6 +38,10 @@ Reviewed against the working tree on **2026-11-20**. Unchecked items below are d
 
 See [Android build, operation and acceptance](ANDROID_PORT.md).
 
+## Completed Linux chunk map update
+
+- [x] Compact the chunk map with responsive tiles, labelled bookmark icons for manual learnt flags and a shared action legend.
+
 ## Completed Linux repertoire export
 
 - [x] Refresh `exports/my-repertoire.md` on orderly shutdown with personal notes,

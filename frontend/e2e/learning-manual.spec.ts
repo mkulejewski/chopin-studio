@@ -20,17 +20,36 @@ test("Learning toggles a manual hand flag and previews a portable import without
     exact: true,
   });
   const reverse = page.getByRole("button", {
-    name: `Reverse learnt flag for measures ${start}–${end}`,
+    name: `Mark as unlearnt for measures ${start}–${end}`,
     exact: true,
   });
-  await mark.click();
+  const tiles = page.locator(".learning-chunk-card");
+  const card = tiles.first();
+  await expect(page.getByText("Mark as learnt", { exact: true })).toHaveCount(
+    1,
+  );
+  await expect(page.getByText("Mark as unlearnt", { exact: true })).toHaveCount(
+    1,
+  );
+  await mark.scrollIntoViewIfNeeded();
+  const action = (await mark.boundingBox())!;
+  const tile = (await card.boundingBox())!;
+  const nextTile = (await tiles.nth(1).boundingBox())!;
+  expect(action.width).toBeGreaterThanOrEqual(44);
+  expect(action.height).toBeGreaterThanOrEqual(44);
+  expect(tile.height).toBeLessThanOrEqual(52);
+  const grid = (await page.locator(".learning-chunks").boundingBox())!;
+  expect(action.x + action.width).toBeLessThanOrEqual(grid.x + grid.width);
+  if (grid.width >= 230) expect(nextTile.y).toBe(tile.y);
+  await mark.tap();
   await expect(reverse).toBeVisible();
+  await expect(card.locator("small")).toHaveText("Learnt");
   const progress = await (
     await request.get("/api/learning/progress/export")
   ).json();
   expect(progress.changes.at(-1).target.hand).toBe("right");
   expect(progress.changes.at(-1).learnt).toBe(true);
-  await reverse.click();
+  await reverse.press("Enter");
   await expect(mark).toBeVisible();
   await page.getByText("Learning progress import and export").click();
   await page

@@ -48,6 +48,7 @@ See [Android build, operation and acceptance](ANDROID_PORT.md).
 
 - [x] Add independent, edition-bound MIDI read-through with live registration staves, inclusive measure ranges, a learned-range shortcut and review through a pause point.
 - [x] Save measure-by-measure pitch comparisons, tentative score edit proposals and optional snapshots of Learning score corrections with the certification take.
+- [x] Align live certification staves to the selected score range and provide note-level undo during capture and take-level undo after saving.
 - [x] Show all hand-entered corrections together on both staves and navigate by changed measure. Cross out the original pitch and show the correction as a red notehead.
 - [ ] Verify the workflow on a physical piano and touchscreen, including a slow two-staff read-through and a pause inside a chord or measure.
 

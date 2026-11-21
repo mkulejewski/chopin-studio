@@ -1248,6 +1248,20 @@
         "title": "TimelineEdit",
         "type": "object"
       },
+      "UndoAttack": {
+        "properties": {
+          "attack_index": {
+            "exclusiveMinimum": 0.0,
+            "title": "Attack Index",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "attack_index"
+        ],
+        "title": "UndoAttack",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -4416,6 +4430,108 @@
           }
         },
         "summary": "Certification Review"
+      }
+    },
+    "/api/score-certification/{piece}/{ident}/undo": {
+      "post": {
+        "operationId": "undo_certification_take_api_score_certification__piece___ident__undo_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "piece",
+            "required": true,
+            "schema": {
+              "title": "Piece",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "ident",
+            "required": true,
+            "schema": {
+              "title": "Ident",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Undo Certification Take"
+      }
+    },
+    "/api/score-certification/{piece}/{ident}/undo-attack": {
+      "post": {
+        "operationId": "undo_certification_attack_api_score_certification__piece___ident__undo_attack_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "piece",
+            "required": true,
+            "schema": {
+              "title": "Piece",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "ident",
+            "required": true,
+            "schema": {
+              "title": "Ident",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoAttack"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Undo Certification Attack"
       }
     },
     "/api/segments/{ident}/analyse": {

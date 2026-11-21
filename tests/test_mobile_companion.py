@@ -11,7 +11,7 @@ import pytest
 from chopin.learning_definition import lesson
 from chopin.learning_matching import reference_groups
 from chopin.learning_transfer import export_progress, mark, merge_progress, reference_fingerprint
-from chopin.mobile_content import MobileSource, approve, approved_entry, descriptor, development_manifest, manifest
+from chopin.mobile_content import MobileSource, approve, approved_entry, descriptor, development_manifest, manifest, validate_entry
 from chopin.mobile_studio import MobileStudio
 from chopin.score_certification import ScoreCertification
 from chopin.certification_matching import written_attacks
@@ -219,6 +219,10 @@ def test_approval_demands_exact_source_and_explicit_full_score_comparison(tmp_pa
     entry = approve(certification, PIECE, ident)
     assert entry['approval']['take'] == ident
     assert approved_entry(store, PIECE)['fingerprint'] == reference_fingerprint(bundle, [])
+    certification.undo_take(PIECE, ident)
+    with pytest.raises(ValueError, match='no compatible'):
+        approved_entry(store, PIECE)
+    assert validate_entry(lesson(PIECE), entry)
     store.db.close()
 
 

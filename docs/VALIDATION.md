@@ -1,5 +1,14 @@
 # Validation history
 
+## 2026-11-21 — Certification undo and live notation
+
+- Capped validation passed **416** backend tests, **49** frontend unit tests,
+  the production build and **6** isolated headless browser checks across the
+  three configured viewports. Checks include printed start-measure numbering,
+  rendered beams, active note undo, saved take undo, preserved original MIDI
+  and withdrawal of Linux mobile approval when its take is undone.
+- The checks used synthetic MIDI. Live hardware confirmation remains open.
+
 ## 2026-11-21 — Linux repertoire export
 
 - The resource-capped backend suite passed **415** tests with two Lark

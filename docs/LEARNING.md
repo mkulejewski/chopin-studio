@@ -475,8 +475,18 @@ order, taking as much time as you need between notes. Within one attack you
 can play a chord together or press its keys individually in any order. Play a
 shared unison once, follow the printed measures once, and play the written
 attacks of ornaments.
-The capture is MIDI only. The live staves and pitch labels show the eight most
-recent registered attacks, schematically spaced in arrival order.
+The capture is MIDI only. Live staves begin at the chosen start measure and
+follow the estimated measure as you play. They use score attack positions and
+staff assignments for engraving, including beams within beat groups. The pitch
+labels underneath show the eight latest included MIDI attacks in arrival
+order. Live alignment is provisional.
+
+Use **Undo last note** while recording to exclude the latest displayed attack
+from the live and final comparisons, then replay the intended note. The
+original journal and downloadable MIDI retain the keypress. **Undo latest
+take** removes the most recent certification capture from review and retains
+its source recording. If it backed an Android content approval on Linux,
+undo also withdraws that approval for future exports.
 
 **Finish and review** includes every written attack in the selected range.
 **Pause and review up to here** ends capture and saves a partial review through

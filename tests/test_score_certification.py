@@ -110,7 +110,11 @@ def test_manual_range_and_correction_snapshot_are_separate_from_learning(tmp_pat
             if live['played_count'] == len(pitches):
                 break
             time.sleep(0.02)
-        assert live == {'played_count': len(pitches), 'recent': pitches[-8:]}
+        assert live['recent'] == pitches[-8:]
+        assert live['last_attack'] == len(pitches)
+        assert live['measure'] == 6
+        assert {group['measure'] for group in live['groups']} == {6}
+        assert any(note['duration'] < 0.5 for group in live['groups'] for note in group['score_notes'])
         assert client.post(f'{base}/{ident}/finish').json()['takes'][0]['status'] == 'saved'
         result = client.get(f'{base}/{ident}/review').json()
         assert [m['number'] for m in result['measures']] == [6]
@@ -195,3 +199,49 @@ def test_manual_review_uses_only_its_corrections_and_omits_superseded_comparison
         assert original['pitch'] == correction['original_pitch']
         assert client.get(endpoint + '/prior/review').status_code == 404
         assert app.state.store.query("SELECT id FROM score_certifications WHERE id='prior'")
+
+
+def test_undo_excludes_latest_attack_and_archives_only_latest_take(tmp_path, monkeypatch):
+    monkeypatch.setattr(LearningSource, 'status', lambda self, bundle: (True, 'Synthetic edition'))
+    app = create_app(tmp_path, hardware=False)
+    base = '/api/score-certification/e25-1'
+    with TestClient(app) as client:
+        earlier = client.post(base + '/start', json={'start_measure': 25, 'end_measure': 25}).json()['takes'][0]['id']
+        assert client.post(f'{base}/{earlier}/finish').status_code == 200
+        ident = client.post(base + '/start', json={'start_measure': 26, 'end_measure': 27}).json()['takes'][0]['id']
+        live_endpoint = f'{base}/{ident}/live'
+        assert client.get(live_endpoint).json()['measure'] == 26
+        bundle = lesson()
+        scope = {**bundle, 'measures': [m for m in bundle['measures'] if m['number'] == 26]}
+        opening = [note['pitch'] for _, notes in written_attacks(scope)[:4] for note in notes]
+        play(app.state.recorder, [*opening, 0])
+        for _ in range(30):
+            live = client.get(live_endpoint).json()
+            if live['played_count'] == len(opening) + 1:
+                break
+            time.sleep(0.02)
+        assert live['recent'][-1] == 0
+        undo_endpoint = f'{base}/{ident}/undo-attack'
+        assert client.post(undo_endpoint, json={'attack_index': len(opening)}).status_code == 409
+        raw_index = live['last_attack']
+        assert client.post(undo_endpoint, json={'attack_index': raw_index}).status_code == 200
+        for _ in range(30):
+            live = client.get(live_endpoint).json()
+            if live['played_count'] == len(opening):
+                break
+            time.sleep(0.02)
+        assert live['recent'] == opening[-8:]
+        assert live['measure'] == 26
+        assert client.post(undo_endpoint, json={'attack_index': raw_index}).status_code == 409
+        assert client.post(f'{base}/{ident}/pause').status_code == 200
+        result = client.get(f'{base}/{ident}/review').json()
+        assert result['extra_count'] == 0
+        assert result['played_count'] == result['matched_count'] == len(opening)
+        midi = tmp_path / 'sessions' / ident / 'original.mid'
+        original = midi.read_bytes()
+        assert any(msg.type == 'note_on' and msg.velocity > 0 and msg.note == 0
+                   for track in mido.MidiFile(midi).tracks for msg in track)
+        assert client.post(f'{base}/{earlier}/undo').status_code == 409
+        assert [take['id'] for take in client.post(f'{base}/{ident}/undo').json()['takes']] == [earlier]
+        assert client.get(f'{base}/{ident}/review').status_code == 404
+        assert client.get(f'/api/sessions/{ident}/midi').content == original

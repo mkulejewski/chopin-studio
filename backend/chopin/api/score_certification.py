@@ -13,6 +13,10 @@ class CertificationRange(BaseModel):
     include_corrections: bool = False
 
 
+class UndoAttack(BaseModel):
+    attack_index: int = Field(gt=0)
+
+
 def certification_router(studio):
     router = APIRouter(prefix='/api/score-certification')
     certification = studio.certification
@@ -52,6 +56,15 @@ def certification_router(studio):
     @router.post('/{piece}/{ident}/pause')
     def pause_certification(piece: str, ident: str):
         return call(certification.stop, piece, ident, through_pause=True)
+
+    @router.post('/{piece}/{ident}/undo-attack')
+    def undo_certification_attack(piece: str, ident: str, request: UndoAttack):
+        call(certification.undo_attack, piece, ident, request.attack_index)
+        return {'undone_attack': request.attack_index}
+
+    @router.post('/{piece}/{ident}/undo')
+    def undo_certification_take(piece: str, ident: str):
+        return call(certification.undo_take, piece, ident)
 
     @router.get('/{piece}/{ident}/live')
     def certification_live(piece: str, ident: str):

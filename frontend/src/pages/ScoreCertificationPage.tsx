@@ -85,18 +85,14 @@ type Review = {
     partial_attack: boolean;
   } | null;
 };
-type Live = { played_count: number; recent: number[] };
-
-function liveGroups(recent: number[]): NoteGroup[] {
-  return recent.map((pitch, index) => ({
-    measure: 1,
-    beat: index / 4,
-    time: null,
-    expected: [],
-    observed: [pitch],
-    live_neutral: [pitch],
-  }));
-}
+type Live = {
+  played_count: number;
+  recent: number[];
+  last_attack: number | null;
+  measure: number;
+  key_fifths: number;
+  groups: NoteGroup[];
+};
 
 function reviewGroups(measure: Measure): NoteGroup[] {
   const groups: NoteGroup[] = [];
@@ -379,8 +375,12 @@ export function ScoreCertificationPage({
   const [mobileStatus, setMobileStatus] = useState("");
   const [review, setReview] = useState<Review | null>(null);
   const [live, setLive] = useState<Live | null>(null);
+  const [undoingAttack, setUndoingAttack] = useState<number | null>(null);
   const [measureNumber, setMeasureNumber] = useState<number | null>(null);
   const active = state?.takes.find((take) => take.status === "recording");
+  const latestNativeTake = state?.takes.find(
+    (take) => take.origin === "certification",
+  );
   const take =
     active ??
     state?.takes.find((take) => take.id === selected) ??
@@ -435,6 +435,7 @@ export function ScoreCertificationPage({
 
   useEffect(() => {
     setLive(null);
+    setUndoingAttack(null);
     setReview(null);
     setMeasureNumber(null);
     setNotationError("");
@@ -449,6 +450,9 @@ export function ScoreCertificationPage({
         const value = await api<Live>(`${takeEndpoint}/live`, options);
         if (!controller.signal.aborted) {
           setLive(value);
+          setUndoingAttack((pending) =>
+            pending === value.last_attack ? pending : null,
+          );
           setNotationError("");
         }
       } catch (e) {
@@ -477,6 +481,22 @@ export function ScoreCertificationPage({
       clearTimeout(timer);
     };
   }, [endpoint, take?.id, take?.status, take?.origin]);
+
+  async function undoLastNote() {
+    if (!active || live?.last_attack == null) return;
+    const index = live.last_attack;
+    setUndoingAttack(index);
+    setError("");
+    try {
+      await api(
+        `${endpoint}/${active.id}/undo-attack`,
+        json("POST", { attack_index: index }),
+      );
+    } catch (e) {
+      setUndoingAttack(null);
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }
 
   async function changeCapture(path: string) {
     captureVersion.current += 1;
@@ -681,6 +701,18 @@ export function ScoreCertificationPage({
                 >
                   Pause and review up to here
                 </Button>
+                <Button
+                  className="secondary"
+                  disabled={
+                    busy ||
+                    saving ||
+                    undoingAttack !== null ||
+                    live?.last_attack == null
+                  }
+                  onClick={() => void undoLastNote()}
+                >
+                  Undo last note
+                </Button>
               </>
             ) : (
               <Button
@@ -713,15 +745,20 @@ export function ScoreCertificationPage({
             >
               <h2>Live MIDI registration</h2>
               <p role="status">
-                {live?.played_count ?? 0} captured attacks · latest eight shown
+                {measureName(live?.measure ?? active.start_measure)} ·{" "}
+                {live?.played_count ?? 0} attacks in this take
               </p>
               <StaffNotation
-                groups={liveGroups(live?.recent ?? [])}
+                groups={live?.groups ?? []}
                 layout="played"
                 expected={false}
-                fifths={0}
+                measureNumbers
+                fifths={live?.key_fifths ?? 0}
                 context={active.id}
               />
+              <p className="muted">
+                Live position and beaming follow the score provisionally.
+              </p>
               {!!live?.recent.length && (
                 <p aria-label="Latest captured pitches">
                   {live.recent.map((pitch) => pitchLabel(pitch)).join(", ")}
@@ -754,6 +791,15 @@ export function ScoreCertificationPage({
                       ))}
                     </select>
                   </label>
+                  {take.id === latestNativeTake?.id && (
+                    <Button
+                      className="secondary"
+                      disabled={busy || saving || !!recordingCertificationPiece}
+                      onClick={() => void changeCapture(`${take.id}/undo`)}
+                    >
+                      Undo latest take
+                    </Button>
+                  )}
                   {take.session_id && (
                     <a href={`/api/sessions/${take.session_id}/midi`}>
                       Download MIDI

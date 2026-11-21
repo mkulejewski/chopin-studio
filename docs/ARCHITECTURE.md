@@ -94,8 +94,10 @@ can report them. Journal and microphone recovery retain raw data during a
 failed export or conversion. Hosts must validate actual filesystem guarantees.
 
 Score certification shares the exclusive recorder and exact-edition check.
-Its live staves read positive-velocity MIDI attacks from the journal. The final
-comparison aligns the saved attack stream to chronological score positions with
+Its live staves align positive-velocity MIDI attacks from the journal to the
+selected score range. Explicit certification undo markers exclude indexed
+attacks from the derived comparisons while the original MIDI keeps every
+keypress. The final comparison aligns the saved attack stream to chronological score positions with
 unordered pitches within each chord. It evaluates selected measure ranges or
 clips the comparison at the last aligned attack when paused. Certification
 uses its own review history and excludes dedicated certification sessions from

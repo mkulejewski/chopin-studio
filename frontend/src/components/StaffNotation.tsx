@@ -8,6 +8,7 @@ export function StaffNotation({
   context,
   layout,
   expected,
+  measureNumbers = expected,
   label,
   fifths,
 }: {
@@ -15,6 +16,7 @@ export function StaffNotation({
   context: string;
   layout: ScoreView;
   expected: boolean;
+  measureNumbers?: boolean;
   label?: string;
   fifths: number;
 }) {
@@ -64,7 +66,7 @@ export function StaffNotation({
           coloringEnabled: true,
           colorStemsLikeNoteheads: true,
           autoBeam: false,
-          drawMeasureNumbers: expected,
+          drawMeasureNumbers: measureNumbers,
           drawMeasureNumbersOnlyAtSystemStart: false,
           useXMLMeasureNumbers: true,
           drawTimeSignatures: false,
@@ -113,7 +115,7 @@ export function StaffNotation({
       cancelled = true;
       if (display && committedDisplay.current !== display) display.clear();
     };
-  }, [signature, fifths, layout, width, expected, context]);
+  }, [signature, fifths, layout, width, measureNumbers, context]);
   return (
     <>
       <div ref={frame} className="learning-staves-scroll">

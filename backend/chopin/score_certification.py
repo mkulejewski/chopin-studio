@@ -1,6 +1,6 @@
 """Edition-bound read-throughs, with independent capture scope and review history."""
 
-from collections import defaultdict, deque
+from collections import defaultdict
 from datetime import datetime, timezone
 import json
 from threading import Lock
@@ -10,6 +10,7 @@ from .learning_definition import BUNDLES, lesson, stages
 from .learning_matching import reference_groups
 from .learning_profiles import load_profile
 from .learning_source import LearningSource, reviewed_reference
+from .learning_staves import LiveStaffMatcher, played_only
 from .midi_files import journal_events
 
 
@@ -76,6 +77,8 @@ class ScoreCertification:
         self.recorder = recorder
         self.lifecycle_lock = lifecycle_lock
         self.review_lock = Lock()
+        self.live_lock = Lock()
+        self.live_alignment = None
         self.source = LearningSource(store)
         self.active = None
         self.store.execute(
@@ -101,7 +104,7 @@ class ScoreCertification:
                           json_array_length(corrections) AS correction_count,
                           CASE WHEN origin='corrections' THEN corrections END AS manual_corrections
                    FROM score_certifications WHERE piece_id=? AND status<>'superseded'
-                   ORDER BY created DESC""", (piece,),
+                   ORDER BY created DESC,id DESC""", (piece,),
             )
             for take in takes:
                 snapshot = take.pop('manual_corrections')
@@ -195,28 +198,82 @@ class ScoreCertification:
         return found[0]
 
     def attacks(self, ident):
+        """Index original note-ons in journal order and apply certification-only undo markers."""
+        attacks = {}
+        raw_index = 0
         try:
             for event in journal_events(self.store.root / 'sessions' / ident / 'events.jsonl'):
                 if event.get('kind') == 'capture_loss':
                     raise ValueError('The MIDI journal reports dropped events.')
+                if event.get('kind') == 'certification_undo_attack':
+                    attacks.pop(event.get('attack_index'), None)
                 message = event.get('message', {})
                 if message.get('type') == 'note_on' and message.get('velocity', 0) > 0:
-                    yield message['note']
+                    raw_index += 1
+                    attacks[raw_index] = message['note']
         except OSError as exc:
             raise ValueError('The MIDI journal is unavailable.') from exc
+        return attacks
+
+    def active_take(self, piece, ident):
+        if self.active != (piece, ident) or self.recorder.active != ident:
+            raise CertificationEnded('This certification take has ended.')
+        return self.take(piece, ident)
+
+    def undo_attack(self, piece, ident, attack_index):
+        with self.lifecycle_lock:
+            self.active_take(piece, ident)
+            attacks = self.attacks(ident)
+            if next(reversed(attacks), None) != attack_index:
+                raise CertificationEnded('The latest captured note changed. Check the live staves before undoing.')
+            self.recorder.mark('certification_undo_attack', {'attack_index': attack_index})
+
+    def undo_take(self, piece, ident):
+        with self.lifecycle_lock, self.store.transaction():
+            self.bundle(piece)
+            if self.active:
+                raise CertificationEnded('Finish the active certification before undoing a saved take.')
+            latest = self.store.query(
+                """SELECT id FROM score_certifications WHERE piece_id=? AND origin='certification'
+                   AND status IN ('saved','interrupted') ORDER BY created DESC,id DESC LIMIT 1""", (piece,),
+            )
+            if not latest or latest[0]['id'] != ident:
+                raise CertificationEnded('Only the latest saved certification take can be undone.')
+            self.store.execute("UPDATE score_certifications SET status='superseded' WHERE id=?", (ident,))
+            key = 'mobile_content_approval:' + piece
+            approved = self.store.setting(key)
+            if approved and approved['approval']['take'] == ident:
+                self.store.execute('DELETE FROM settings WHERE key=?', (key,))
+        return self.state(piece)
 
     def live(self, piece, ident):
         with self.lifecycle_lock:
-            if self.active != (piece, ident):
-                raise CertificationEnded('This certification take has ended.')
-            with self.recorder.lock:
-                if self.recorder.active == ident and not self.recorder.journal.closed:
-                    self.recorder.journal.flush()
-        recent = deque(maxlen=8)
-        count = 0
-        for count, pitch in enumerate(self.attacks(ident), 1):
-            recent.append(pitch)
-        return {'played_count': count, 'recent': list(recent)}
+            take = self.active_take(piece, ident)
+        attacks = self.attacks(ident)
+        bundle = self.bundle(piece)
+        with self.live_lock:
+            indices = tuple(attacks)
+            if (not self.live_alignment or self.live_alignment[0] != ident
+                    or indices[:len(self.live_alignment[1])] != self.live_alignment[1]):
+                matcher = LiveStaffMatcher(bundle, {
+                    'start': take['start_measure'], 'end': take['end_measure'],
+                    'variants': json.loads(take['corrections']),
+                })
+            else:
+                matcher = self.live_alignment[2]
+            bounded = indices[:MAX_ATTACKS]
+            matcher.feed(attacks[index] for index in bounded[matcher.count:])
+            self.live_alignment = (ident, bounded, matcher)
+            projection = played_only(matcher.comparison())
+        measure = projection['first_measure']
+        key_fifths = next(
+            (m.get('key_fifths', bundle.get('key_fifths', 0))
+             for m in bundle['measures'] if m['number'] == measure), 0,
+        )
+        recent = [attacks[index] for index in indices[-8:]]
+        return {'played_count': len(attacks), 'recent': recent,
+                'last_attack': indices[-1] if indices else None, 'measure': measure,
+                'key_fifths': key_fifths, 'groups': projection['groups']}
 
     def review(self, piece, ident):
         with self.review_lock:
@@ -228,11 +285,9 @@ class ScoreCertification:
             bundle = self.bundle(piece)
             if bundle['revision'] != take['revision']:
                 raise ValueError('This take uses an earlier reference revision.')
-            played = []
-            for pitch in self.attacks(take['session_id']):
-                if len(played) >= MAX_ATTACKS:
-                    raise ValueError(f'The take exceeds {MAX_ATTACKS:,} attacks. Original MIDI is available.')
-                played.append(pitch)
+            played = list(self.attacks(take['session_id']).values())
+            if len(played) > MAX_ATTACKS:
+                raise ValueError(f'The take exceeds {MAX_ATTACKS:,} attacks. Original MIDI is available.')
             result = build_review(
                 bundle, played, take['start_measure'], take['end_measure'],
                 json.loads(take['corrections']), through_pause=bool(take['through_pause']),

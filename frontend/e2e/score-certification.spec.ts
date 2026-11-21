@@ -27,7 +27,7 @@ test("choose a certification range, inspect live MIDI and review a paused take",
     revision: "synthetic",
     notice: null,
     origin: "certification",
-    start_measure: 1,
+    start_measure: 25,
     end_measure: 25,
     through_pause: false,
     correction_count: 1,
@@ -50,18 +50,42 @@ test("choose a certification range, inspect live MIDI and review a paused take",
     correction_measures: [25],
     takes: [] as (typeof take)[],
   };
+  let captured = [60, 65, 67, 71];
   await page.route(`**${base}{,/**}`, async (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith("/start")) {
       expect(route.request().postDataJSON()).toEqual({
-        start_measure: 1,
+        start_measure: 25,
         end_measure: 25,
         include_corrections: true,
       });
       state.takes = [take];
     }
+    if (path.endsWith("/undo-attack")) {
+      expect(route.request().postDataJSON()).toEqual({ attack_index: 4 });
+      captured.pop();
+      return route.fulfill({ json: { undone_attack: 4 } });
+    }
+    if (path.endsWith("/undo")) state.takes = [];
     if (path.endsWith("/live"))
-      return route.fulfill({ json: { played_count: 3, recent: [60, 65, 67] } });
+      return route.fulfill({
+        json: {
+          played_count: captured.length,
+          recent: captured,
+          last_attack: captured.length,
+          measure: 25,
+          key_fifths: 0,
+          groups: captured.map((pitch, index) => ({
+            measure: 25,
+            beat: index / 4,
+            time: null,
+            expected: [],
+            observed: [pitch],
+            live_neutral: [pitch],
+            score_notes: [{ pitch, staff: 1, duration: 0.25 }],
+          })),
+        },
+      });
     if (path.endsWith("/pause")) {
       take.status = "saved";
       take.through_pause = true;
@@ -74,7 +98,7 @@ test("choose a certification range, inspect live MIDI and review a paused take",
           missing_count: 1,
           extra_count: 1,
           pause_endpoint: {
-            measure: 1,
+            measure: 25,
             attack: 3,
             partial_measure: true,
             partial_attack: false,
@@ -137,16 +161,28 @@ test("choose a certification range, inspect live MIDI and review a paused take",
   await expect(
     page.getByRole("button", { name: "Start certification take" }),
   ).toBeDisabled();
-  await page.getByRole("combobox", { name: "From" }).selectOption("1");
+  await page.getByRole("combobox", { name: "From" }).selectOption("25");
   await page
     .getByRole("checkbox", { name: /Include saved Learning score corrections/ })
     .check();
   await page.getByRole("button", { name: "Start certification take" }).click();
   await expect(page.getByLabel("Latest captured pitches")).toHaveText(
-    "C4, F4, G4",
+    "C4, F4, G4, B4",
   );
   await expect(
-    page.getByRole("img", { name: "Played notes on staves" }).locator("svg"),
+    page
+      .getByRole("region", { name: "Live MIDI registration" })
+      .getByRole("status"),
+  ).toHaveText("Measure 25 · 4 attacks in this take");
+  await page.getByRole("button", { name: "Undo last note" }).click();
+  await expect(page.getByLabel("Latest captured pitches")).toHaveText(
+    "C4, F4, G4",
+  );
+  const liveStaff = page.getByRole("img", { name: "Played notes on staves" });
+  await expect(liveStaff.locator("svg")).toBeVisible();
+  await expect(liveStaff.locator(".vf-beam").first()).toBeAttached();
+  await expect(
+    liveStaff.locator("svg text").filter({ hasText: /^m\. 25$/ }),
   ).toBeVisible();
   const pause = page.getByRole("button", {
     name: "Pause and review up to here",
@@ -184,6 +220,10 @@ test("choose a certification range, inspect live MIDI and review a paused take",
   await expect(
     page.getByRole("heading", { name: "Certification review" }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Undo latest take" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Certification review" }),
+  ).toHaveCount(0);
 });
 
 test("show all hand-entered corrections together and navigate by measure", async ({

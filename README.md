@@ -4,7 +4,7 @@ Chopin Studio is a piano practice companion that runs on your own computer. Read
 
 The application is designed for Linux Mint, a touchscreen and a Casio AP-470 connected by USB MIDI. Its library focuses on Chopin. Other MIDI devices can be selected in Settings, though compatibility needs checking on the actual instrument.
 
-Future repertoire expansion includes Bach's *Well-Tempered Clavier*, Rachmaninoff's Prelude Op. 23 No. 5, selected Liszt works and all three movements of Beethoven's “Moonlight” Sonata. Each may be introduced in Practice only or in both Practice and Learning; see the [repertoire to-do list](docs/TODO.md#repertoire-beyond-chopin) for the requested works and review requirements.
+Future repertoire expansion includes Bach's *Well-Tempered Clavier*, Rachmaninoff's Prelude Op. 23 No. 5, selected Liszt works, all three movements of Beethoven's “Moonlight” Sonata, and Mozart's Piano Sonata in C major, K. 545 (“Sonata facile”). Each may be introduced in Practice only or in both Practice and Learning. See the [repertoire to-do list](docs/TODO.md#repertoire-beyond-chopin) for the requested works and review requirements.
 
 Chopin's Nocturne in C minor, Op. 48 No. 1 is also planned for future Learning implementation; see the [Learning content to-do list](docs/TODO.md#next-pieces-to-implement).
 

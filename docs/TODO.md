@@ -146,8 +146,8 @@ Detailed scope and lesson prerequisites: [LEARNING](LEARNING.md), [Aeolian revie
 
 ## Repertoire beyond Chopin
 
-Requested **2026-11-16** for future introduction in **Practice only, or both
-Practice and Learning**, with the scope decided per work:
+The first works were requested on **2026-11-16**. Each work is planned for
+future introduction in **Practice only, or both Practice and Learning**.
 
 - [ ] J. S. Bach: *The Well-Tempered Clavier*.
 - [ ] Sergei Rachmaninoff: Prelude in G minor, Op. 23 No. 5.
@@ -156,6 +156,7 @@ Practice and Learning**, with the scope decided per work:
 - [ ] Franz Liszt: “La Campanella” Étude in G-sharp minor, S. 141 No. 3.
 - [ ] Franz Liszt: Hungarian Rhapsody No. 2 in C-sharp minor, S. 244 No. 2.
 - [ ] Ludwig van Beethoven: “Moonlight” Sonata — all three movements.
+- [ ] Wolfgang Amadeus Mozart: Piano Sonata No. 16 in C major, K. 545 (“Sonata facile”).
 
 These are future repertoire tasks, not implemented catalogue entries or lessons.
 Preserve score/reference source, licence and edition provenance. Any Learning

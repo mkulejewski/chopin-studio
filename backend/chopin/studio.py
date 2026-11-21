@@ -139,7 +139,7 @@ class Studio:
         self.jobs.drain()
         automatic_cleanup(self.store, shutdown=True)
 
-    def close(self):
+    def close(self, *, export_repertoire=False):
         self.simulation.close()
         if self.midi:
             self.midi.close()
@@ -152,6 +152,12 @@ class Studio:
             self.live.close()
             try:
                 self.finish_shutdown()
+                if export_repertoire:
+                    try:
+                        from .repertoire import write_summary
+                        write_summary(self.store)
+                    except Exception:
+                        log.exception('Cannot update the repertoire summary')
             finally:
                 self.jobs.close()
                 self.store.db.close()

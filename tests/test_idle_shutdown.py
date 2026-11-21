@@ -74,6 +74,7 @@ def test_frontend_heartbeat_then_idle_shutdown_saves_recording(tmp_path, monkeyp
         assert client.get('/api/status').json()['shutting_down']
         assert (tmp_path / 'sessions' / ident / 'original.mid').exists()
         assert app.state.store.query('SELECT status FROM sessions')[0]['status'] == 'saved'
+    assert (tmp_path / 'exports' / 'my-repertoire.md').is_file()
 
 
 def test_idle_shutdown_without_frontend_ever_opened(tmp_path, monkeypatch):

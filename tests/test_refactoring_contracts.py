@@ -11,6 +11,7 @@ from chopin.app import create_app
 from chopin.assessment import piece_assessment
 from chopin.organisation import analyse_segment, organise, performance_notes
 from chopin.progress import current_analyses
+from chopin.repertoire import write_summary
 from chopin.retention import current_analysis
 from chopin.store import Store
 from test_practice import make_session, reference
@@ -102,6 +103,22 @@ def test_newer_stale_analysis_does_not_hide_older_current_result(saved_analysis)
         piece_assessment(store, "n9-1")["latest_performance"]["analysis_id"]
         == "original"
     )
+
+
+def test_repertoire_summary_uses_current_analysis_and_recorded_piece_time(saved_analysis):
+    store, segment, _ = saved_analysis
+    summary = store.root / 'exports' / 'my-repertoire.md'
+    write_summary(store)
+    contents = summary.read_text(encoding='utf-8')
+    assert 'min recorded' in contents
+    assert 'Latest current analysis (2026-10-30) · 100% pitch score (verified reference)' in contents
+    assert 'Whole-piece technical pitch level (2026-10-30) · concert' in contents
+    store.execute('UPDATE segments SET revision=revision+1 WHERE id=?', (segment['id'],))
+    write_summary(store)
+    contents = summary.read_text(encoding='utf-8')
+    assert 'Latest current analysis' not in contents
+    assert 'Whole-piece technical pitch level' not in contents
+    assert 'min recorded' in contents
 
 
 def test_performance_projection_preserves_source_unknown_fields():

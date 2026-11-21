@@ -33,7 +33,16 @@ Reviewed against the working tree on **2026-11-20**. Unchecked items below are d
 - [ ] Consider optional local sync through the
   [Home Assistant roadmap](ROADMAP.md#optional-home-assistant-integration).
 
+- [x] Document [Linux and Android capability differences](ANDROID_PORT.md#linux-and-android-differences)
+  and require the comparison to be updated when platform capabilities diverge.
+
 See [Android build, operation and acceptance](ANDROID_PORT.md).
+
+## Completed Linux repertoire export
+
+- [x] Refresh `exports/my-repertoire.md` on orderly shutdown with personal notes,
+  practice time, current Analysis evidence and saved per-hand Learning progress.
+  See the [repertoire export guide](PROGRESS.md#my-repertoire-export).
 
 ## Completed Score certification
 

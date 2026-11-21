@@ -19,7 +19,8 @@ log = logging.getLogger(__name__)
 
 def create_app(root=None, hardware=True, shutdown=None, *, platform: StudioPlatform | None = None):
     idle = None
-    if platform is None:
+    linux_host = platform is None
+    if linux_host:
         from .platform.linux import lifecycle
         from .platform.linux.paths import data_root
         from .platform.linux.runtime import adapters
@@ -77,7 +78,7 @@ def create_app(root=None, hardware=True, shutdown=None, *, platform: StudioPlatf
             try:
                 await asyncio.gather(*watchers)
             finally:
-                await asyncio.to_thread(studio.close)
+                await asyncio.to_thread(studio.close, export_repertoire=linux_host)
 
     app = FastAPI(title='Chopin Studio', lifespan=lifespan)
     app.state.studio = studio

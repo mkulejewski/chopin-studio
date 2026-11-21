@@ -5,6 +5,8 @@
 - Chopin Studio is a local-first piano practice application. Python/FastAPI in `backend/chopin/` owns MIDI/audio capture and SQLite; React/TypeScript in `frontend/` provides the touch interface.
 - Prioritize reliable recording, preservation of personal data and offline core workflows. Keep changes focused on the requested task and preserve unrelated working-tree changes.
 - Read the relevant documentation and owning code before changing behavior. Roadmap items are proposals; historical validation logs do not establish that the current checkout passes.
+- Codex updates and changes apply to the base Linux application by default. Change the Android companion only when the user explicitly includes Android. Check shared code and packaging so Linux-scoped changes preserve Android behavior.
+- When either platform gains, changes, or loses a capability the other platform does not share, update the [Linux and Android comparison](docs/ANDROID_PORT.md#linux-and-android-differences) in the same change.
 
 ## Protect the running application and personal data
 
@@ -81,5 +83,6 @@ Run checks appropriate to the changed behavior using the existing environment an
 - [Microphone recording](docs/MICROPHONE_RECORDING.md): recording sources, recovery, retention and deletion.
 - [Musical comparison](docs/MUSICAL_COMPARISON.md), [score sources](docs/SOURCES.md) and [page following](docs/AUTO_PAGE_TURNING.md): evidence, provenance and uncertainty.
 - [Learning](docs/LEARNING.md) and [Aeolian Harp](docs/aeolian_harp_etude_op25_no1_learning.md): lesson behavior and reference requirements.
+- [Android](docs/ANDROID_PORT.md): platform differences, content approval, build and phone workflows.
 - [Limitations](docs/LIMITATIONS.md), [acceptance](docs/ACCEPTANCE.md) and [validation](docs/VALIDATION.md): remaining acceptance work and recorded verification.
 - [Roadmap](docs/ROADMAP.md) and [TODO](docs/TODO.md): future work, not standing authorization to implement it.

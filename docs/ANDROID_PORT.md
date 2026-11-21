@@ -8,6 +8,32 @@ Internet permission, external page loading or laptop connection. See the
 [Chaquopy Gradle documentation](https://chaquo.com/chaquopy/doc/current/android.html)
 and the [Android connected-device service contract](https://developer.android.com/develop/background-work/services/fgs/service-types).
 
+## Linux and Android differences
+
+Linux is the base application. Android is a standalone companion with its own
+interface, storage and release process. Both use the shared MIDI, recognition,
+performance and Learning engines. This comparison covers the capabilities
+exposed by each host.
+
+| Area | Base Linux application | Android companion |
+| --- | --- | --- |
+| Host and installation | Python/FastAPI with a loopback server and a React browser interface. The desktop launcher can open a dedicated app window. The Linux installer and Python extras install the desktop host. | Kotlin foreground service, Chaquopy Python and a bundled React WebView. An origin-checked local bridge handles requests. Install or update using a compatible signed APK. The app has no Android Internet permission or HTTP listener. |
+| Workspaces and display | Practice, Learning, Score and Recordings Library, Sessions, Analysis, Progress and Settings. Desktop and touch controls include App and Score fullscreen, independent score zoom, crop and two-page layouts. | Home, Practice, Learning, Learning Progress and Settings in a phone interface. Landscape Learning shows one digitally engraved chunk at a time, with zoom and manual horizontal scrolling. |
+| Score catalogue and references | Full repertoire catalogue and editable piece records, notes, levels, intentions and favourites. Import local PDFs and MusicXML, manage editions and page maps, and review references. | Installed lessons and their immutable pitch/attack counterparts. The default debug APK includes Aeolian Harp, Heroic Polonaise and Nocturne Op. 15 No. 1 as provisional studies. It displays their provenance and supports a personal objective per piece. |
+| Score following | PDF display, optional live recognition with automatic piece opening and page following where evidence supports it, and automatic page turns while peeking in supported Learning lessons. | Live Practice MIDI recognition and manual score navigation in Learning. Digital study spacing represents pitch/attack order. The phone has no private PDF or crop viewer, measured score display, live score following or page turning. |
+| MIDI and lifecycle | Mido/RtMidi input and output, preferred-port selection, device capability profiles and optional release calibration. Practice keeps recording when its window closes, allows a reconnect grace period, and saves when the backend shuts down. | USB MIDI via Android MidiManager with permission and observed capability display. A connected-device foreground service owns capture across Activity recreation and screen lock, with a notification Stop action. Temporary capture is bounded and disconnects or overflow can produce incomplete takes. |
+| Recording and audio | Saves original MIDI and journals with crash recovery. Supports MIDI import and export, optional microphone capture, retained audio playback, MIDI output and optional FluidSynth rendering or hardware audio capture. Audio retention supports Keep and cleanup. | MIDI capture and current analysis live in process memory. No saved MIDI library, recovery journal, recording export, microphone capture, MIDI playback, rendering or audio retention workflow. Exit and discard clears temporary takes. |
+| Practice and take analysis | Identifies attributed passages and attempts in saved sessions. Timeline edits, grouping, undo and take comparison are available alongside score-aligned Analysis, whole-piece charts, staff comparisons, piano roll, technical evidence and saved reports. | Practice displays current recognition, note and pedal diagnostics, technical summaries and a comparison of the latest two takes in the current process. It has no historical timeline, saved Analysis workspace or archived comparison. |
+| Learning and review | Verified local sources can enable automatic progression. Supports editable routines and chunks, hand selection, correction and variant authoring, range reviews, Aeolian Harp backward builds and measure retries, with saved take history. | Shared hand selection, staged and hidden recall, assistance, manual learnt flags, chunk/range review and Aeolian Harp expanding-prefix review. The phone exposes continuation, pause and whole-attempt restart. It uses bundled chunks and read-only corrections. Automatic credit requires an approved installed snapshot. |
+| Score certification and publication | Dedicated MIDI read-through and measure discrepancy review. Explicitly approve verified full-score content and export a manifest for an Android build. | Shows the approved snapshot's edition, coverage and fingerprint. Certification and reference editing occur on Linux. Content changes ship in a new APK. |
+| Progress and sharing | Tracks piece and measure time, recurring differences, recall history, technical objectives and attributed problem time. Saves the [repertoire summary](PROGRESS.md#my-repertoire-export) at shutdown. Also exports recordings, comparisons, reports and manual Learning progress. | Persists Learning profiles, manual flags, device preferences and a short per-piece objective in app-private storage. Compatible manual learnt flags can be imported or exported through Android's document picker and share sheet. It has no shutdown repertoire summary or Practice history export. |
+| Optional integrations and backup | Core workflows are local. Optional browser speech and user-requested cloud reports have separate disclosures. The local data directory can be backed up. | The app runs offline and excludes its app data from Android system backup and device transfer. Use the manual Learning progress exchange to move compatible flags. |
+
+The [Learning progress format](LEARNING_PROGRESS_FORMAT.md) describes what the
+two platforms can exchange today. It does not synchronize recordings, automatic
+stages, notes or technical objectives. See [remaining acceptance](#packaging-scope-and-remaining-acceptance)
+for device checks and deferred Android work.
+
 ## Build, install and update
 
 Use a JDK 17, Android SDK Platform 35 and Build Tools 35.0.0, host Python 3.12,

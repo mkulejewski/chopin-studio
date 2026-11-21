@@ -1,5 +1,16 @@
 # Validation history
 
+## 2026-11-21 — Linux repertoire export
+
+- The resource-capped backend suite passed **415** tests with two Lark
+  dependency deprecation warnings. After the legacy practice-status fallback
+  was finalized, all **33** shutdown, idle and evidence tests passed in a
+  separate capped run.
+- Temporary stores and synthetic MIDI covered explicit and idle shutdown,
+  fixed-path replacement, preservation of the previous file on publication
+  failure, manual flag reversal, and exclusion of stale pitch evidence. The
+  Linux server shutdown test used its own loopback port with hardware disabled.
+
 ## 2026-11-20 — Score certification discrepancy navigation
 
 - The production build and all **47** frontend unit tests passed. The **6**

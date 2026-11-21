@@ -49,6 +49,11 @@ A FastAPI service on `127.0.0.1` owns MIDI/audio capture and SQLite. React/TypeS
 
 Linux resolves the root through XDG or `CHOPIN_DATA_DIR`, then supplies it to Store. Application data contains `studio.sqlite3`, session journals and original MIDI, imported scores/references, microphone audio, rendered audio, exports and reports. Back up the whole directory with the service stopped. Private recordings and downloaded scores stay outside Git.
 
+At orderly Linux service teardown, `repertoire.py` reads saved evidence after
+capture and background jobs finish and atomically replaces
+`exports/my-repertoire.md` before SQLite closes. Export failures are logged and
+the service can still exit. The Android host uses its own teardown.
+
 SQLite uses WAL and migrations through schema version **7**:
 
 - `001_initial.sql`: sessions, volumes, pieces and settings.

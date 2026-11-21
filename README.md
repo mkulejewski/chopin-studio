@@ -151,6 +151,8 @@ Microphone takes with reliable MIDI evidence but no discernible piano sound—su
 
 Closing the Practice window leaves recording running. To stop the app, use the top-bar power button and **Save & shut down**; it saves an active recording before exiting and applies pending audio cleanup.
 
+On orderly Linux shutdown, Chopin Studio replaces `exports/my-repertoire.md` in its data directory (normally `~/.local/share/chopin-studio`). Copy or share that Markdown file for a snapshot of your piece notes, self-assessment, recorded practice time, current Analysis evidence and saved Learning progress. It contains personal notes, so review it before sharing. See the [repertoire summary guide](docs/PROGRESS.md#my-repertoire-export).
+
 For MIDI-only recording, disconnecting the piano starts a 15-second grace period. Reconnect within that time to continue the same session; otherwise it is stopped and saved. Microphone-enabled sessions continue until stopped and keep the service running even with no open window. With no connected piano or open interface, the service otherwise shuts down after five minutes.
 
 The recorder keeps a recovery journal and attempts to recover interrupted recordings on startup. Power loss or storage failure can still lose recent unsaved events; capture faults are reported. Avoid unplugging storage while recording. [Recovery architecture](docs/ARCHITECTURE.md)
@@ -181,6 +183,7 @@ self-assessment, or **Reverse learnt flag** to undo it. Transfer those changes
 offline using the [Learning progress file](docs/LEARNING_PROGRESS_FORMAT.md).
 Android retains progress across compatible updates and discards temporary
 takes when you exit. Linux continues to retain its existing recording library.
+See the [Linux and Android capability comparison](docs/ANDROID_PORT.md#linux-and-android-differences).
 
 ## Development and further reading
 

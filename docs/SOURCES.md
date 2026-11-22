@@ -20,6 +20,11 @@ The Schott preference for Op.28 No.15 is retained. No Schott scan has been downl
 
 ## Symbolic references
 
+Score-derived data retains its source terms and attribution, including the
+notices embedded in the packaged Learning references, reference annotations
+and review data. The [project’s MIT License](../LICENSE) covers the original
+software and documentation.
+
 40 of the repertoire works were downloaded from [The Fryderyk Chopin Institute's first-edition encodings](https://github.com/pl-wnifc/humdrum-chopin-first-editions), pinned to commit `95dfb105c1669c72d10b04088566154f12d3dc1c`. Source licence: CC BY 4.0. Full attribution:
 
 First Editions of Fryderyk Chopin's Music; Copyright 2017–2021 The Fryderyk Chopin Institute (https://nifc.pl); https://chopinscores.org; https://github.com/pl-wnifc/humdrum-chopin-first-editions; https://creativecommons.org/licenses/by/4.0.

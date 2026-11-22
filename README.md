@@ -253,3 +253,10 @@ measurements and acceptance limits.
 [GitHub Actions checks](.github/workflows/checks.yml) run independent backend,
 frontend and browser jobs. Browser jobs use fresh temporary data and synthetic
 fixtures; hosted CI execution is still pending publication of this branch.
+
+## License
+
+Chopin Studio’s original software and documentation are available under the
+[MIT License](LICENSE). Third-party materials retain their own terms, including
+score-derived data described in [Sources](docs/SOURCES.md) and the Android
+[Gradle wrapper](android/gradlew), which is licensed under Apache 2.0.

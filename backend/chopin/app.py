@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from functools import partial
 from pathlib import Path
 
-from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
 
 from .practice_api import attach_practice_routes
@@ -19,13 +19,15 @@ log = logging.getLogger(__name__)
 
 def create_app(root=None, hardware=True, shutdown=None, *, platform: StudioPlatform | None = None):
     idle = None
+    instance_id = None
     linux_host = platform is None
     if linux_host:
         from .platform.linux import lifecycle
-        from .platform.linux.paths import data_root
+        from .platform.linux.paths import data_identity, data_root
         from .platform.linux.runtime import adapters
 
         root = data_root() if root is None else root
+        instance_id = data_identity(root)
         platform = adapters(hardware=hardware)
         idle = lifecycle.IdleShutdown()
     if root is None:
@@ -117,7 +119,9 @@ def create_app(root=None, hardware=True, shutdown=None, *, platform: StudioPlatf
 
 
     @app.get('/api/status')
-    async def status(request: Request):
+    async def status(request: Request, response: Response):
+        if instance_id is not None:
+            response.headers['X-Chopin-Data-Identity'] = instance_id
         if idle and request.headers.get('x-chopin-frontend') == '1':
             idle.frontend_open()
         certification = studio.certification.active

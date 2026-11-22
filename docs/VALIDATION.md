@@ -1,5 +1,16 @@
 # Validation history
 
+## 2026-11-22 — Desktop launch with an occupied port
+
+- A capped launch check used a temporary data directory, disabled hardware and
+  a loopback fixture occupying the preferred port. The launcher selected the
+  alternate address, reused the same backend on a second launch and accepted
+  an explicit port through `start.sh`. A fresh headless Chrome profile loaded
+  Practice and its Record session control at 1920×1080.
+- The capped backend suite passed 416 tests and reported one expanding Learning
+  review failure. The focused suite passed all 45 tests, including that case,
+  which also passed three individual reruns.
+
 ## 2026-11-21 — Compact Linux chunk map
 
 - The capped production build, **49** frontend unit tests and **3** headless

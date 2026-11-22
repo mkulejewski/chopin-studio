@@ -116,7 +116,9 @@ The installer downloads dependencies, creates a Python environment, builds the i
 The startup file works from any working directory and forwards launcher options,
 for example `./start.sh --fullscreen`. `make launch` remains available.
 
-The app starts a local service at [localhost:8765](http://127.0.0.1:8765) and opens a dedicated Chromium/Chrome app window when available, falling back to the default browser. Launching again reuses the running service. Rerun the installer after moving the repository; after updating, rebuild the interface and restart the app to load backend changes.
+The desktop launcher normally starts the local service at [127.0.0.1:8765](http://127.0.0.1:8765). If another service occupies that port, it tries ports 8780–8783 and opens the address it chose. Launching again reuses the running service. Set `CHOPIN_PORT` to use a specific port. Browser preferences saved on one port remain associated with that port. Recordings, scores and progress are stored in the application data directory.
+
+The launcher opens a dedicated Chromium/Chrome app window when available, falling back to the default browser. Rerun the installer after moving the repository. After updating, rebuild the interface and restart the app to load backend changes.
 
 Optional MIDI-to-audio rendering needs FluidSynth and an SF2/SF3 soundfont. Optional OpenAI reports need `.venv/bin/python -m pip install -e '.[ai]'` and an API key configured in the AI panel or through `OPENAI_API_KEY`.
 

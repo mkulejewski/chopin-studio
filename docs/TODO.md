@@ -81,9 +81,10 @@ See [Android build, operation and acceptance](ANDROID_PORT.md).
 - [x] Add a full-width Analysis overview independent of the 24-group detail pages, with whole/half/quarter-piece scales, range navigation, selectable tempo/dynamics/duration/pedal/release lanes, measure means and ranges, and measure selection for detailed review.
 - [ ] Validate overview readability and measure selection with physical touchscreen use and personal long performances; automated synthetic browser checks do not establish that acceptance.
 
-## Completed startup update (2026-11-18)
+## Completed startup updates
 
 - [x] Add executable `start.sh` in the project root, forwarding options to the existing launcher and resolving the project directory when started from elsewhere.
+- [x] Recover Linux desktop launch when the default loopback port is occupied. Reuse the running instance or reserve an alternate port and open its address.
 
 ## Completed interface and following updates (2026-11-17)
 

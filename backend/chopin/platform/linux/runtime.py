@@ -3,6 +3,7 @@
 import fcntl
 import logging
 import os
+import socket
 from logging.handlers import RotatingFileHandler
 
 from ...studio import StudioPlatform
@@ -57,6 +58,11 @@ def main():
         server = uvicorn.Server(uvicorn.Config(
             app, host='127.0.0.1', port=int(os.environ.get('CHOPIN_PORT', '8765')),
         ))
-        server.run()
+        listen_fd = os.environ.get('CHOPIN_LISTEN_FD')
+        if listen_fd is None:
+            server.run()
+        else:
+            with socket.socket(fileno=int(listen_fd)) as listener:
+                server.run(sockets=[listener])
         if desktop_shutdown_requested and os.environ.get('CHOPIN_DESKTOP_LAUNCH') == '1':
             close_studio_windows()

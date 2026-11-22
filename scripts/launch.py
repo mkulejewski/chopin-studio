@@ -1,17 +1,27 @@
 #!/usr/bin/env python3
 """Desktop entry point: one backend, independent of browser lifetime."""
 import argparse
+from contextlib import closing
+import errno
 import fcntl
 import hashlib
+from http.client import HTTPConnection, HTTPException
 import json
 import os
 import shutil
 from pathlib import Path
+import socket
 import subprocess
 import sys
 import time
-import urllib.request
 import webbrowser
+
+from chopin.platform.linux.paths import data_identity, data_root, state_root
+
+
+DEFAULT_PORT = 8765
+# Browser test configurations reserve 8766–8768.
+DEFAULT_PORTS = (DEFAULT_PORT, 8780, 8781, 8782, 8783)
 
 
 def studio_windows(wmctrl):
@@ -54,19 +64,20 @@ def maximize_frontend(wmctrl, previous):
             if attempt == 0:time.sleep(.25)
 
 
-def frontend_url():
+def frontend_url(port=DEFAULT_PORT):
     # A restored Chrome app window can keep the previous entry page. Give each
     # built interface its own URL; the Vite asset names already contain hashes.
     index = Path(__file__).resolve().parents[1] / 'frontend/dist/index.html'
+    url = f'http://127.0.0.1:{port}/?desktop=1'
     try:
         build = hashlib.sha256(index.read_bytes()).hexdigest()[:12]
     except OSError:
-        return 'http://127.0.0.1:8765/?desktop=1'
-    return f'http://127.0.0.1:8765/?desktop=1&build={build}'
+        return url
+    return f'{url}&build={build}'
 
 
-def open_frontend(fullscreen=False):
-    url = frontend_url()
+def open_frontend(fullscreen=False, *, port=DEFAULT_PORT):
+    url = frontend_url(port)
     browser = next((shutil.which(x) for x in ('chromium', 'chromium-browser', 'google-chrome', 'google-chrome-stable') if shutil.which(x)), None)
     if browser:
         options = ['--start-fullscreen'] if fullscreen else ['--start-maximized']
@@ -78,38 +89,101 @@ def open_frontend(fullscreen=False):
         webbrowser.open(url)
 
 
+def studio_available(port, instance_id):
+    try:
+        with closing(HTTPConnection('127.0.0.1', port, timeout=1)) as connection:
+            connection.request('GET', '/api/status')
+            response = connection.getresponse()
+            if response.status != 200:
+                return False
+            reported_id = response.getheader('X-Chopin-Data-Identity')
+            if reported_id is not None or port != DEFAULT_PORT:
+                return reported_id == instance_id
+            # A pre-update backend can still be running on the original port.
+            data = json.load(response)
+            return isinstance(data, dict) and {'active', 'pedals', 'shutting_down'} <= data.keys()
+    except (OSError, HTTPException, ValueError):
+        return False
+
+
+def ensure_backend(root, log, ports):
+    instance_id = data_identity(root / data_root())
+    # Reuse the running service even if an earlier port has since become free.
+    for port in ports:
+        if studio_available(port, instance_id):
+            return port
+
+    for port in ports:
+        with socket.socket() as listener:
+            listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            try:
+                listener.bind(('127.0.0.1', port))
+                listener.listen()
+            except OSError as exc:
+                if exc.errno == errno.EADDRINUSE:
+                    continue
+                raise
+
+            # Keep the port reserved until the backend takes over the socket.
+            fd = listener.fileno()
+            env = {
+                **os.environ,
+                'CHOPIN_DESKTOP_LAUNCH': '1',
+                'CHOPIN_PORT': str(port),
+                'CHOPIN_LISTEN_FD': str(fd),
+            }
+            with log.open('a') as output:
+                print(f'Starting Chopin Studio on 127.0.0.1:{port}', file=output, flush=True)
+                process = subprocess.Popen(
+                    [str(root / '.venv/bin/python'), '-m', 'chopin'], cwd=root,
+                    stdout=output, stderr=subprocess.STDOUT, start_new_session=True,
+                    pass_fds=(fd,), env=env,
+                )
+
+        for _ in range(60):
+            if process.poll() is not None:
+                raise RuntimeError(f'The backend exited during startup (code {process.returncode})')
+            if studio_available(port, instance_id):
+                return port
+            time.sleep(.25)
+        raise RuntimeError(f'The backend did not become ready on port {port}')
+
+    port_list = ', '.join(map(str, ports))
+    raise RuntimeError(f'All requested local ports are in use ({port_list})')
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--fullscreen', action='store_true')
     parser.add_argument('--no-browser', action='store_true')
     args = parser.parse_args()
+    ports = DEFAULT_PORTS
+    if 'CHOPIN_PORT' in os.environ:
+        try:
+            port = int(os.environ['CHOPIN_PORT'])
+        except ValueError:
+            parser.error('CHOPIN_PORT must be an integer from 1 to 65535')
+        if not 1 <= port <= 65535:
+            parser.error('CHOPIN_PORT must be an integer from 1 to 65535')
+        ports = (port,)
+
     root = Path(__file__).resolve().parents[1]
-    state = Path(os.environ.get('XDG_STATE_HOME', Path.home()/'.local/state'))/'chopin-studio'
-    state.mkdir(parents=True, exist_ok=True)
+    state = state_root()
+    log = state / 'launcher.log'
     # Launcher lock avoids two simultaneous desktop clicks spawning competing services.
-    with (state/'launcher.lock').open('w') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        def available():
-            try:
-                with urllib.request.urlopen('http://127.0.0.1:8765/api/status', timeout=1) as response:
-                    data=json.load(response)
-                    return 'active' in data and 'pedals' in data
-            except Exception:
-                return False
-        if not available():
-            with (state/'launcher.log').open('a') as output:
-                subprocess.Popen([str(root/'.venv/bin/python'), '-m', 'chopin'],cwd=root,
-                                 stdout=output, stderr=subprocess.STDOUT, start_new_session=True,
-                                 env={**os.environ, 'CHOPIN_DESKTOP_LAUNCH': '1'})
-            for _ in range(60):
-                if available():break
-                time.sleep(.25)
-            else:
-                message=f'Chopin Studio could not start. See {state}/launcher.log'
-                subprocess.run(['zenity','--error','--text',message], check=False) if __import__('shutil').which('zenity') else print(message,file=sys.stderr)
-                return 1
+    try:
+        state.mkdir(parents=True, exist_ok=True)
+        with (state / 'launcher.lock').open('a') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            port = ensure_backend(root, log, ports)
+    except (OSError, RuntimeError) as exc:
+        message = f'Chopin Studio could not start. {exc}. See {log}.'
+        print(message, file=sys.stderr)
+        if not args.no_browser and (zenity := shutil.which('zenity')):
+            subprocess.run([zenity, '--error', '--text', message], check=False)
+        return 1
     if not args.no_browser:
-        open_frontend(args.fullscreen)
+        open_frontend(args.fullscreen, port=port)
     return 0
 
 if __name__=='__main__':sys.exit(main())

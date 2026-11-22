@@ -1,4 +1,5 @@
-"""Desktop fallback must target only Chopin Studio's app window."""
+"""Desktop startup and dedicated app window behavior."""
+import socket
 from types import SimpleNamespace
 
 from scripts import launch
@@ -36,8 +37,8 @@ def test_explicit_fullscreen_keeps_its_launch_flag_and_skips_maximize(monkeypatc
     monkeypatch.setenv('DISPLAY', ':0')
     monkeypatch.setattr(launch.subprocess, 'Popen', lambda cmd, **kwargs: calls.append(cmd))
     monkeypatch.setattr(launch, 'maximize_frontend', lambda *a: (_ for _ in ()).throw(AssertionError('must not maximize fullscreen')))
-    launch.open_frontend(fullscreen=True)
-    assert calls == [['/usr/bin/google-chrome', '--start-fullscreen', '--app=' + launch.frontend_url()]]
+    launch.open_frontend(fullscreen=True, port=8780)
+    assert calls == [['/usr/bin/google-chrome', '--start-fullscreen', '--app=' + launch.frontend_url(8780)]]
 
 
 def test_default_launch_keeps_maximized_flag_and_applies_window_fallback(monkeypatch):
@@ -66,3 +67,40 @@ def test_frontend_url_changes_when_the_built_entry_changes(tmp_path, monkeypatch
     assert launch.frontend_url() == before
     index.write_text('<script src="/assets/new.js"></script>')
     assert launch.frontend_url() != before
+
+
+def test_port_conflict_passes_reserved_fallback_to_backend_and_browser(tmp_path, monkeypatch):
+    started_ports = []
+    frontend_ports = []
+
+    def start_backend(cmd, *, env, pass_fds, **kwargs):
+        port = int(env['CHOPIN_PORT'])
+        assert pass_fds == (int(env['CHOPIN_LISTEN_FD']),)
+        with socket.fromfd(pass_fds[0], socket.AF_INET, socket.SOCK_STREAM) as listener:
+            assert listener.getsockname() == ('127.0.0.1', port)
+            assert listener.getsockopt(socket.SOL_SOCKET, socket.SO_ACCEPTCONN)
+        started_ports.append(port)
+        return SimpleNamespace(poll=lambda: None)
+
+    monkeypatch.setattr(launch.sys, 'argv', ['launch.py'])
+    monkeypatch.setattr(launch.subprocess, 'Popen', start_backend)
+    monkeypatch.setattr(launch, 'studio_available', lambda port, instance_id: port in started_ports)
+    monkeypatch.setattr(launch, 'open_frontend', lambda fullscreen, *, port: frontend_ports.append(port))
+    monkeypatch.delenv('CHOPIN_PORT', raising=False)
+    monkeypatch.setenv('CHOPIN_DATA_DIR', str(tmp_path / 'data'))
+    monkeypatch.setenv('XDG_STATE_HOME', str(tmp_path))
+    with socket.socket() as alternate:
+        alternate.bind(('127.0.0.1', 0))
+        fallback = alternate.getsockname()[1]
+        with socket.socket() as occupied:
+            occupied.bind(('127.0.0.1', 0))
+            occupied.listen()
+            preferred = occupied.getsockname()[1]
+            monkeypatch.setattr(launch, 'DEFAULT_PORTS', (preferred, fallback))
+            alternate.close()
+            assert launch.main() == 0
+    # A later launch reuses the alternate service even after the preferred port clears.
+    assert launch.main() == 0
+    assert started_ports == [fallback]
+    assert frontend_ports == [fallback, fallback]
+    assert launch.frontend_url(fallback).startswith(f'http://127.0.0.1:{fallback}/?desktop=1')

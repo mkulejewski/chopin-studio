@@ -344,7 +344,7 @@
             "type": "integer"
           },
           "review_measure_retry": {
-            "default": true,
+            "default": false,
             "title": "Review Measure Retry",
             "type": "boolean"
           },

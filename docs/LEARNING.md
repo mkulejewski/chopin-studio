@@ -254,8 +254,8 @@ Paused/abandoned takes do not receive misleading missing-note error lists.
 **Edit routine & chunks**, off by default and saved with the routine. A definite
 pitch or note-order mismatch restarts the same assignment once all keys are
 released. It works independently of automatic finish and continuation, including
-ordinary visible and hidden recall. Reviews use the separate, default-on measure
-retry option instead. The interrupted take's MIDI is saved and labelled
+ordinary visible and hidden recall. Reviews have a separate opt-in measure
+retry option. The interrupted take's MIDI is saved and labelled
 as automatically restarted; learning position and the correct-attempt streak stay
 unchanged. An exposed score and its assistance flag stay with an immediate retry.
 Pause learning still stops recording and prevents further automatic starts.
@@ -451,7 +451,7 @@ Learning offers **Turn score pages automatically while peeking**, on by default 
 
 ### Measure retries in review
 
-Reviews have **Sound and retake the measure on review mistakes** enabled by default in **Edit routine & chunks**, independently of the existing opt-in whole-take restart for ordinary Learning stages. The reviewed-reference pitch/order matcher reads authoritative saved capture events. After a definite mismatch, Learning displays an error and plays a short, locally synthesized browser tone. The error pauses the run at the affected measure. Release all keys to save the interrupted MIDI and immediately resume capture from the beginning of that measure through the original review end. Click or press a key in Learning first to enable browser audio; muted/blocked audio does not prevent the visible notice or retry. Pauses, incomplete passages and uncertainty do not trigger retries. No MIDI output, cloud service or microphone is used for the cue.
+To enable automatic measure retries, open **Your chunk map → Edit routine & chunks**, check **Sound and retake the measure on review mistakes**, and click **Save routine**. The option is off by default and saved per piece. Existing saved choices still apply. It works independently of the whole-take restart for ordinary Learning stages. The reviewed-reference pitch/order matcher reads authoritative saved capture events. After a definite mismatch, Learning displays an error and plays a short, locally synthesized browser tone. The error pauses the run at the affected measure. Release all keys to save the interrupted MIDI and immediately resume capture from the beginning of that measure through the original review end. Click or press a key in Learning first to enable browser audio; muted/blocked audio does not prevent the visible notice or retry. Pauses, incomplete passages and uncertainty do not trigger retries. No MIDI output, cloud service or microphone is used for the cue.
 
 During a review, **Retake last measure** saves the active take and rewinds to that measure, continuing through the original review end. At an exact completed barline, manual retake returns to the last played measure; a wrong first attack of the next bar automatically retries the next bar. When the staves overlap a boundary, unfinished earlier staff notes keep the retry at the earlier measure. Uncertain locations are not guessed: finish or use **Restart whole review**. The manual button is also available after a finished current review when its capture is intact. Provisional lessons cannot locate measures for retry; whole-review restart remains available.
 

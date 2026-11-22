@@ -6,7 +6,7 @@ import json
 from fastapi import HTTPException, Depends, Request
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
-from .learning import BUNDLES, Learning, LearningSelection
+from .learning import BUNDLES, DEFAULTS, Learning, LearningSelection
 from .learning_source import reviewed_reference
 from .learning_transfer import MAX_BYTES, export_progress, merge_progress
 
@@ -22,7 +22,7 @@ class LearningConfig(BaseModel):
     auto_continue: bool = True
     auto_finish: bool = True
     auto_restart_on_mistake: bool = False
-    review_measure_retry: bool = True
+    review_measure_retry: bool = DEFAULTS['review_measure_retry']
 
 
 class Chunk(BaseModel):

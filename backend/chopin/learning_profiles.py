@@ -31,21 +31,21 @@ def inherit_both_hands_progress(profile):
     return profile
 
 
-def load_profile(store, bundle):
+def load_profile(store, bundle, *, config_defaults=DEFAULTS):
     rows = store.query(
         "SELECT * FROM learning_profiles WHERE piece_id=?", (bundle["piece_id"],)
     )
     if rows:
         state = json.loads(rows[0]["state"])
         if rows[0]["revision"] == bundle["revision"]:
-            state["config"] = {**DEFAULTS, **state["config"]}
+            state["config"] = {**config_defaults, **state["config"]}
             state.setdefault("corrections", [])
             state.setdefault("hand", "both")
             state.setdefault("hand_progress", {})
             return inherit_both_hands_progress(state)
         # Retain old attempts; a new source requires fresh progress and rules.
     fresh = {
-        "config": dict(DEFAULTS),
+        "config": dict(config_defaults),
         "chunks": bundle["chunks"],
         "variants": [],
         "corrections": [],
@@ -64,7 +64,7 @@ def load_profile(store, bundle):
             "revision": rows[0]["revision"],
             "state": copy.deepcopy(state),
         }
-        fresh["config"] = {**DEFAULTS, **state["config"]}
+        fresh["config"] = {**config_defaults, **state["config"]}
         fresh["hand"] = state.get("hand", "both")
         fresh["generation"] = state.get("generation", 0) + 1
     return fresh

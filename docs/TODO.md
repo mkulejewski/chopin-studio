@@ -71,7 +71,7 @@ See [Android build, operation and acceptance](ANDROID_PORT.md).
 
 ## Completed review measure retries (2026-11-19)
 
-- [x] Default reviews to a browser-local mistake cue and retry of the affected measure after key release; keep the ordinary Learning auto-restart preference separate.
+- [x] Offer an opt-in browser-local mistake cue and retry of the affected review measure after key release. Retain saved preferences and keep the ordinary Learning auto-restart option separate.
 - [x] Make review retake controls rewind to the affected measure and record continuously through the original end, without a separate Finish/Start step at the repaired bar; retain explicit whole-review restart and interrupted MIDI.
 - [x] Keep retry/tail assessments separate from full-range build-backward passes, with explicit manual acceptance of a finished review sequence; preserve saved learning position, streaks, note rules and hand selection.
 - [ ] Verify notification audibility, retry timing and measure location with the physical piano and speakers/headphones; automated fixtures do not establish device acceptance.

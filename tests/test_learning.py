@@ -371,7 +371,7 @@ def tick_after_journal(app):
 @pytest.mark.parametrize('hand', ['both', 'right', 'left'])
 def test_review_error_rewinds_measure_and_continues_to_end_without_start(app, hand):
     with TestClient(app) as client:
-        configure(client, auto_finish=True)
+        configure(client, auto_finish=True, review_measure_retry=True)
         client.put('/api/learning/e25-1/hand', json={'hand': hand})
         controller, recorder = app.state.learning, app.state.recorder
         profile = controller.profile()
@@ -452,7 +452,7 @@ def test_review_manual_measure_retry_finished_take_and_whole_review_escape(app):
 
 def test_review_can_rewind_again_and_pause_without_starting_another_take(app):
     with TestClient(app) as client:
-        configure(client)
+        configure(client, review_measure_retry=True)
         controller, recorder = app.state.learning, app.state.recorder
         controller.review_target = controller.review_assignment(controller.profile(), 0, 4)
         state = client.post('/api/learning/e25-1/start').json()
@@ -525,7 +525,7 @@ def test_segmented_expanding_review_can_be_explicitly_accepted_without_inventing
 @pytest.mark.parametrize('kind', ['visible', 'hidden', 'review'])
 def test_auto_restart_waits_for_release_saves_midi_and_preserves_assignment(app, kind):
     with TestClient(app) as client:
-        configure(client, visible=3, hidden=3, auto_restart_on_mistake=True)
+        configure(client, visible=3, hidden=3, auto_restart_on_mistake=True, review_measure_retry=kind == 'review')
         controller, recorder = app.state.learning, app.state.recorder
         profile = controller.profile()
         profile['streak'] = 1
@@ -572,14 +572,16 @@ def test_auto_restart_waits_for_release_saves_midi_and_preserves_assignment(app,
 
 def test_auto_restart_is_opt_in_and_old_profiles_default_to_disabled(app):
     with TestClient(app) as client:
+        assert client.get('/api/learning/e25-1').json()['profile']['config']['review_measure_retry'] is False
         state = configure(client)
         assert state['profile']['config']['auto_restart_on_mistake'] is False
+        assert state['profile']['config']['review_measure_retry'] is False
         profile = app.state.learning.profile()
         profile['config'].pop('auto_restart_on_mistake')
         profile['config'].pop('review_measure_retry')
         app.state.learning.save(profile)
         assert client.get('/api/learning/e25-1').json()['profile']['config']['auto_restart_on_mistake'] is False
-        assert client.get('/api/learning/e25-1').json()['profile']['config']['review_measure_retry'] is True
+        assert client.get('/api/learning/e25-1').json()['profile']['config']['review_measure_retry'] is False
         original = client.post('/api/learning/e25-1/start').json()['active']
         play(app.state.recorder, [1])
         tick_after_journal(app)
@@ -588,6 +590,13 @@ def test_auto_restart_is_opt_in_and_old_profiles_default_to_disabled(app):
         state = configure(client, auto_restart_on_mistake=True)
         assert state['profile']['config']['auto_restart_on_mistake'] is True
         assert Learning(app.state.store, app.state.recorder).profile()['config']['auto_restart_on_mistake'] is True
+        controller = app.state.learning
+        controller.review_target = controller.review_assignment(controller.profile(), 0, 2)
+        original = client.post('/api/learning/e25-1/start').json()['active']
+        play(app.state.recorder, [1])
+        tick_after_journal(app)
+        assert controller.active['id'] == original['id']
+        assert not controller.active.get('mistake_detected')
 
 
 @pytest.mark.parametrize('fault', ['recorder', 'journal', 'edition'])

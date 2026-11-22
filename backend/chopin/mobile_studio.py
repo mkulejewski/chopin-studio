@@ -6,7 +6,7 @@ from pathlib import Path
 import time
 
 from .learning import LearningSelection
-from .learning_definition import HANDS, lesson
+from .learning_definition import DEFAULTS, HANDS, lesson
 from .learning_profiles import load_profile, save_profile
 from .learning_score import attack_score_xml
 from .learning_transfer import chunk_flags, export_progress, merge_progress
@@ -16,6 +16,8 @@ from .mobile_content import MobileSource
 from .mobile_midi import AndroidInput
 from .mobile_practice import analyse, practice_recognizer
 from .store import Store
+
+MOBILE_ROUTINE_DEFAULTS = {**DEFAULTS, 'review_measure_retry': True}
 
 
 class MobileStudio:
@@ -50,12 +52,13 @@ class MobileStudio:
                         if archive:
                             self.persistent.set_setting(f'mobile_old_profile:{piece}:{previous}', json.loads(archive[0]['state']))
                     self.persistent.execute('DELETE FROM learning_profiles WHERE piece_id=?', (piece,))
-                    profile = load_profile(self.persistent, bundle)
+                    profile = load_profile(self.persistent, bundle, config_defaults=MOBILE_ROUTINE_DEFAULTS)
                     profile['corrections'] = entry['corrections']
                     save_profile(self.persistent, bundle, profile)
                     self.persistent.set_setting(key, entry['fingerprint'])
         self.learning = LearningSelection(self.volatile, self.recorder, profile_store=self.persistent,
-                                          source=self.source, pieces=self.source.entries)
+                                          source=self.source, pieces=self.source.entries,
+                                          config_defaults=MOBILE_ROUTINE_DEFAULTS)
         if self.input:
             self.volatile.set_setting('preferred_device', self.persistent.setting('preferred_device', ''))
             self.recorder.flush_input = self.input.driver.flush

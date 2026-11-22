@@ -751,7 +751,7 @@ test("Learning divider supports drag, keyboard, saved width and reset", async ({
     .click();
 });
 
-test("auto-restart on mistakes is optional and the routine remembers it", async ({
+test("automatic mistake retries are optional and the routine remembers them", async ({
   page,
 }) => {
   await page.request.post(base + "/pause");
@@ -772,8 +772,14 @@ test("auto-restart on mistakes is optional and the routine remembers it", async 
     name: "Automatically restart takes on mistakes",
     exact: true,
   });
+  const reviewOption = page.getByRole("checkbox", {
+    name: "Sound and retake the measure on review mistakes",
+    exact: true,
+  });
   await expect(option).not.toBeChecked();
+  await expect(reviewOption).not.toBeChecked();
   await option.check();
+  await reviewOption.check();
   await page.getByRole("button", { name: "Save routine", exact: true }).click();
   await expect(
     page.getByText(
@@ -789,7 +795,9 @@ test("auto-restart on mistakes is optional and the routine remembers it", async 
   await page.getByRole("button", { name: "Learning", exact: true }).click();
   await edit.click();
   await expect(option).toBeChecked();
+  await expect(reviewOption).toBeChecked();
   await option.uncheck();
+  await reviewOption.uncheck();
   await page.getByRole("button", { name: "Save routine", exact: true }).click();
   await expect(
     page.getByText(
@@ -797,6 +805,8 @@ test("auto-restart on mistakes is optional and the routine remembers it", async 
       { exact: true },
     ),
   ).toHaveCount(0);
+  await edit.click();
+  await expect(reviewOption).not.toBeChecked();
 });
 
 test("review return control stays beside start in normal and score fullscreen", async ({

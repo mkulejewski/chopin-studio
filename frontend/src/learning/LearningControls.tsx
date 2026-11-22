@@ -204,7 +204,7 @@ export function LearningControls({
       </label>
       {pedalStatus && <p role="status">{pedalStatus}</p>}
       {(data.review.active
-        ? data.profile.config.review_measure_retry !== false
+        ? data.profile.config.review_measure_retry
         : data.profile.config.auto_restart_on_mistake) &&
         data.automatic_ready && (
           <p className="muted">
@@ -244,8 +244,9 @@ export function LearningControls({
         <p>
           Auto finish waits for a complete correct passage, released keys and a
           short settling interval. For a mistaken or unfinished attempt, use
-          Finish & evaluate, or enable auto-restart on mistakes in Edit routine
-          & chunks. Long thinking pauses are allowed. In Learning, press and
+          Finish & evaluate. Edit routine & chunks has separate automatic retry
+          options for piece reviews and other Learning takes. Long thinking
+          pauses are allowed. In Learning, press and
           release the middle pedal (CC66) to restart the current take, or start
           a new one when idle. It does not turn pages and does not change the
           piano’s sostenuto function.

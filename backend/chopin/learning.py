@@ -31,10 +31,11 @@ from .learning_source import LearningSource, reviewed_reference
 
 
 class Learning:
-    def __init__(self, store, recorder, piece_id='e25-1', *, profile_store=None, source=None):
+    def __init__(self, store, recorder, piece_id='e25-1', *, profile_store=None, source=None, config_defaults=DEFAULTS):
         self.piece_id = piece_id
         self.store, self.recorder = store, recorder
         self.profile_store = profile_store or store
+        self.config_defaults = config_defaults
         self.lock = threading.RLock()
         self.active = None
         self.review_target = None
@@ -58,7 +59,7 @@ class Learning:
         return reviewed_reference(self.lesson()) and self.source.automatic_ready(self.lesson())
 
     def profile(self):
-        return load_profile(self.profile_store, self.lesson())
+        return load_profile(self.profile_store, self.lesson(), config_defaults=self.config_defaults)
 
     def save(self, profile):
         save_profile(self.profile_store, self.lesson(), profile)
@@ -252,10 +253,9 @@ class Learning:
             self.restart_matcher = PitchPrefixMatcher(self.lesson(), target) if self.automatic_ready() and self._auto_retry(target) else None
             return self.snapshot()
 
-    @staticmethod
-    def _auto_retry(target):
+    def _auto_retry(self, target):
         key = 'review_measure_retry' if target['kind'] == 'review' else 'auto_restart_on_mistake'
-        return target['config'].get(key, key == 'review_measure_retry')
+        return target['config'].get(key, self.config_defaults[key])
 
     def assist(self):
         with self.lock:
@@ -729,9 +729,10 @@ class Learning:
 class LearningSelection:
     """One active lesson per application, with independent saved profiles."""
 
-    def __init__(self, store, recorder, *, profile_store=None, source=None, pieces=BUNDLES):
+    def __init__(self, store, recorder, *, profile_store=None, source=None, pieces=BUNDLES, config_defaults=DEFAULTS):
         self.store, self.recorder = store, recorder
         self.profile_store = profile_store or store
+        self.config_defaults = config_defaults
         self.source = source
         self.pieces = pieces
         self.lock = threading.RLock()
@@ -742,7 +743,8 @@ class LearningSelection:
         self.controllers = {selected: self.current}
 
     def controller(self, piece):
-        return Learning(self.store, self.recorder, piece, profile_store=self.profile_store, source=self.source)
+        return Learning(self.store, self.recorder, piece, profile_store=self.profile_store,
+                        source=self.source, config_defaults=self.config_defaults)
 
     def select(self, piece):
         if piece not in self.pieces:

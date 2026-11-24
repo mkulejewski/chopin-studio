@@ -333,7 +333,7 @@ def test_schema_one_upgrade_preserves_history_and_originals(tmp_path):
     db.execute("INSERT INTO sessions(id,name,started,status) VALUES('kept','Original history','2026-01-01','imported')");db.commit();db.close()
     folder=tmp_path/'sessions'/'kept';folder.mkdir(parents=True);(folder/'original.mid').write_bytes(b'immutable original fixture')
     upgraded=Store(tmp_path)
-    assert upgraded.query('PRAGMA user_version')[0]['user_version']== 7
+    assert upgraded.query('PRAGMA user_version')[0]['user_version']== 8
     assert upgraded.query("SELECT name FROM sessions WHERE id='kept'")[0]['name']=='Original history'
     assert (folder/'original.mid').read_bytes()==b'immutable original fixture'
 
@@ -358,6 +358,9 @@ def test_automatic_scoring_notes_production_flag_and_preanalysis(tmp_path):
         assert assessment['piece_level']=='concert'
         library_score = client.get('/api/library/performance').json()['n9-1']
         assert library_score == {
+            'analysis_id': rows[0]['id'],
+            'segment_id': rows[0]['segment_id'],
+            'session_id': ident,
             'pitch_score': assessment['precision_score'],
             'coverage': assessment['coverage'],
             'reference_quality': 'verified',
@@ -382,13 +385,28 @@ def test_automatic_scoring_notes_production_flag_and_preanalysis(tmp_path):
         assert piece['latest_performance']['session_id']==partial
         assert piece['automatic_level']['session_id']==ident
         assert not piece['latest_performance']['assessment']['audio_candidate']
-        scores = client.get('/api/library/performance').json()
-        assert scores['n9-1']['performed'] == '2026-10-31'
-        assert scores['n9-1']['coverage'] == piece['latest_performance']['assessment']['coverage'] < 1
-        s.execute('UPDATE segments SET revision=revision+1 WHERE session_id=?', (partial,))
         assert client.get('/api/library/performance').json()['n9-1'] == library_score
+        assert client.get('/api/library/performance').json()['n9-1']['performed'] == '2026-10-30'
+
+        weaker = make_session(s, pitches=PITCHES[:9] + [44] + PITCHES[9:])
+        s.execute('UPDATE sessions SET started=? WHERE id=?', ('2026-11-01', weaker))
+        job = client.post(f'/api/sessions/{weaker}/organise').json()['job_id']
+        assert wait_job(client, job)['status'] == 'done'
+        weaker_analysis, = client.get(f'/api/sessions/{weaker}/analyses').json()
+        assert weaker_analysis['result']['assessment']['piece_level']
+        assert weaker_analysis['result']['assessment']['precision_score'] < library_score['pitch_score']
+        assert client.get('/api/library/performance').json()['n9-1'] == library_score
+        import sqlite3
+        from contextlib import closing
+        with closing(sqlite3.connect(s.root / 'studio.sqlite3')) as persisted:
+            assert persisted.execute('SELECT piece_id,analysis_id FROM library_benchmarks').fetchall() == [
+                ('n9-1', library_score['analysis_id']),
+            ]
+        s.execute('UPDATE segments SET revision=revision+1 WHERE session_id=?', (ident,))
+        assert client.get('/api/library/performance').json()['n9-1']['analysis_id'] == weaker_analysis['id']
         s.execute("UPDATE symbolic_scores SET quality='rejected' WHERE piece_id='n9-1'")
         assert client.get('/api/library/performance').json() == {}
+        assert s.query('SELECT analysis_id FROM library_benchmarks') == []
 
 
 @pytest.mark.parametrize('quality,error', [('provisional',None),('verified','Capture failure')])

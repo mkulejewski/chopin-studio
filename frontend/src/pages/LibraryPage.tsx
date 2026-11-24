@@ -64,6 +64,12 @@ type LibraryPerformance = Record<string, Performance>;
 function PerformanceSummary({ performance }: { performance: Performance }) {
   return (
     <div className="library-performance">
+      <div className="library-benchmark-date">
+        <span>Best complete take</span>
+        <time dateTime={performance.performed}>
+          {performance.performed.slice(0, 10)}
+        </time>
+      </div>
       <div className="library-pitch-score">
         <span>Pitch score</span>
         <strong>{performance.pitch_score}%</strong>
@@ -96,10 +102,6 @@ function PerformanceSummary({ performance }: { performance: Performance }) {
         {performance.reference_quality === "verified"
           ? "Verified reference"
           : "Provisional reference"}
-        {" · "}
-        <time dateTime={performance.performed}>
-          {performance.performed.slice(0, 10)}
-        </time>
       </small>
     </div>
   );
@@ -333,7 +335,7 @@ export function LibraryPage({
                       <PerformanceSummary performance={score} />
                     ) : performance && performance !== "unavailable" ? (
                       <p className="library-no-performance">
-                        No scored take yet
+                        No scored complete take yet
                       </p>
                     ) : null}
                     <div className="score-badges">

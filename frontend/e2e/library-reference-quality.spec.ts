@@ -58,8 +58,8 @@ test("Score Library shows saved machine evidence and keeps personal fields in Ed
       json: {
         "p28-15": {
           pitch_score: 96.5,
-          coverage: 0.64,
-          reference_quality: "provisional",
+          coverage: 0.98,
+          reference_quality: "verified",
           tempo_bpm: 74.2,
           performed: "2026-11-18T12:00:00Z",
         },
@@ -71,15 +71,21 @@ test("Score Library shows saved machine evidence and keeps personal fields in Ed
   const card = page.locator('[data-piece-id="p28-15"]');
   await expect(card.getByText("96.5%", { exact: true })).toBeVisible();
   await expect(card.getByText("74 BPM", { exact: true })).toBeVisible();
-  await expect(card.getByText("64%", { exact: true })).toBeVisible();
+  await expect(card.getByText("98%", { exact: true })).toBeVisible();
   await expect(
-    card.getByText(/Provisional reference · 2026-11-18/),
+    card.getByText("Best complete take", { exact: true }),
+  ).toBeVisible();
+  await expect(card.getByText("2026-11-18", { exact: true })).toBeVisible();
+  await expect(
+    card.getByText("Verified reference", { exact: true }),
   ).toBeVisible();
   await expect(card).not.toContainText(
     /Maintaining|your learning|Schott Music edition exclusively/,
   );
   await expect(
-    page.locator('[data-piece-id="w64-2"]').getByText("No scored take yet"),
+    page
+      .locator('[data-piece-id="w64-2"]')
+      .getByText("No scored complete take yet"),
   ).toBeVisible();
 
   const score = card.locator(".library-performance");

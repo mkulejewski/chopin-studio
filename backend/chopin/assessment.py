@@ -47,22 +47,43 @@ def piece_assessment(store,piece_id,*,current=None):
 
 
 def library_performance(store):
-    """Latest usable pitch comparison per piece, with tempo from the same take."""
+    """Refresh the persisted whole-piece selections against current analyses."""
+    with store.transaction():
+        summaries = _best_whole_piece_performances(store)
+        saved = {row['piece_id']: row['analysis_id'] for row in store.query(
+            'SELECT piece_id,analysis_id FROM library_benchmarks'
+        )}
+        for piece_id, summary in summaries.items():
+            analysis_id = summary['analysis_id']
+            if saved.pop(piece_id, None) != analysis_id:
+                store.execute(
+                    'INSERT INTO library_benchmarks(piece_id,analysis_id) VALUES(?,?) '
+                    'ON CONFLICT(piece_id) DO UPDATE SET analysis_id=excluded.analysis_id',
+                    (piece_id, analysis_id),
+                )
+        for piece_id in saved:
+            store.execute('DELETE FROM library_benchmarks WHERE piece_id=?', (piece_id,))
+        return summaries
+
+
+def _best_whole_piece_performances(store):
     summaries = {}
     for row, result in AnalysisReader(store).current_rows(newest_first=True, compact=True):
         piece_id = row['piece_id']
         assessment = result['assessment'] or {}
+        pitch_score = assessment.get('precision_score')
         if (
             not piece_id
-            or piece_id in summaries
-            or result['location_ambiguous']
-            or not assessment.get('capture_ok')
-            or assessment.get('reference_quality') not in ('verified', 'provisional')
-            or assessment.get('precision_score') is None
+            or not assessment.get('piece_level')
+            or pitch_score is None
+            or (piece_id in summaries and pitch_score <= summaries[piece_id]['pitch_score'])
         ):
             continue
         summaries[piece_id] = {
-            'pitch_score': assessment['precision_score'],
+            'analysis_id': row['id'],
+            'segment_id': row['segment_id'],
+            'session_id': row['session_id'],
+            'pitch_score': pitch_score,
             'coverage': assessment.get('coverage'),
             'reference_quality': assessment['reference_quality'],
             'tempo_bpm': result['bpm'],

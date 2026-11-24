@@ -103,7 +103,6 @@ class AnalysisReader:
                 'reference_id', json_extract(a.result, '$.reference_id'),
                 'reference_revision', json_extract(a.result, '$.reference_revision'),
                 'assessment', json_extract(a.result, '$.assessment'),
-                'location_ambiguous', json_extract(a.result, '$.match.location_ambiguous'),
                 'bpm', json_extract(a.result, '$.tempo.bpm')
             ) AS result"""
         rows = self.store.query(

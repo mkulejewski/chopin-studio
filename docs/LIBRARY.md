@@ -10,9 +10,9 @@ Choose **Learnt** to show bookmarked pieces only, or **All** to show the current
 
 ## Performance summary
 
-Linux score cards show the strict pitch score from the latest eligible saved Analysis by performance date, along with score coverage, reference quality and inferred quarter-note tempo from the same take. The pitch score combines pitch precision and recall. Tempo is a separate estimate in BPM and may be unavailable. Coverage shows how much of the reference was matched, so a high pitch score on a passage can appear alongside low coverage. Provisional references are labelled explicitly.
+Linux score cards show the recording date, strict pitch score, reference coverage, reference quality and inferred quarter-note tempo for the **Best complete take**. The highest pitch score wins, with ties going to the most recent performance. The pitch score combines pitch precision and recall. Tempo is a separate estimate in BPM and may be unavailable.
 
-Summaries use current analyses of healthy, non-discarded takes with unambiguous alignment to a verified or provisional reference. Timeline edits, recording deletion and reference revisions can remove an analysis from consideration. Cards without eligible evidence show **No scored take yet**. Open **Edit** on the card for personal notes, levels, intentions, liking, forgotten status and favourites.
+Eligible takes must meet Analysis’s whole-piece pitch assessment requirements, including healthy capture, reliable alignment from the start to the end of a verified reference and at least 95% score coverage. When the Library loads its performance summaries, it saves the winning analysis ID in the local database for future comparisons. Timeline edits, recording deletion and reference revisions can invalidate a benchmark. The next summary refresh selects the best remaining take or shows **No scored complete take yet**. Open **Edit** on the card for personal notes, levels, intentions, liking, forgotten status and favourites.
 
 ## PDF scores
 

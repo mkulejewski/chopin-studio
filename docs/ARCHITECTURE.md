@@ -54,7 +54,7 @@ capture and background jobs finish and atomically replaces
 `exports/my-repertoire.md` before SQLite closes. Export failures are logged and
 the service can still exit. The Android host uses its own teardown.
 
-SQLite uses WAL and migrations through schema version **7**:
+SQLite uses WAL and migrations through schema version **8**:
 
 - `001_initial.sql`: sessions, volumes, pieces and settings.
 - `002_practice.sql`: repertoire fields, symbolic references, activity timelines/history, page maps, analyses, jobs and reports.
@@ -63,6 +63,7 @@ SQLite uses WAL and migrations through schema version **7**:
 - `005_learning.sql`: Learning profiles and attempt history. Hand-specific progression and local note rules/corrections are stored in profile JSON.
 - `006_practice_objectives.sql`: technical objectives, revisions and session-interval problem-time attribution.
 - `007_score_certification.sql`: independently stored certification scopes, optional correction snapshots, MIDI-session links and cached reviews.
+- `008_library_benchmarks.sql`: one saved analysis ID per piece for the Linux Score Library’s highest eligible whole-piece pitch score. The Library refresh revalidates the selection against current analyses and their source revisions before updating the pointer.
 
 ## Authoritative recording
 

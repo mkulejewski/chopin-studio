@@ -38,10 +38,11 @@ export function AttemptReview({
   const expandingReview = data.history[0].target.review_mode === "expanding";
   const original = data.history[0].target.review_full_target;
   const currentReview = data.target?.review_full_target || data.target;
-  const completedReviewSequence =
+  const currentReviewSequence =
     original?.review_mode === "expanding" &&
     data.history[0].target.end === original.end &&
-    data.target?.id === original.id;
+    currentReview?.id === original.id &&
+    !currentReview.review_complete;
   return (
     <div
       className={`learning-card learning-result ${result.passed ? "passed" : ""}`}
@@ -73,9 +74,12 @@ export function AttemptReview({
                 : "Your memory judgement counted this take toward the streak. The provisional digital reference supplied no automatic pitch verdict."
             : result.notice}
       </p>
-      {completedReviewSequence &&
+      {currentReviewSequence &&
         !result.review_sequence_accepted &&
+        !result.passed &&
         !result.aborted &&
+        result.error_count > 0 &&
+        (result.played_attacks ?? 0) > 0 &&
         result.capture_ok && (
           <Button
             className="primary"

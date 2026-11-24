@@ -152,6 +152,7 @@ order above is unchanged):
 ## Learning: practice strategies and feedback
 
 - [x] Aeolian Harp: automatically continue backward review of the learned prefix from the last 2 to 4, 6 and up to the full learned span when continuation is enabled.
+- [x] Linux build-backward review advances after a correct unassisted measure retry and offers manual sequence acceptance after a finished retry with note differences.
 - [x] Start fresh unassisted recall after a finished score-assisted take in Linux Learning and Review when continuation is enabled.
 - [ ] Extend expanding backward review to other Learning pieces, respecting their section order and connection strategies.
 

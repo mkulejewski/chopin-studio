@@ -182,7 +182,7 @@ class Learning:
 
     def _expand_review(self, profile, target):
         if target['chunk_count'] == target['total_chunks']:
-            return {**self.review_target, 'review_complete': True}
+            return {**target, 'review_complete': True}
         return self.expanding_assignment(profile, target['review_chunks'], target['chunk_count'] + 2)
 
     def _review_continuation(self, profile, target):
@@ -342,15 +342,15 @@ class Learning:
             review_expanded = False
             # A rewind records from the affected bar through the original end;
             # its assessment remains distinct from the interrupted full range.
-            if (is_review and active['target'].get('review_full_target') and not aborted
+            original_review = active['target'].get('review_full_target')
+            if (is_review and original_review and not aborted
                     and self.automatic_ready() and capture_ok and source_ok and not result.get('uncertain')
                     and result.get('played_attacks', 0) > 0 and result.get('error_count') == 0):
-                target = active['target']
-                original = target['review_full_target']
-                next_review = original
-                result['notice'] += ' Review finished from the rewind point. The original full review is available again; separate takes do not automatically expand build-backward review.'
-            if is_review and result['passed'] and not restarted and active['target'].get('review_mode') == 'expanding':
-                next_review = self._expand_review(profile, active['target'])
+                next_review = original_review
+                result['notice'] += ' This verdict covers the recorded range from the rewind point.'
+            if (is_review and result['passed'] and not restarted and next_review.get('review_mode') == 'expanding'
+                    and (not original_review or self.auto_continue_reviews_and_peeks)):
+                next_review = self._expand_review(profile, next_review)
                 review_expanded = not next_review['review_complete']
                 if review_expanded:
                     result_notice = ' Next review adds two earlier chunks, up to the full learned range.'
@@ -470,12 +470,18 @@ class Learning:
                 if result and result.get('review_sequence_accepted'):
                     return self.snapshot()
                 profile = self.profile()
-                if (not self.review_target or self.review_target['id'] != original['id']
+                current = self.review_target
+                if self.auto_continue_reviews_and_peeks and current:
+                    current = current.get('review_full_target', current)
+                if (not current or current['id'] != original['id'] or current.get('review_complete')
                         or row['revision'] != self.lesson()['revision']
                         or profile['generation'] != target['generation'] or profile['config'] != target['config']
                         or row['status'] != 'evaluated' or not result or not result.get('capture_ok')
                         or result.get('aborted')):
                     raise ValueError('Finish the remaining current review with intact MIDI before marking the sequence correct.')
+                if self.auto_continue_reviews_and_peeks and (
+                        result['passed'] or not result.get('error_count') or not result.get('played_attacks')):
+                    raise ValueError('Mark review sequence correct is available after a finished take with note differences.')
                 ready, notice = self.source_status()
                 if not ready:
                     raise ValueError(notice)
@@ -501,7 +507,7 @@ class Learning:
                 ready, notice = self.source_status()
                 if not ready:
                     raise ValueError(notice)
-                next_review = self._expand_review(profile, target)
+                next_review = self._expand_review(profile, current)
                 result.update(manual_accepted=True, accepted_at=datetime.now(timezone.utc).isoformat(),
                               acceptance_reason='Pianist manually marked this build-backward review correct; score peeks are allowed.')
                 self.store.execute('UPDATE learning_attempts SET result=? WHERE id=?', (json.dumps(result), ident))

@@ -527,11 +527,12 @@ def test_review_measure_location_tracks_both_staves_and_declines_ambiguity():
     assert matcher.mistake_measure == 2  # Extra attack after the final bar.
 
 
-def test_segmented_expanding_review_can_be_explicitly_accepted_without_inventing_full_pass(app):
+@pytest.mark.parametrize(('count', 'outcome'), [(5, 'correct'), (2, 'correct'), (5, 'mistake'), (5, 'assisted')])
+def test_segmented_expanding_review_continuation(app, count, outcome):
     learning = app.state.learning
     profile = learning.profile()
     sequence = stages(profile['chunks'], lesson())
-    completed = [t for t in sequence if t['chunk'] < 5]
+    completed = [t for t in sequence if t['chunk'] < count]
     profile.update(completed=[t['id'] for t in completed], stage_index=len(completed), streak=0)
     learning.save(profile)
     with TestClient(app) as client:
@@ -541,20 +542,51 @@ def test_segmented_expanding_review_can_be_explicitly_accepted_without_inventing
         play(app.state.recorder, attacks(lesson(), target['start'], target['start'] + 1))
         state = client.post('/api/learning/e25-1/restart-take', json={'attempt_id': original['id']}).json()
         measure = state['target']['start']
-        play(app.state.recorder, attacks(lesson(), measure, target['end']))
-        state = client.post('/api/learning/e25-1/finish').json()
-        assert state['target']['chunk_count'] == 2  # No automatic full-range pass.
+        assert measure > target['start']
+        if outcome == 'assisted':
+            client.post('/api/learning/e25-1/peek')
+        pitches = attacks(lesson(), measure, target['end'])
+        play(app.state.recorder, pitches + [1] if outcome == 'mistake' else pitches)
+        if outcome == 'correct':
+            deadline = time.monotonic() + 2
+            while learning.completion_at is None and time.monotonic() < deadline:
+                tick_after_journal(app)
+            assert learning.completion_at is not None
+            learning.completion_at -= 2
+            learning.tick()
+            state = learning.snapshot()
+        else:
+            state = client.post('/api/learning/e25-1/finish').json()
         last = state['history'][0]
+        assert (last['target']['start'], last['target']['end']) == (measure, target['end'])
+        interrupted = state['history'][1]
+        assert interrupted['id'] == original['id'] and interrupted['result']['aborted']
         verdict = copy.deepcopy(last['result'])
-        state = client.post(f"/api/learning/e25-1/attempts/{last['id']}/accept").json()
-        assert state['target']['chunk_count'] == 4
-        assert state['pending_at']
-        result = state['history'][0]['result']
-        assert result['review_sequence_accepted']
-        assert all(result[key] == value for key, value in verdict.items())
-        assert state['history'][0]['target']['start'] > target['start'] or state['history'][0]['target']['end'] < target['end']
+        accept = f"/api/learning/e25-1/attempts/{last['id']}/accept"
+        if outcome == 'mistake':
+            assert verdict['error_count'] and not verdict['passed']
+            assert state['pending_at'] is None
+            assert state['target']['review_measure_retry']
+            state = client.post(accept).json()
+            result = state['history'][0]['result']
+            assert result['review_sequence_accepted']
+            assert all(result[key] == value for key, value in verdict.items())
+            assert client.post(accept).json()['target'] == state['target']
+        else:
+            assert verdict['passed'] == (outcome == 'correct')
+            assert not verdict.get('review_sequence_accepted')
+            assert client.post(accept).status_code == 400
+
         assert state['profile'] == profile
-        assert client.post(f"/api/learning/e25-1/attempts/{last['id']}/accept").json()['target'] == state['target']
+        if count == 2:
+            assert state['target']['review_complete'] and state['pending_at'] is None
+        else:
+            expected = 2 if outcome == 'assisted' else 4
+            assert state['target']['chunk_count'] == expected and state['pending_at']
+            learning.pending = time.time() - 1
+            learning.tick()
+            assert learning.active['target']['chunk_count'] == expected
+            assert not learning.active['assisted']
 
 
 @pytest.mark.parametrize('kind', ['visible', 'hidden', 'review'])

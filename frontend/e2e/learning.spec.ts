@@ -1080,7 +1080,7 @@ test("assisted build-backward take can be manually marked correct", async ({
   await expect(page.getByText(/learning progress is unchanged/)).toBeVisible();
 });
 
-test("a repaired build-backward sequence can expand by explicit judgement", async ({
+test("a build-backward retry offers manual judgement after a pitch error", async ({
   page,
 }) => {
   const state = await (await page.request.get(base)).json();
@@ -1093,8 +1093,8 @@ test("a repaired build-backward sequence can expand by explicit judgement", asyn
     ...state.stages[0],
     id: "original-review",
     kind: "review",
-    start: 0,
-    end: 4,
+    start: 3,
+    end: 6,
     review_mode: "expanding",
     chunk_count: 2,
     total_chunks: 6,
@@ -1107,23 +1107,32 @@ test("a repaired build-backward sequence can expand by explicit judgement", asyn
       target: {
         ...state.target,
         id: "tail",
-        start: 3,
+        start: 4,
         review_mode: undefined,
         review_full_target: { ...state.target },
       },
       result: {
-        passed: true,
+        passed: false,
         capture_ok: true,
-        errors: [],
-        error_count: 0,
-        notice: "Remaining range recalled.",
+        errors: [{ kind: "extra", pitch: 1, name: "C#-1" }],
+        error_count: 1,
+        played_attacks: 20,
+        notice: "Review the note differences.",
       },
     },
   ];
+  // A failed retry keeps the shortened range available to play again.
+  state.target = state.history[0].target;
   await page.route("**" + base, (route) => route.fulfill({ json: state }));
   await page.route("**" + base + "/attempts/review-tail/accept", (route) => {
     state.history[0].result.review_sequence_accepted = true;
-    state.target = { ...state.target, id: "expanded", chunk_count: 4 };
+    state.target = {
+      ...state.history[0].target.review_full_target,
+      id: "expanded",
+      start: 0,
+      chunk_count: 4,
+    };
+    state.pending_at = Date.now() / 1000 + 2;
     return route.fulfill({ json: state });
   });
   await page.goto("/");
@@ -1138,6 +1147,60 @@ test("a repaired build-backward sequence can expand by explicit judgement", asyn
     }),
   ).toBeVisible();
   await expect(page.getByText(/Build backward · last 4 of 6/)).toBeVisible();
+  await expect(page.getByText(/Next review starts in/)).toBeVisible();
+});
+
+test("a correct build-backward retry shows the next range and countdown", async ({
+  page,
+}) => {
+  const state = await (await page.request.get(base)).json();
+  state.ready = true;
+  state.active = null;
+  state.pending_at = Date.now() / 1000 + 2;
+  state.review.active = true;
+  const original = {
+    ...state.stages[0],
+    id: "original-review",
+    kind: "review",
+    start: 3,
+    end: 6,
+    review_mode: "expanding",
+    chunk_count: 2,
+    total_chunks: 6,
+  };
+  state.target = { ...original, id: "expanded", start: 0, chunk_count: 4 };
+  state.history = [
+    {
+      id: "review-tail",
+      status: "evaluated",
+      target: {
+        ...original,
+        id: "tail",
+        start: 4,
+        review_mode: undefined,
+        review_full_target: original,
+      },
+      result: {
+        passed: true,
+        capture_ok: true,
+        errors: [],
+        error_count: 0,
+        played_attacks: 20,
+        notice: "Correct recall from the rewind point.",
+      },
+    },
+  ];
+  await page.route("**" + base, (route) => route.fulfill({ json: state }));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Learning", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Correct recall" }),
+  ).toBeVisible();
+  await expect(page.getByText(/Build backward · last 4 of 6/)).toBeVisible();
+  await expect(page.getByText(/Next review starts in/)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Mark review sequence correct" }),
+  ).toHaveCount(0);
 });
 
 test("peek page turning defaults on and can be disabled persistently", async ({

@@ -46,6 +46,7 @@ export type Result = {
   notice: string;
   errors: NoteError[];
   error_count: number;
+  played_attacks?: number;
   errors_truncated?: boolean;
   assisted?: boolean;
   aborted?: boolean;

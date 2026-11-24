@@ -10,7 +10,7 @@ Choose **Learnt** to show bookmarked pieces only, or **All** to show the current
 
 ## PDF scores
 
-The library has slots for ten Paderewski volumes and a separate user-supplied Schott edition. The Raindrop Prelude retains its Schott preference. Score files are not bundled or downloaded on ordinary startup. The explicit acquisition scripts and the dated local collection inventory are documented in [Sources](SOURCES.md).
+The library has slots for ten Paderewski volumes and a separate Schott edition for the Raindrop Prelude. The [Schott installation](SOURCES.md#schott-raindrop-prelude) opens directly to the music and supplies four page links. Score files are not bundled or downloaded on ordinary startup. The explicit acquisition scripts and the dated local collection inventory are documented in [Sources](SOURCES.md).
 
 Obtain a PDF through permitted access or use your own copy. Library → the relevant volume → Import PDF opens a file chooser. Files are checked for PDF format, encryption and pages, assigned generated storage names and stored outside Git. The upload limit is 50 MiB. PDF.js and its workers are bundled locally. Imported PDFs must still be trusted documents; this is not a malware scanner.
 

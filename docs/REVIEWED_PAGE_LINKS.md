@@ -82,7 +82,7 @@ For references with differently numbered simultaneous notes, only boundaries out
 
 The withheld pages are b23 PDF 17-19; e25-10 PDF 107-108; n62-1 PDF 89-90; w69-2 PDF 82; w70-3 PDF 100-102. Their printed numbers are preserved in the manifest. In incomplete works the viewer cannot automatically visit every page; manual navigation remains necessary through the gaps. The current runtime has no per-page reference-quality block, so keep these works out of unattended automatic-following trials until their references are repaired.
 
-Waltz B.46 has PDF pages but no symbolic reference. The selected Schott Raindrop PDF and the B.150/B.133 PDFs are unavailable in the library, so no links were invented or alternative editions assigned.
+At the time of this review, Waltz B.46 had PDF pages without a symbolic reference, and the Schott Raindrop and B.150/B.133 PDFs were unavailable. The later [Schott Raindrop installation](SOURCES.md#schott-raindrop-prelude) has its own four-page map.
 
 ## Applying and preserving data
 

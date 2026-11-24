@@ -1,6 +1,6 @@
 # Library Practice counterpart audit
 
-The user narrowed the 17 November 2026 request to **nine pieces**: the four already audited works, plus Polonaises Op.40 Nos.1–2, Nocturne B.49, Waltz Op.64 No.2 and Étude Op.10 No.12. Mazurka Op.30 No.2 was already among those four. **All nine now have complete model scan audits and separately installed measured Practice counterparts.** The other 31 works from the original batch are deferred by the user, not outstanding production work in this batch. B.46/B.133 remain excluded; Schott Raindrop and B.150 remain deferred.
+The user narrowed the 17 November 2026 request to **nine pieces**: the four already audited works, plus Polonaises Op.40 Nos.1–2, Nocturne B.49, Waltz Op.64 No.2 and Étude Op.10 No.12. Mazurka Op.30 No.2 was already among those four. **All nine now have complete model scan audits and separately installed measured Practice counterparts.** The other 31 works from the original batch are deferred by the user, not outstanding production work in this batch. B.46/B.133 remain excluded. Full note audits for Schott Raindrop and B.150 remain deferred. The later [Schott Raindrop page review](SOURCES.md#schott-raindrop-prelude) covers its four page boundaries.
 
 ## Completed counterparts and edition
 

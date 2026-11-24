@@ -4,6 +4,8 @@ The MIDI-to-page pipeline exists and can be exercised with simulated MIDI. The o
 
 The page-map snapshot below was superseded later on 2026-11-03: the [visual page-link review](REVIEWED_PAGE_LINKS.md) recorded 193 installed links across the 41 available works, including three range corrections. Eleven boundaries were withheld because of incompatible reference structure/numbering. Reference quality and live settings were not changed. The 2026-11-12 documentation review checked the current code and manifest, not the ordinary library or its saved settings.
 
+The later [Schott Raindrop page review](SOURCES.md#schott-raindrop-prelude) maps PDF pages 4–7 to measures 1, 24, 48 and 68 of the existing provisional reference. Automatic turning still uses the standard confidence and provisional-following controls.
+
 ## Historical library snapshot before page-link application
 
 Read-only inspection of the ordinary local database on 2026-11-03 found:

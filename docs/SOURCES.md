@@ -16,7 +16,30 @@ The [IMSLP collection listing](https://imslp.org/wiki/Chopin_-_Paderewski_Comple
 
 `python scripts/index_downloaded_scores.py` fills 41 unset per-work ranges for the exact hashed downloads. The printed tables of contents and actual PDF page offsets were visually inspected; Étude bookmarks were also used. The script never overwrites existing user bounds or applies its indices to a replaced scan. First-measure page links are supplied; comprehensive measure-to-page maps still require review before automatic turning can be useful across an entire piece.
 
-The Schott preference for Op.28 No.15 is retained. No Schott scan has been downloaded or substituted with Paderewski. The cached Waltzes volume contains B.46 but does not contain B.150 or Sostenuto B.133; those works point to a supplementary score slot instead of falsely displaying another work as their score.
+The cached Waltzes volume contains B.46 but does not contain B.150 or Sostenuto B.133; those works point to a supplementary score slot instead of falsely displaying another work as their score.
+
+## Schott Raindrop Prelude
+
+On 24 November 2026 the supplied [IMSLP #930923 scan](https://imslp.eu/files/imglnks/euimg/0/0b/IMSLP930923-PMLP2344-CHOPIN-Pelude_No._15.pdf) was installed in the local Linux Practice library with the reviewed page map below. The edition is Schott, Mainz, 1952, edited by Emil von Sauer, ED 09200. [IMSLP lists it as public domain with a Non-PD US notice](https://imslp.org/wiki/Preludes,_Op.28_(Chopin,_Fr%C3%A9d%C3%A9ric)). The app stores the exact PDF locally without bundling it.
+
+PDF pages are one-based. Pages 1–3 are the title, blank page and dedication. The first music leaf is unnumbered in the scan, followed by printed pages 5–7.
+
+| PDF page | Measures | Bars counted per system |
+| --- | --- | --- |
+| 4 | 1–23 | 4, 5, 5, 5, 4 |
+| 5 | 24–47 | 4, 5, 5, 5, 5 |
+| 6 | 48–67 | 5, 5, 5, 5 |
+| 7 | 68–89 | 5, 5, 5, 7 |
+
+Each boundary was matched to the corresponding ordinal and musical opening in the imported NIFC Breitkopf & Härtel first-edition reference (028-1-BH-015). The lower-staff tie from measure 47 into 48 is one example where a sounding note carries across the page break. This review covers page boundaries and measure numbering. The first-edition reference remains provisional and following it requires **Follow provisional references** along with live recognition and automatic page turns.
+
+On another Linux installation with the matching first-edition reference already imported, download the supplied PDF and run the following from the repository root.
+
+```sh
+.venv/bin/python scripts/install_raindrop_score.py /path/to/downloaded.pdf
+```
+
+The installer checks the PDF, source MusicXML and stored-note fingerprints before assigning the four-page range and writing its map. It preserves existing custom assignments and calibration. Reload the browser view after installation to refresh Library metadata.
 
 ## Symbolic references
 

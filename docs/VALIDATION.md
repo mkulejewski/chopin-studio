@@ -1,5 +1,19 @@
 # Validation history
 
+## 2026-11-24 — Schott Raindrop score
+
+- Visually counted 89 measures across all four music pages. Confirmed the
+  opening of each page against the installed provisional reference and checked
+  that all 89 stored measure ordinals agree with the reference's beat timeline.
+- Installed the exact PDF and four page links in the local library. Read-only
+  verification confirmed the PDF fingerprint, Library bounds, page map and
+  provisional quality. A second installer run reported no changes.
+- Capped validation passed 25 focused backend tests and two headless browser
+  checks at 1920×1080. The exact Schott pages rendered in the isolated score
+  viewer and the existing simulated MIDI fixture exercised automatic following.
+  The PDF parser reported a recoverable object warning. Physical MIDI
+  following for this prelude remains untested.
+
 ## 2026-11-22 — Desktop launch with an occupied port
 
 - A capped launch check used a temporary data directory, disabled hardware and

@@ -28,7 +28,7 @@ USB-MIDI carries MIDI events, not the AP-470's audio. Capturing its original tim
 
 ## Advanced workflow checks
 
-- [ ] Confirm the 44 personal repertoire entries, mastery/liking/forgotten values and partial-learning notes. Check the Schott-only Raindrop preference and three missing exact printed-score slots.
+- [ ] Confirm the 44 personal repertoire entries, mastery/liking/forgotten values and partial-learning notes. Check the Schott Raindrop range and page transitions, and the two missing exact printed-score slots.
 - [ ] Open downloaded scores from the individual work cards. Check first/last pages and adjust any edition-specific bounds. Source MusicXML references are provisional first-edition/other-edition material, not certified copies of the printed Paderewski notes.
 - [ ] Practise several different works/fragments; review proposed boundaries, identities and uncertainties. Split/merge with numerical controls, save, undo and export; confirm original MIDI unchanged.
 - [ ] Compare reference accidentals, ties, ornaments, repeat order and measure numbers with the actual edition before marking it verified. Test source SVG preview and edited analysis-note representation separately.

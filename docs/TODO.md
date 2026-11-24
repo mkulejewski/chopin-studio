@@ -225,10 +225,11 @@ Sources: [Limitations](LIMITATIONS.md), [Architecture](ARCHITECTURE.md). FluidSy
 These are missing or unresolved assets/reviews from the recorded acquisition inventory, not absent import software. Recheck the target installation before acquiring or changing anything.
 
 - [ ] Find suitable symbolic references for Waltz B.46 and Sostenuto B.133.
-- [ ] Fill the exact requested printed-score gaps: Schott Raindrop, B.150 and B.133.
+- [x] Add the Schott Raindrop score and link all four music pages to the existing provisional Practice reference. [Schott page map](SOURCES.md#schott-raindrop-prelude)
+- [ ] Locate the exact requested printed scores for B.150 and B.133.
 - [x] Repair/review the later part-numbering mismatch in Étude Op. 10 No. 12 through a separate scan-reviewed 84-measure counterpart and reference-specific page map; preserve the acquired original. See [counterpart audit](LIBRARY_COUNTERPART_AUDIT.md).
 - [ ] Repair/review the conflicting references and eleven withheld page boundaries for Ballade Op. 23, Étude Op. 25 No. 10, Nocturne Op. 62 No. 1 and Waltzes Op. 69 No. 2 / Op. 70 No. 3. Recheck B.46's printed-only links when importing its reference. The Revolutionary Étude repair above does not resolve these other works.
-- [x] Finish the user-narrowed nine-piece measured Practice batch: the four started audits plus Nocturne B.49, Polonaises Op.40 Nos.1–2, Waltz Op.64 No.2 and Revolutionary Étude Op.10 No.12. Every measure/both staves checked against pinned Paderewski scans; additive installation and edition-aware following completed. See [piece status and review limits](LIBRARY_COUNTERPART_AUDIT.md). The other 31 original candidates are deferred by the user; B.46/B.133 remain excluded and Op.28 No.15/B.150 deferred. Real-performance threshold calibration remains separate.
+- [x] Finish the user-narrowed nine-piece measured Practice batch: the four started audits plus Nocturne B.49, Polonaises Op.40 Nos.1–2, Waltz Op.64 No.2 and Revolutionary Étude Op.10 No.12. Every measure/both staves checked against pinned Paderewski scans; additive installation and edition-aware following completed. See [piece status and review limits](LIBRARY_COUNTERPART_AUDIT.md). The other 31 original candidates are deferred by the user; B.46/B.133 remain excluded. Full reference audits for Op.28 No.15 and B.150 remain deferred. Real-performance threshold calibration remains separate.
 - [x] Preserve written grace attacks and grace chords during MusicXML ingestion; retain ornament metadata and withhold strict technical levels when ornament realization requires review.
 - [x] Add additive, fingerprinted installation of completed scan audits and distinguish verified/provisional reference counts on Library cards.
 

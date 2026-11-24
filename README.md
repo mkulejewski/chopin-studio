@@ -92,6 +92,8 @@ Enable **Live controls** in Practice to try recognizing the piece and estimating
 
 Automatic page turns are **off by default**. They require stable matches and links between score measures and PDF pages. Provisional digital references need an additional explicit opt-in; **Calibrate page** lets you add page links. Manual page navigation temporarily suspends automatic turns. Repeated passages, edition differences and uncertain matches can still cause mistakes. [Following and page-map readiness](docs/AUTO_PAGE_TURNING.md)
 
+The Linux Score Library supports the Schott edition of Chopin’s Raindrop Prelude with all four music pages mapped to the existing provisional recognition reference. [Score source and installation](docs/SOURCES.md#schott-raindrop-prelude)
+
 ### Use optional audio, reports and voice controls
 
 - **Rendered audio:** turn saved MIDI into WAV or FLAC using FluidSynth and an installed soundfont. This is generated sound; microphone capture records the actual instrument and room. For recording the AP-470's own sound directly, see [piano audio options](docs/AP470_AUDIO.md).

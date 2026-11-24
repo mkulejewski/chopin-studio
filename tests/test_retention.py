@@ -92,6 +92,49 @@ def test_older_better_complete_takes_beat_newer_and_unscored_audio_is_reviewed(t
     store.db.close()
 
 
+def test_reanalysis_groups_sub_millibeat_score_offsets_for_audio_cleanup(tmp_path):
+    from random import Random
+
+    from chopin.jobs import Jobs
+
+    store = Store(tmp_path)
+    session, folder, _ = fixture_session(store, duration=21)
+    row = take(store, session, end=21)
+    rng = Random(24)
+    reference_notes = []
+    events = []
+    for i in range(100):
+        for pitch, offset, staff in ((rng.randrange(44, 65), 0, 2),
+                                     (rng.randrange(66, 89), .0004, 1)):
+            reference_notes.append(dict(pitch=pitch, onset=i+offset, duration=.5,
+                                        measure=i//5+1, staff=staff, voice='1',
+                                        dynamic='p' if i<50 else 'f'))
+            time = (i+1)*.2
+            events.extend((dict(t=time, message=mido.Message('note_on', note=pitch, velocity=60 if i<50 else 80).dict()),
+                           dict(t=time+.1, message=mido.Message('note_off', note=pitch).dict())))
+    events.sort(key=lambda event: event['t'])
+    (folder/'events.jsonl').write_text(''.join(json.dumps(event)+'\n' for event in events))
+    store.execute('INSERT INTO symbolic_scores VALUES(?,?,?,?,?,?,?,?,?)',
+                  ('offset-score', 'n9-1', 'synthetic.musicxml', 'synthetic', 'test',
+                   'Synthetic', 'provisional', json.dumps(reference_notes), 'today'))
+    assert catalogue(store)[0]['action'] == 'review'
+
+    with_audio = Jobs(store)
+    try:
+        result = with_audio.save_analysis(row, uuid.uuid4().hex)
+        match = result['match']
+        assert (match['reference_start'], match['reference_end']) == (0, 100)
+        assert result['assessment']['coverage'] == 1
+        assert result['matched_pitch_count'] == 200
+        decision = catalogue(store)[0]
+        assert decision['action'] == 'keep'
+        assert decision['quality_score'] is not None
+        assert (folder/'microphone.flac').is_file()
+    finally:
+        with_audio.close()
+        store.db.close()
+
+
 def test_equal_quality_at_shortlist_boundary_retains_tied_audio_for_review(tmp_path):
     store=Store(tmp_path)
     session,_,_=fixture_session(store)

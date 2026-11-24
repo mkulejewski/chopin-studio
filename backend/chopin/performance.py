@@ -47,6 +47,12 @@ def performance_notes(events, diagnostics=None) -> list[PerformanceNote]:
     return notes
 
 
+# Older symbolic imports can accumulate sub-millibeat offsets between voices.
+# Offline analysis groups those offsets as a single notated attack.
+ANALYSIS_SCORE_GROUP_TOLERANCE = 0.001
+LEGACY_SCORE_GROUP_TOLERANCE = 0.0001
+
+
 def groups(notes, tolerance=0.045):
     result = []
     for index, note in enumerate(notes):

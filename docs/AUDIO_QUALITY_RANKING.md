@@ -37,6 +37,12 @@ must be current for the segment and reference fingerprint, have healthy capture,
 unambiguous alignment, at least 80% of reference groups paired, at least 70% query
 coverage, and span the first/last 10% of the reference.
 
+Older score imports can put simultaneous notes a few ten-thousandths of a
+quarter-note beat apart. Saved-take analysis groups those offsets within one
+thousandth of a beat, preserving the score and MIDI files. Historical analyses
+keep their original grouping. If older and newer analyses use different
+reference group counts, reanalyse the older takes before comparing them.
+
 | Component | Default weight | Meaning |
 | --- | ---: | --- |
 | Notes | 35 | Pitch F1 against the entire reference, including unmatched score material |

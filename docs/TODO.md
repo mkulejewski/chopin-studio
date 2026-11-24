@@ -47,6 +47,10 @@ See [Android build, operation and acceptance](ANDROID_PORT.md).
 
 - [x] Compact the chunk map with responsive tiles, labelled bookmark icons for manual learnt flags and a shared action legend.
 
+## Completed saved-take alignment correction
+
+- [x] Group tiny offsets between written chord notes in offline Linux Analysis so score-import rounding does not break full-take alignment or Audio Cleanup ranking. Existing analyses remain in history. Reanalyse older takes to use the corrected grouping.
+
 ## Completed Linux repertoire export
 
 - [x] Refresh `exports/my-repertoire.md` on orderly shutdown with personal notes,

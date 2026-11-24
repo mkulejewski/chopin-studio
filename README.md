@@ -151,6 +151,8 @@ Data is stored in `$XDG_DATA_HOME/chopin-studio`, normally `~/.local/share/chopi
 
 **Audio cleanup can permanently remove audio.** By default, it shortlists the two best complete takes per piece using a transparent musical-evidence score: whole-take note alignment, timing control within measures and written dynamic contrasts, plus recording quality and chosen voicing targets where available. Smooth tempo changes and inter-measure rubato are not treated as metronomic errors. Recency does not select winners; missing evidence, incompatible references and boundary ties retain audio for review. Surplus ranked audio and identified partial attempts can be flagged for removal at shutdown. Use **Keep this audio** to protect any take. MIDI, analysis and session history remain available. See [ranking details and limitations](docs/AUDIO_QUALITY_RANKING.md).
 
+Saved-take analysis groups score notes separated by up to one thousandth of a quarter-note beat, correcting tiny offsets in older score imports. Use **Reanalyse activity** on a previously analysed take to refresh its alignment and Audio Cleanup score.
+
 Microphone takes with reliable MIDI evidence but no discernible piano sound—such as playing with headphones or muted speakers—can be discarded automatically after analysis and do not use the two-take allowance. Ambiguous audio and explicitly kept takes are protected. This detects absent audible piano; it cannot read the physical headphone-jack state.
 
 **Delete audio** removes audio for a take. **Delete session** is a separate action that removes the whole session, including MIDI. Timeline undo cannot restore deleted sound. See [recording, retention and storage details](docs/MICROPHONE_RECORDING.md).

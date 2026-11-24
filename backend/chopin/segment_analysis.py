@@ -3,8 +3,10 @@
 import statistics
 from collections import Counter, defaultdict
 from .midi_files import journal_events
-from .performance import performance_notes, groups
-from .recognition import Recognizer, VERSION
+from .performance import ANALYSIS_SCORE_GROUP_TOLERANCE, performance_notes, groups
+from .recognition import Recognizer
+
+VERSION = "symbolic-edit-v10-offline-score-onsets"
 
 
 def analyse_segment(store, segment):
@@ -60,8 +62,9 @@ def analyse_segment(store, segment):
             )
     if not reference:
         return result
-    recognizer = Recognizer(reference)
+    recognizer = Recognizer(reference, score_group_tolerance=ANALYSIS_SCORE_GROUP_TOLERANCE)
     match = recognizer.match(observed)
+    match["score_group_tolerance"] = ANALYSIS_SCORE_GROUP_TOLERANCE
     result["match"] = match
     if not match.get("reference_id"):
         return result

@@ -5,17 +5,19 @@ import statistics
 from collections import Counter, defaultdict
 from rapidfuzz import fuzz
 from rapidfuzz.distance import Levenshtein
-from .performance import groups, melody, grams
+from .performance import LEGACY_SCORE_GROUP_TOLERANCE, groups, melody, grams
 
 VERSION = "symbolic-edit-v9-chord-supported-restarts-experimental"
 
 
 class Recognizer:
-    def __init__(self, references, navigation=False):
+    def __init__(self, references, navigation=False, *,
+                 score_group_tolerance=LEGACY_SCORE_GROUP_TOLERANCE):
         self.references = []
         self.index = defaultdict(set)
         self.short_index = defaultdict(set)
         self.navigation = navigation
+        self.score_group_tolerance = score_group_tolerance
         for reference in references:
             if reference["quality"] == "rejected":
                 continue
@@ -26,7 +28,7 @@ class Recognizer:
                 else row["notes"]
             )
             row["note_data"] = notes
-            row["groups"] = groups(notes, tolerance=0.0001)
+            row["groups"] = groups(notes, tolerance=self.score_group_tolerance)
             row["melody"] = melody(row["groups"])
             row["grams"] = grams(row["melody"])
             index = len(self.references)
@@ -193,7 +195,10 @@ class Recognizer:
         # alignment pairs or changing completeness/assessment coverage.
         if edges and len(query_groups) > 64:
             selected = [r for r in self.references if r["id"] == best["reference_id"]]
-            edge_recognizer = Recognizer(selected, navigation=self.navigation)
+            edge_recognizer = Recognizer(
+                selected, navigation=self.navigation,
+                score_group_tolerance=self.score_group_tolerance,
+            )
             for side, subset in [
                 ("opening", query_groups[:48]),
                 ("ending", query_groups[-48:]),

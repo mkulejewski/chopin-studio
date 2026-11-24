@@ -15,7 +15,7 @@ from statistics import mean, median
 from defusedxml import ElementTree
 
 from .analysis_selection import reference_identity
-from .performance import groups
+from .performance import ANALYSIS_SCORE_GROUP_TOLERANCE, LEGACY_SCORE_GROUP_TOLERANCE, groups
 
 VERSION = 'musical-audio-ranking-v1'
 LEVELS = {name:i for i,name in enumerate(('ppp','pp','p','mp','mf','f','ff','fff'))}
@@ -56,7 +56,10 @@ def quality(result, reference, annotations=(), timing_exempt=()):
     comparison = result.get('note_comparison') or []
     reference_notes = reference.get('note_data', reference['notes'])
     if isinstance(reference_notes, str): reference_notes = json.loads(reference_notes)
-    reference_groups = groups(reference_notes, tolerance=.0001)
+    tolerance = (ANALYSIS_SCORE_GROUP_TOLERANCE
+                 if match.get('score_group_tolerance') == ANALYSIS_SCORE_GROUP_TOLERANCE
+                 else LEGACY_SCORE_GROUP_TOLERANCE)
+    reference_groups = groups(reference_notes, tolerance=tolerance)
     if not reference_groups:
         return {'status':'unavailable','score':None,'notice':'Reference has no score notes.'}
     covered = len({b for _,b in match.get('pairs',[])})/len(reference_groups)
@@ -165,4 +168,4 @@ def quality(result, reference, annotations=(), timing_exempt=()):
                        'Musical-evidence proxy: notes, local timing and written dynamic contrasts; '
                        'MIDI velocity is not loudness. Rubato, interpretation and tone still need listening.'
                        + (' Provisional-reference edition differences may affect this ranking.' if reference['quality']=='provisional' else '')),
-            'basis':(VERSION,reference['id'],reference_identity(reference).revision,tuple(weights),target)}
+            'basis':(VERSION,reference['id'],reference_identity(reference).revision,len(reference_groups),tuple(weights),target)}

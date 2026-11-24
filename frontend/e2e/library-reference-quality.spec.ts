@@ -1,4 +1,55 @@
 import { test, expect } from "@playwright/test";
+import type { Piece } from "../src/api";
+
+test("Score Library can show only learnt pieces, including forgotten ones", async ({
+  page,
+}) => {
+  await page.route("**/api/library", async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    data.pieces = data.pieces.map((piece: Piece) =>
+      piece.id === "w70-1" ? { ...piece, mastery: null } : piece,
+    );
+    await route.fulfill({ response, json: data });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Library", exact: true }).click();
+
+  const scope = page.getByRole("group", { name: "Repertoire scope" });
+  const all = scope.getByRole("button", { name: "All", exact: true });
+  const learnt = scope.getByRole("button", { name: "Learnt", exact: true });
+  const maintained = page.locator('[data-piece-id="w64-2"]');
+  const forgotten = page.locator('[data-piece-id="w70-1"]');
+  const planned = page.locator('[data-piece-id="m68-3"]');
+  const learning = page.locator('[data-piece-id="e25-1"]');
+
+  await expect(all).toHaveAttribute("aria-pressed", "true");
+  await expect(maintained.getByText("Learnt", { exact: true })).toBeVisible();
+  await expect(forgotten.getByText("Learnt", { exact: true })).toBeVisible();
+  await expect(forgotten.getByText(/largely forgotten/)).toBeVisible();
+  await expect(planned).toBeVisible();
+  await expect(learning).toBeVisible();
+  await expect(planned.getByText("Learnt", { exact: true })).toHaveCount(0);
+
+  await learnt.tap();
+  await expect(learnt).toHaveAttribute("aria-pressed", "true");
+  await expect(maintained).toBeVisible();
+  await expect(forgotten).toBeVisible();
+  await expect(planned).toHaveCount(0);
+  await expect(learning).toHaveCount(0);
+
+  await page
+    .getByRole("combobox", { name: "Filter library" })
+    .selectOption("Waltzes");
+  await page.getByRole("textbox", { name: "Search pieces" }).fill("64");
+  await expect(maintained).toBeVisible();
+  await expect(forgotten).toHaveCount(0);
+  const nextWaltz = page.locator('[data-piece-id="w64-1"]');
+  await expect(nextWaltz).toHaveCount(0);
+  await all.tap();
+  await expect(nextWaltz).toBeVisible();
+  await expect(forgotten).toHaveCount(0);
+});
 
 test("Library distinguishes reviewed counterparts from provisional sources", async ({
   page,

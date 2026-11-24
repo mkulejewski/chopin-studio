@@ -104,6 +104,7 @@ export function App() {
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
   const [filter, setFilter] = useState("All pieces"),
+    [learntOnly, setLearntOnly] = useState(false),
     [search, setSearch] = useState(""),
     [edit, setEdit] = useState<Piece | null>(null),
     [selectedSession, setSelectedSession] = useState<Session | null>(null),
@@ -674,6 +675,8 @@ export function App() {
             setSearch={setSearch}
             filter={filter}
             setFilter={setFilter}
+            learntOnly={learntOnly}
+            setLearntOnly={setLearntOnly}
             volumes={volumes}
             run={run}
             refresh={refresh}

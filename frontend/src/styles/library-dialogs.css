@@ -50,6 +50,18 @@
   color: #63705c;
   margin-top: 4px;
 }
+.learnt-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: #e6eddd;
+  color: #365637;
+  font-size: 12px;
+  font-weight: 600;
+}
 .score-badges {
   display: flex;
   flex-wrap: wrap;

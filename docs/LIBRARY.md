@@ -2,6 +2,12 @@
 
 Reviewed against the working tree on 2026-11-12. The catalogue contains **44 Chopin works**, grouped by composer, genre and opus/catalogue number. It is a personal starter repertoire, not a complete catalogue of Chopin or of every work in the source volumes.
 
+## Learnt repertoire
+
+On Linux, a **Learnt** bookmark appears on cards with a saved personal learning level or the **Largely forgotten** flag. You can edit either in the piece editor. Learning lesson progress is tracked separately.
+
+Choose **Learnt** to show bookmarked pieces only, or **All** to show the current catalogue. Both views also apply the search and the selected Library filter. The full catalogue and a separate **Whitelisted** view are [planned](TODO.md#scores-editions-and-comparison).
+
 ## PDF scores
 
 The library has slots for ten Paderewski volumes and a separate user-supplied Schott edition. The Raindrop Prelude retains its Schott preference. Score files are not bundled or downloaded on ordinary startup. The explicit acquisition scripts and the dated local collection inventory are documented in [Sources](SOURCES.md).

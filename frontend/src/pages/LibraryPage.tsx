@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  BookmarkCheck,
   ClipboardCheck,
   GraduationCap,
   History,
@@ -33,6 +34,8 @@ type Props = {
   setSearch: React.Dispatch<React.SetStateAction<string>>;
   filter: string;
   setFilter: React.Dispatch<React.SetStateAction<string>>;
+  learntOnly: boolean;
+  setLearntOnly: (learntOnly: boolean) => void;
   volumes: Volume[];
   run: (action: () => Promise<unknown>) => Promise<void>;
   refresh: () => Promise<void>;
@@ -49,6 +52,10 @@ type Props = {
   fail: (e: unknown) => void;
 };
 
+function isLearnt(piece: Piece) {
+  return piece.mastery != null || Boolean(piece.forgotten);
+}
+
 export function LibraryPage({
   libraryView,
   setLibraryView,
@@ -64,6 +71,8 @@ export function LibraryPage({
   setSearch,
   filter,
   setFilter,
+  learntOnly,
+  setLearntOnly,
   volumes,
   run,
   refresh,
@@ -81,6 +90,7 @@ export function LibraryPage({
 }: Props) {
   const filtered = pieces.filter(
     (p) =>
+      (!learntOnly || isLearnt(p)) &&
       (filter === "All pieces" ||
         p.genre === filter ||
         p.intent === filter ||
@@ -200,6 +210,26 @@ export function LibraryPage({
                 <option key={f}>{f}</option>
               ))}
             </select>
+            <div
+              className="button-row"
+              role="group"
+              aria-label="Repertoire scope"
+            >
+              <TouchButton
+                className={learntOnly ? "secondary" : "primary"}
+                aria-pressed={!learntOnly}
+                onClick={() => setLearntOnly(false)}
+              >
+                All
+              </TouchButton>
+              <TouchButton
+                className={learntOnly ? "primary" : "secondary"}
+                aria-pressed={learntOnly}
+                onClick={() => setLearntOnly(true)}
+              >
+                Learnt
+              </TouchButton>
+            </div>
           </div>
           <div className="piece-grid">
             {filtered.map((p) => {
@@ -236,6 +266,11 @@ export function LibraryPage({
                       </TouchButton>
                     </div>
                     <h2>{p.title}</h2>
+                    {isLearnt(p) && (
+                      <span className="learnt-badge">
+                        <BookmarkCheck size={16} aria-hidden="true" /> Learnt
+                      </span>
+                    )}
                     <p className="piece-key">{p.musical_key}</p>
                     <p>{p.catalogue_path}</p>
                     <p className="repertoire-state">

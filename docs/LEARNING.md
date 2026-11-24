@@ -69,9 +69,11 @@ evaluate** to grade one or **Restart take** (also available through the middle
 pedal) to save it without grading and immediately start again. Reviews instead
 default to [measure retries](#measure-retries-in-review).
 
-**Automatic continuation** starts another attempt after a two-second result
-interval after a successful or explicitly self-assessed take, advancing stages
-when their configured consecutive-pass count is met. Failed takes wait for review.
+**Automatic continuation** starts another attempt two seconds after a successful
+or explicitly self-assessed Learning take. Learning advances stages when their
+configured consecutive-pass count is met. Finishing a
+score-assisted take starts fresh recall with the score hidden in both Learning
+and Review. A failed unassisted take waits for review.
 Use **Pause learning** to stop the countdown or save an unfinished attempt. There
 is no completion-by-silence rule. The server pauses after 15 seconds without a
 Learning heartbeat; switching away or hiding the browser also pauses. Progress
@@ -80,10 +82,11 @@ is no automatic recording restart after a backend restart.
 
 **Peek at score** marks an active hidden attempt assisted. It stays open when
 restarting the current take with the button, middle pedal or automatic retry.
-These retakes retain assisted status, even if you subsequently hide the score;
-finish or pause and start a fresh attempt for unassisted recall. Finishing,
-pausing, changing hand or assignment, and starting a fresh attempt reset peek
-visibility. Assisted hidden attempts do not count toward advancement. The PDF canvas is removed from the visible/accessibility DOM during hidden
+These retakes retain assisted status even if you subsequently hide the score.
+Finish the take to start fresh recall automatically when continuation is enabled.
+Finishing, pausing, changing hand or assignment, and starting a fresh attempt
+reset peek visibility. Assisted hidden attempts do not count toward advancement.
+The PDF canvas is removed from the visible/accessibility DOM during hidden
 stages. The assigned PDF pages still render into the bounded, detached canvas
 cache in the background, including when Learning opens directly into recall.
 Peek and return to visible study reuse warmed pages; a new page or viewport
@@ -442,9 +445,9 @@ and staff comparison are available with the exact reviewed PDF.
 
 Alongside the existing full-span review, **Review all learned · build backward** starts with the final two chunks of the learned prefix for the selected hand. An unassisted, capture-healthy, reviewed-reference pass expands backward by two chunks: 2, 4, 6… capped at the full learned prefix. One learned chunk is reviewed alone; odd totals finish with the exact total. The current unlearned chunk is excluded regardless of the existing include-current checkbox. Edited chunk boundaries are respected.
 
-Each longer range waits for **Start review**; there is no automatic capture countdown. Failures, peeks, pauses and retakes do not automatically expand the range. Finished build-backward takes can also be explicitly marked correct as described below. A final full-prefix pass shows completion; Return to learning restores the saved assignment. Learning position, streak and mastery remain unchanged; each take and its actual range remain in history. The review sequence is temporary, like existing review selection, and restarts from two chunks when selected again. Startup still uses the existing full-span review. Other Learning pieces are planned in TODO and cannot select this mode yet.
+With automatic continuation enabled, each longer range starts after a two-second countdown. With it disabled, use **Start review**. A final full-prefix pass shows completion. **Return to learning** restores the saved assignment. Learning position, streak and mastery stay unchanged, and history records each take and its actual range. Selecting build-backward review again starts at two chunks. Startup still selects the full-span review. Build-backward review is available for Aeolian Harp.
 
-Build-backward reviews allow score peeks: after finishing a take, choose **Mark review take correct** to prepare the next length (or complete the full span) by your own judgement. The assisted flag, pitch verdict and errors remain in history. This manual action does not change learning mastery or streaks; aborted takes, capture faults and obsolete assignments cannot be accepted. Ordinary learning recall still requires unassisted takes for counted repetitions.
+After finishing a score-assisted build-backward take, the countdown begins for a fresh recall of the same range. Choose **Pause learning** during the countdown to keep the result open, then **Mark review take correct** to expand by your own judgement. Marking a finished take or repaired sequence correct starts the longer range automatically when continuation is enabled. Marking the full range correct completes the review. The assisted flag, pitch verdict and errors remain in history. Manual acceptance requires a finished take with intact capture and a current assignment.
 
 Learning offers **Turn score pages automatically while peeking**, on by default and remembered in this browser. During an active peek it follows the latest matched attack in the reviewed lesson’s PDF map. Hidden recall never reveals page position; uncertain or unmatched latest notes hold the page. Manual navigation pauses automatic turns for ten seconds. This display aid does not change assessment or enable Practice recognition; provisional lessons do not turn automatically.
 

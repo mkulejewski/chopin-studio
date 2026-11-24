@@ -31,11 +31,13 @@ from .learning_source import LearningSource, reviewed_reference
 
 
 class Learning:
-    def __init__(self, store, recorder, piece_id='e25-1', *, profile_store=None, source=None, config_defaults=DEFAULTS):
+    def __init__(self, store, recorder, piece_id='e25-1', *, profile_store=None, source=None,
+                 config_defaults=DEFAULTS, auto_continue_reviews_and_peeks=False):
         self.piece_id = piece_id
         self.store, self.recorder = store, recorder
         self.profile_store = profile_store or store
         self.config_defaults = config_defaults
+        self.auto_continue_reviews_and_peeks = auto_continue_reviews_and_peeks
         self.lock = threading.RLock()
         self.active = None
         self.review_target = None
@@ -177,6 +179,16 @@ class Learning:
         target['id'] += ':expanding'
         target['focus'] = f"Recall the last {count} of {len(chunks)} learned chunks. Each unassisted pass adds two earlier chunks; learning progress is preserved."
         return target
+
+    def _expand_review(self, profile, target):
+        if target['chunk_count'] == target['total_chunks']:
+            return {**self.review_target, 'review_complete': True}
+        return self.expanding_assignment(profile, target['review_chunks'], target['chunk_count'] + 2)
+
+    def _review_continuation(self, profile, target):
+        if self.auto_continue_reviews_and_peeks and profile['config']['auto_continue'] and not target.get('review_complete'):
+            return time.time() + REVIEW_PAUSE_SECONDS
+        return None
 
     def review(self, include_current=False, chunk_index=None, mode='standard'):
         with self.lock:
@@ -327,6 +339,7 @@ class Learning:
             elif not is_review and not restarted and not preserve_streak:
                 profile.update(streak=0, manual_streak=False)
             next_review = self.review_target
+            review_expanded = False
             # A rewind records from the affected bar through the original end;
             # its assessment remains distinct from the interrupted full range.
             if (is_review and active['target'].get('review_full_target') and not aborted
@@ -337,12 +350,11 @@ class Learning:
                 next_review = original
                 result['notice'] += ' Review finished from the rewind point. The original full review is available again; separate takes do not automatically expand build-backward review.'
             if is_review and result['passed'] and not restarted and active['target'].get('review_mode') == 'expanding':
-                target = active['target']
-                if target['chunk_count'] < target['total_chunks']:
-                    next_review = self.expanding_assignment(profile, target['review_chunks'], target['chunk_count'] + 2)
-                    result_notice = ' Next review adds earlier chunks; press Start review when ready.'
+                next_review = self._expand_review(profile, active['target'])
+                review_expanded = not next_review['review_complete']
+                if review_expanded:
+                    result_notice = ' Next review adds two earlier chunks, up to the full learned range.'
                 else:
-                    next_review = {**self.review_target, 'review_complete': True}
                     result_notice = ' Expanding review complete: all learned chunks recalled.'
                 result['notice'] += result_notice
             # The desktop commits history and progress together. The phone
@@ -353,7 +365,14 @@ class Learning:
                 self.save(profile)
             self.review_target = next_review
             self.active = None
-            self.pending = time.time()+REVIEW_PAUSE_SECONDS if not is_review and profile['config']['auto_continue'] and result['passed'] and not aborted and source_ok and capture_ok and profile['stage_index'] < len(stages(profile['chunks'], self.lesson())) else None
+            self.pending = None
+            retry_after_peek = self.auto_continue_reviews_and_peeks and assisted and not restarted
+            if profile['config']['auto_continue'] and not aborted and source_ok and capture_ok:
+                if is_review:
+                    if review_expanded or retry_after_peek:
+                        self.pending = self._review_continuation(profile, next_review)
+                elif (result['passed'] or retry_after_peek) and profile['stage_index'] < len(stages(profile['chunks'], self.lesson())):
+                    self.pending = time.time() + REVIEW_PAUSE_SECONDS
             return self.snapshot()
 
     def repeat_from_pedal(self, owner, command_id, attempt_id, target_id):
@@ -463,9 +482,9 @@ class Learning:
                 result.update(review_sequence_accepted=True, accepted_at=datetime.now(timezone.utc).isoformat(),
                               acceptance_reason='Pianist manually marked the segmented review correct; separate captured ranges and pitch verdicts retained.')
                 self.store.execute('UPDATE learning_attempts SET result=? WHERE id=?', (json.dumps(result), ident))
-                self.review_target = (self.expanding_assignment(profile, original['review_chunks'], original['chunk_count'] + 2)
-                                      if original['chunk_count'] < original['total_chunks']
-                                      else {**original, 'review_complete': True})
+                self.review_target = self._expand_review(profile, original)
+                if self.auto_continue_reviews_and_peeks:
+                    self.pending = self._review_continuation(profile, self.review_target)
                 return self.snapshot()
             if target['kind'] == 'review' and target.get('review_mode') == 'expanding':
                 if result and result.get('manual_accepted'):
@@ -482,14 +501,12 @@ class Learning:
                 ready, notice = self.source_status()
                 if not ready:
                     raise ValueError(notice)
-                next_review = (self.expanding_assignment(profile, target['review_chunks'], target['chunk_count'] + 2)
-                               if target['chunk_count'] < target['total_chunks']
-                               else {**current, 'review_complete': True})
+                next_review = self._expand_review(profile, target)
                 result.update(manual_accepted=True, accepted_at=datetime.now(timezone.utc).isoformat(),
                               acceptance_reason='Pianist manually marked this build-backward review correct; score peeks are allowed.')
                 self.store.execute('UPDATE learning_attempts SET result=? WHERE id=?', (json.dumps(result), ident))
                 self.review_target = next_review
-                self.pending = None
+                self.pending = self._review_continuation(profile, next_review)
                 return self.snapshot()
             if target['kind'] == 'review':
                 raise ValueError('Review never changes the learning streak. Return to Learning for counted repetitions.')
@@ -729,10 +746,12 @@ class Learning:
 class LearningSelection:
     """One active lesson per application, with independent saved profiles."""
 
-    def __init__(self, store, recorder, *, profile_store=None, source=None, pieces=BUNDLES, config_defaults=DEFAULTS):
+    def __init__(self, store, recorder, *, profile_store=None, source=None, pieces=BUNDLES,
+                 config_defaults=DEFAULTS, auto_continue_reviews_and_peeks=False):
         self.store, self.recorder = store, recorder
         self.profile_store = profile_store or store
         self.config_defaults = config_defaults
+        self.auto_continue_reviews_and_peeks = auto_continue_reviews_and_peeks
         self.source = source
         self.pieces = pieces
         self.lock = threading.RLock()
@@ -744,7 +763,8 @@ class LearningSelection:
 
     def controller(self, piece):
         return Learning(self.store, self.recorder, piece, profile_store=self.profile_store,
-                        source=self.source, config_defaults=self.config_defaults)
+                        source=self.source, config_defaults=self.config_defaults,
+                        auto_continue_reviews_and_peeks=self.auto_continue_reviews_and_peeks)
 
     def select(self, piece):
         if piece not in self.pieces:

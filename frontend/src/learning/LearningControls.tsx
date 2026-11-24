@@ -90,7 +90,7 @@ export function LearningControls({
         <p role="status">
           {target.review_complete
             ? "Expanding review complete · all learned chunks recalled."
-            : `Build backward · last ${target.chunk_count} of ${target.total_chunks} learned chunks. An unassisted pass or marking the finished take correct adds two earlier chunks. Score peeks are allowed for manual review. Press Start review for the next length.`}
+            : `Build backward · last ${target.chunk_count} of ${target.total_chunks} learned chunks. An unassisted pass or marking the finished take correct adds up to two earlier chunks.`}
         </p>
       )}
       <div className="learning-controls">
@@ -190,8 +190,8 @@ export function LearningControls({
       </div>
       {data.pending_at && (
         <p role="status">
-          Next attempt starts in {countDown}s. Pause to take a break or review
-          an error.
+          Next {data.review.active ? "review" : "attempt"} starts in {countDown}s.
+          Pause to keep the result open.
         </p>
       )}
       <label className="learning-checkbox learning-pedal-control">

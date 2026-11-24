@@ -315,6 +315,40 @@ def test_auto_finish_release_gate_and_auto_continue(app):
         assert result['pending_at'] is None
 
 
+@pytest.mark.parametrize('kind', ['hidden', 'review'])
+def test_finished_score_peek_queues_fresh_recall_and_pause_cancels_it(app, kind):
+    with TestClient(app) as client:
+        configure(client)
+        if kind == 'hidden':
+            complete(client, app)
+        configure(client, auto_continue=True)
+        controller = app.state.learning
+        if kind == 'review':
+            controller.review_target = controller.review_assignment(controller.profile(), 0, 2)
+        for pause in (False, True):
+            started = client.post('/api/learning/e25-1/start').json()
+            active = started['active']
+            assert active['target']['kind'] == kind and not active['assisted']
+            client.post('/api/learning/e25-1/peek')
+            play(app.state.recorder, [1])
+            finished = client.post('/api/learning/e25-1/finish').json()
+            assert finished['active'] is None and finished['pending_at']
+            result = finished['history'][0]['result']
+            assert result['assisted'] and not result['passed'] and result['capture_ok']
+            assert finished['profile'] == started['profile']
+            controller.pending = time.time() - 1
+            if pause:
+                client.post('/api/learning/e25-1/pause')
+            controller.tick()
+            if pause:
+                assert controller.active is None and controller.pending is None
+            else:
+                assert controller.active['id'] != active['id']
+                assert controller.active['target'] == active['target']
+                assert not controller.active['assisted']
+                client.post('/api/learning/e25-1/pause')
+
+
 @pytest.mark.parametrize('hand', ['both', 'right', 'left'])
 def test_restart_prefix_accepts_correct_partial_passages_and_personal_rules(hand):
     bundle = lesson()
@@ -514,6 +548,7 @@ def test_segmented_expanding_review_can_be_explicitly_accepted_without_inventing
         verdict = copy.deepcopy(last['result'])
         state = client.post(f"/api/learning/e25-1/attempts/{last['id']}/accept").json()
         assert state['target']['chunk_count'] == 4
+        assert state['pending_at']
         result = state['history'][0]['result']
         assert result['review_sequence_accepted']
         assert all(result[key] == value for key, value in verdict.items())
@@ -835,6 +870,7 @@ def test_restarting_a_hidden_take_keeps_stage_streak_and_peek_assistance(app):
         assert finished['history'][0]['result']['assisted']
         assert not finished['history'][0]['result']['passed']
         assert finished['profile']['stage_index'] == 1
+        assert finished['pending_at'] is None
         fresh = client.post('/api/learning/e25-1/start').json()
         assert not fresh['active']['assisted']
 
@@ -1344,19 +1380,28 @@ def test_expanding_review_builds_backward_and_preserves_progress(app, count):
             target = state['target']
             play(app.state.recorder, [1])
             state = client.post('/api/learning/e25-1/finish').json()
-            assert state['target'] == target
+            assert state['target'] == target and state['pending_at'] is None
             state = client.post('/api/learning/e25-1/start').json()
             client.post('/api/learning/e25-1/peek')
             play(app.state.recorder, attacks(lesson(), target['start'], target['end']))
             state = client.post('/api/learning/e25-1/finish').json()
-            assert state['target'] == target
-            state = client.post('/api/learning/e25-1/start').json()
+            assert state['target'] == target and state['pending_at']
+            learning.pending = time.time() - 1
+            learning.tick()
+            state = learning.snapshot()
+            assert not state['active']['assisted']
             play(app.state.recorder, attacks(lesson(), target['start'], target['end']))
             state = client.post('/api/learning/e25-1/finish').json()
             assert state['history'][0]['result']['passed']
-            assert state['profile'] == baseline and state['active'] is None and state['pending_at'] is None
+            assert state['profile'] == baseline and state['active'] is None
             if size < count:
-                state = client.post('/api/learning/e25-1/start').json()
+                assert state['pending_at']
+                learning.pending = time.time() - 1
+                learning.tick()
+                state = learning.snapshot()
+                assert state['active']['target']['chunk_count'] == min(count, size+2)
+            else:
+                assert state['pending_at'] is None
         assert state['target']['review_complete']
         state = client.post('/api/learning/e25-1/review/leave').json()
         assert not state['review']['active'] and state['profile'] == baseline
@@ -1392,12 +1437,18 @@ def test_manual_expanding_review_accepts_peeks_and_preserves_pitch_evidence(app,
             evidence = state['history'][0]['result']
             assert evidence['manual_accepted']
             assert {k:evidence[k] for k in original} == original
-            assert state['profile'] == baseline and state['pending_at'] is None
+            assert state['profile'] == baseline
             again = client.post(f"/api/learning/e25-1/attempts/{take['id']}/accept").json()
             assert again['target'] == state['target']
             if size < 5:
                 assert state['target']['chunk_count'] == min(5, size+2)
-                state = client.post('/api/learning/e25-1/start').json()
+                assert state['pending_at']
+                learning.pending = time.time() - 1
+                learning.tick()
+                state = learning.snapshot()
+                assert state['active']['target']['chunk_count'] == min(5, size+2)
+            else:
+                assert state['pending_at'] is None
         assert state['target']['review_complete']
 
 

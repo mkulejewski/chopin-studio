@@ -66,7 +66,7 @@ async function replay(page: any, id: string) {
 }
 
 for (const initialKind of ["hidden", "review"] as const) {
-  test(`hidden recall pre-renders the score before peeking and keeps it warm across retakes (${initialKind}, synthetic score)`, async ({
+  test(`hidden recall keeps the score warm for assisted retakes and hides it for fresh recall (${initialKind}, synthetic score)`, async ({
     page,
   }) => {
     await page.request.post(base + "/pause");
@@ -134,9 +134,13 @@ for (const initialKind of ["hidden", "review"] as const) {
           };
           state.active.target = state.target;
         }
-      } else if (path === base + "/finish" || path === base + "/pause")
+      } else if (path === base + "/finish") {
+        state.pending_at = Date.now() / 1000 + 2;
         state.active = null;
-      else if (path !== base) return route.continue();
+      } else if (path === base + "/pause") {
+        state.pending_at = null;
+        state.active = null;
+      } else if (path !== base) return route.continue();
       await route.fulfill({ json: state });
     });
     await page.addInitScript(() => {
@@ -254,6 +258,29 @@ for (const initialKind of ["hidden", "review"] as const) {
     await expect(
       page.getByRole("button", { name: "Peek at score", exact: true }),
     ).toBeVisible();
+    await expect(score).toHaveCount(0);
+    await expect(
+      page.getByRole("status").filter({
+        hasText: /Next (attempt|review) starts in/,
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", {
+        name: initialKind === "review" ? "Start review" : "Start attempt",
+        exact: true,
+      }),
+    ).toBeDisabled();
+    state.pending_at = null;
+    state.active = {
+      id: "synthetic-fresh",
+      session_id: "synthetic-fresh",
+      target: state.target,
+      assisted: false,
+    };
+    await expect(
+      page.getByRole("button", { name: "Finish & evaluate", exact: true }),
+    ).toBeVisible();
+    await expect(page.getByLabel("Score hidden", { exact: true })).toBeVisible();
     await expect(score).toHaveCount(0);
     if (initialKind === "review") {
       await page

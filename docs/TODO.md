@@ -151,7 +151,8 @@ order above is unchanged):
 
 ## Learning: practice strategies and feedback
 
-- [x] Aeolian Harp: expanding backward review of the learned prefix, last 2/4/6 chunks through the full learned span, without changing learning progress.
+- [x] Aeolian Harp: automatically continue backward review of the learned prefix from the last 2 to 4, 6 and up to the full learned span when continuation is enabled.
+- [x] Start fresh unassisted recall after a finished score-assisted take in Linux Learning and Review when continuation is enabled.
 - [ ] Extend expanding backward review to other Learning pieces, respecting their section order and connection strategies.
 
 - [ ] Add random-start scheduling and generally editable connection strategies. Heroic already uses independent sections, backward coda acquisition and explicit transition drills.

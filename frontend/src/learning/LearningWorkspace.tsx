@@ -138,7 +138,8 @@ export function LearningWorkspace({
     const attempt = data?.active?.id ?? null;
     // Replacing an active take (button, pedal or automatic retry) keeps the
     // score open. Finishing/pausing and starting afresh still resets the peek.
-    if (!attempt || !previousAttempt.current) setPeek(false);
+    if (!data?.active?.assisted || !previousAttempt.current)
+      setPeek(data?.active?.assisted ?? false);
     previousAttempt.current = attempt;
     setRule(null);
   }, [data?.active?.id]);
@@ -277,7 +278,8 @@ export function LearningWorkspace({
     ? data.review.current_end
     : data.review.learned_end;
   const hidden = target?.kind !== "visible";
-  const scoreVisible = !!target && (!hidden || peek);
+  const peeking = peek && (!data.active || data.active.assisted);
+  const scoreVisible = !!target && (!hidden || peeking);
   const result = !data.active ? data.history[0]?.result : null;
   const previousResult = data.history.find(
     (take) => take.id !== data.active?.id,
@@ -381,7 +383,7 @@ export function LearningWorkspace({
             onAutoTurnChange={async () => {}}
             command={null}
             automaticCommand={
-              peek &&
+              peeking &&
               peekTurns &&
               data.active?.id === peekPage?.attempt &&
               peekPage
@@ -487,7 +489,7 @@ export function LearningWorkspace({
             target={target}
             required={required}
             hidden={hidden}
-            peek={peek}
+            peek={peeking}
             setPeek={setPeek}
             countDown={countDown}
             pedalRepeatEnabled={pedalRepeatEnabled}

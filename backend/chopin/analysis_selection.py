@@ -92,11 +92,23 @@ class AnalysisReader:
                 return result
         return {}
 
-    def current_rows(self, piece_id=None, *, newest_first=False):
+    def current_rows(self, piece_id=None, *, newest_first=False, compact=False):
         clause = " AND s.piece_id=?" if piece_id is not None else ""
         order = "ps.started DESC,s.start DESC" if newest_first else "ps.started,s.start"
+        # The Library only needs freshness metadata and a few saved measurements.
+        result_column = "a.result"
+        if compact:
+            result_column = """json_object(
+                'segment_snapshot', COALESCE(json_extract(a.result, '$.segment_snapshot'), json('{}')),
+                'reference_id', json_extract(a.result, '$.reference_id'),
+                'reference_revision', json_extract(a.result, '$.reference_revision'),
+                'assessment', json_extract(a.result, '$.assessment'),
+                'location_ambiguous', json_extract(a.result, '$.match.location_ambiguous'),
+                'bpm', json_extract(a.result, '$.tempo.bpm')
+            ) AS result"""
         rows = self.store.query(
-            """SELECT a.*,s.start,s.end,s.revision,s.complete,s.discarded,s.piece_id,
+            f"""SELECT a.id,a.session_id,a.segment_id,a.version,a.created,{result_column},
+            s.start,s.end,s.revision,s.complete,s.discarded,s.piece_id,
             ps.started,ps.status AS session_status,
             EXISTS(SELECT 1 FROM recording_deletions d WHERE d.segment_id=s.id AND d.scope='recording') AS recording_deleted
             FROM analyses a JOIN segments s ON s.id=a.segment_id JOIN sessions ps ON ps.id=s.session_id

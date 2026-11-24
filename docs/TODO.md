@@ -189,6 +189,7 @@ Learning queue above remains unchanged.
 ## Scores, editions and comparison
 
 - [x] Show a **Learnt** bookmark in the Linux Score Library and offer an **All / Learnt** filter that includes largely forgotten pieces.
+- [x] Show the latest eligible take’s pitch score, reference coverage and inferred tempo on Linux Score Library cards. Keep personal notes, tags and self-assessment in the piece editor.
 - [ ] Extend the Score Library to **All / Whitelisted / Learnt**. **All** should cover every Chopin work and all other works in the library. **Whitelisted** should be the personal learning wishlist, initially the pieces currently listed. **Learnt** should show pieces flagged as learnt, including forgotten ones.
 - [ ] Integrate a reviewed local OMR/scan-to-MusicXML workflow, retaining sources, corrections and unresolved notation. Importing externally prepared MusicXML already works.
 - [ ] Extend the Nocturne Op. 9 No. 1 Paderewski pilot beyond pickup/measures 1–4 and review the remaining work. Its standalone selectable demo is not live app integration.

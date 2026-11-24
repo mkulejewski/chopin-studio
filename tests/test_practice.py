@@ -356,6 +356,14 @@ def test_automatic_scoring_notes_production_flag_and_preanalysis(tmp_path):
         assessment=rows[0]['result']['assessment']
         assert assessment['precision_score']==100 and assessment['audio_candidate']
         assert assessment['piece_level']=='concert'
+        library_score = client.get('/api/library/performance').json()['n9-1']
+        assert library_score == {
+            'pitch_score': assessment['precision_score'],
+            'coverage': assessment['coverage'],
+            'reference_quality': 'verified',
+            'tempo_bpm': rows[0]['result']['tempo']['bpm'],
+            'performed': '2026-10-30',
+        }
         assert (s.root/'reports'/(rows[0]['id']+'.json')).exists()
         piece=client.get('/api/pieces/n9-1/assessment').json()
         assert piece['personal_level']==1 and piece['personal_notes']=='My fingering and interpretation'
@@ -374,6 +382,13 @@ def test_automatic_scoring_notes_production_flag_and_preanalysis(tmp_path):
         assert piece['latest_performance']['session_id']==partial
         assert piece['automatic_level']['session_id']==ident
         assert not piece['latest_performance']['assessment']['audio_candidate']
+        scores = client.get('/api/library/performance').json()
+        assert scores['n9-1']['performed'] == '2026-10-31'
+        assert scores['n9-1']['coverage'] == piece['latest_performance']['assessment']['coverage'] < 1
+        s.execute('UPDATE segments SET revision=revision+1 WHERE session_id=?', (partial,))
+        assert client.get('/api/library/performance').json()['n9-1'] == library_score
+        s.execute("UPDATE symbolic_scores SET quality='rejected' WHERE piece_id='n9-1'")
+        assert client.get('/api/library/performance').json() == {}
 
 
 @pytest.mark.parametrize('quality,error', [('provisional',None),('verified','Capture failure')])

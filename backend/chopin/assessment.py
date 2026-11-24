@@ -44,3 +44,28 @@ def piece_assessment(store,piece_id,*,current=None):
         if abs(automatic-piece[0]['mastery'])>=.75:
             suggestion=f"Review your saved level ({piece[0]['mastery']}/3) alongside the automatic {level['assessment']['piece_level']} pitch assessment. Your notes and level have been retained."
     return {'latest_performance':latest,'automatic_level':level,'revision_suggestion':suggestion,'personal_notes':piece[0]['notes'],'personal_level':piece[0]['mastery']}
+
+
+def library_performance(store):
+    """Latest usable pitch comparison per piece, with tempo from the same take."""
+    summaries = {}
+    for row, result in AnalysisReader(store).current_rows(newest_first=True, compact=True):
+        piece_id = row['piece_id']
+        assessment = result['assessment'] or {}
+        if (
+            not piece_id
+            or piece_id in summaries
+            or result['location_ambiguous']
+            or not assessment.get('capture_ok')
+            or assessment.get('reference_quality') not in ('verified', 'provisional')
+            or assessment.get('precision_score') is None
+        ):
+            continue
+        summaries[piece_id] = {
+            'pitch_score': assessment['precision_score'],
+            'coverage': assessment.get('coverage'),
+            'reference_quality': assessment['reference_quality'],
+            'tempo_bpm': result['bpm'],
+            'performed': row['started'],
+        }
+    return summaries

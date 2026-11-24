@@ -8,6 +8,12 @@ On Linux, a **Learnt** bookmark appears on cards with a saved personal learning 
 
 Choose **Learnt** to show bookmarked pieces only, or **All** to show the current catalogue. Both views also apply the search and the selected Library filter. The full catalogue and a separate **Whitelisted** view are [planned](TODO.md#scores-editions-and-comparison).
 
+## Performance summary
+
+Linux score cards show the strict pitch score from the latest eligible saved Analysis by performance date, along with score coverage, reference quality and inferred quarter-note tempo from the same take. The pitch score combines pitch precision and recall. Tempo is a separate estimate in BPM and may be unavailable. Coverage shows how much of the reference was matched, so a high pitch score on a passage can appear alongside low coverage. Provisional references are labelled explicitly.
+
+Summaries use current analyses of healthy, non-discarded takes with unambiguous alignment to a verified or provisional reference. Timeline edits, recording deletion and reference revisions can remove an analysis from consideration. Cards without eligible evidence show **No scored take yet**. Open **Edit** on the card for personal notes, levels, intentions, liking, forgotten status and favourites.
+
 ## PDF scores
 
 The library has slots for ten Paderewski volumes and a separate Schott edition for the Raindrop Prelude. The [Schott installation](SOURCES.md#schott-raindrop-prelude) opens directly to the music and supplies four page links. Score files are not bundled or downloaded on ordinary startup. The explicit acquisition scripts and the dated local collection inventory are documented in [Sources](SOURCES.md).

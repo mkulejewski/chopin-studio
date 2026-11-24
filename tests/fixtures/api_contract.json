@@ -2874,6 +2874,22 @@
         "summary": "Library"
       }
     },
+    "/api/library/performance": {
+      "get": {
+        "operationId": "performance_api_library_performance_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Performance"
+      }
+    },
     "/api/live": {
       "get": {
         "operationId": "live_status_api_live_get",

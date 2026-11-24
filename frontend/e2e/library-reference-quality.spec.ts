@@ -26,7 +26,6 @@ test("Score Library can show only learnt pieces, including forgotten ones", asyn
   await expect(all).toHaveAttribute("aria-pressed", "true");
   await expect(maintained.getByText("Learnt", { exact: true })).toBeVisible();
   await expect(forgotten.getByText("Learnt", { exact: true })).toBeVisible();
-  await expect(forgotten.getByText(/largely forgotten/)).toBeVisible();
   await expect(planned).toBeVisible();
   await expect(learning).toBeVisible();
   await expect(planned.getByText("Learnt", { exact: true })).toHaveCount(0);
@@ -49,6 +48,54 @@ test("Score Library can show only learnt pieces, including forgotten ones", asyn
   await all.tap();
   await expect(nextWaltz).toBeVisible();
   await expect(forgotten).toHaveCount(0);
+});
+
+test("Score Library shows saved machine evidence and keeps personal fields in Edit", async ({
+  page,
+}) => {
+  await page.route("**/api/library/performance", (route) =>
+    route.fulfill({
+      json: {
+        "p28-15": {
+          pitch_score: 96.5,
+          coverage: 0.64,
+          reference_quality: "provisional",
+          tempo_bpm: 74.2,
+          performed: "2026-11-18T12:00:00Z",
+        },
+      },
+    }),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "Library", exact: true }).tap();
+  const card = page.locator('[data-piece-id="p28-15"]');
+  await expect(card.getByText("96.5%", { exact: true })).toBeVisible();
+  await expect(card.getByText("74 BPM", { exact: true })).toBeVisible();
+  await expect(card.getByText("64%", { exact: true })).toBeVisible();
+  await expect(
+    card.getByText(/Provisional reference · 2026-11-18/),
+  ).toBeVisible();
+  await expect(card).not.toContainText(
+    /Maintaining|your learning|Schott Music edition exclusively/,
+  );
+  await expect(
+    page.locator('[data-piece-id="w64-2"]').getByText("No scored take yet"),
+  ).toBeVisible();
+
+  const score = card.locator(".library-performance");
+  const box = (await score.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+
+  await card.getByRole("button", { name: /^Edit/ }).tap();
+  await expect(page.getByLabel("Repertoire intention")).toHaveValue(
+    "Maintaining",
+  );
+  await expect(page.getByLabel("Your learning level")).toHaveValue("2.5");
+  await expect(page.getByLabel("Practice notes")).toHaveValue(
+    /Schott Music edition exclusively/,
+  );
+  await expect(page.getByRole("checkbox", { name: "Favourite" })).toBeChecked();
 });
 
 test("Library distinguishes reviewed counterparts from provisional sources", async ({

@@ -64,6 +64,8 @@ Repeated full performances of the same piece and later returns to its opening ca
 
 In the Linux **Score Library**, a **Learnt** bookmark marks pieces with a saved personal learning level or the **Largely forgotten** flag. Switch between **All** and **Learnt** alongside the existing search and filters. [Score Library guide](docs/LIBRARY.md#learnt-repertoire)
 
+Score cards show the latest eligible take’s strict pitch score, reference coverage and inferred tempo. Use the card’s **Edit** button for personal levels, notes, intentions, liking, forgotten status and favourites. [Performance summary](docs/LIBRARY.md#performance-summary)
+
 **Analysis** is for Practice sessions and imported performances; Learning takes are excluded from its picker and entry points. It has session and activity pickers. Switch between passages to view their latest saved analysis, rerun analysis, listen to retained microphone audio, or generate local and optional cloud reports. **Edit session timeline** returns to the selected activity in Sessions. The former session-wide velocity/pedal charts have been replaced by this activity-based workspace, which brings together:
 
 - Original MIDI, microphone playback and passage downloads.

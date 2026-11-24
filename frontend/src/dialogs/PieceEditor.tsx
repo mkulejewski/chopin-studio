@@ -209,6 +209,16 @@ export function PieceEditor({
             onChange={(e) => setEdit({ ...edit, forgotten: e.target.checked })}
           />
         </label>
+        <label className="toggle-row">
+          Favourite
+          <input
+            type="checkbox"
+            checked={!!edit.favourite}
+            onChange={(e) =>
+              setEdit({ ...edit, favourite: Number(e.target.checked) })
+            }
+          />
+        </label>
       </div>
       <label>
         Practice notes

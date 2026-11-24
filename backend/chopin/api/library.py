@@ -4,6 +4,7 @@ import logging
 
 from fastapi import HTTPException, UploadFile
 from fastapi.responses import FileResponse
+from ..assessment import library_performance
 from ..imports import import_pdf_file
 
 log = logging.getLogger(__name__)
@@ -28,6 +29,10 @@ def router(store, save_upload):
             ),
             "volumes": store.query("SELECT * FROM volumes"),
         }
+
+    @app.get("/api/library/performance")
+    def performance():
+        return library_performance(store)
 
     @app.put("/api/pieces/{ident}")
     def update_piece(ident: str, piece: PieceUpdate):

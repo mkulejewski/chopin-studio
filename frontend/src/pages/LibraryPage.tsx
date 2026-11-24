@@ -5,7 +5,6 @@ import {
   GraduationCap,
   History,
   SlidersHorizontal,
-  Star,
   Upload,
 } from "lucide-react";
 import React from "react";
@@ -52,6 +51,60 @@ type Props = {
   fail: (e: unknown) => void;
 };
 
+type Performance = {
+  pitch_score: number;
+  coverage: number | null;
+  reference_quality: "verified" | "provisional";
+  tempo_bpm: number | null;
+  performed: string;
+};
+
+type LibraryPerformance = Record<string, Performance>;
+
+function PerformanceSummary({ performance }: { performance: Performance }) {
+  return (
+    <div className="library-performance">
+      <div className="library-pitch-score">
+        <span>Pitch score</span>
+        <strong>{performance.pitch_score}%</strong>
+      </div>
+      <meter
+        min={0}
+        max={100}
+        value={performance.pitch_score}
+        aria-hidden="true"
+      />
+      <dl>
+        <div>
+          <dt>Inferred tempo</dt>
+          <dd>
+            {performance.tempo_bpm == null
+              ? "—"
+              : `${Math.round(performance.tempo_bpm)} BPM`}
+          </dd>
+        </div>
+        <div>
+          <dt>Score coverage</dt>
+          <dd>
+            {performance.coverage == null
+              ? "—"
+              : `${Math.round(performance.coverage * 100)}%`}
+          </dd>
+        </div>
+      </dl>
+      <small>
+        {performance.reference_quality === "verified"
+          ? "Verified reference"
+          : "Provisional reference"}
+        {" · "}
+        <time dateTime={performance.performed}>
+          {performance.performed.slice(0, 10)}
+        </time>
+      </small>
+    </div>
+  );
+}
+
 function isLearnt(piece: Piece) {
   return piece.mastery != null || Boolean(piece.forgotten);
 }
@@ -88,6 +141,25 @@ export function LibraryPage({
   pdfImport,
   fail,
 }: Props) {
+  const [performance, setPerformance] = React.useState<
+    LibraryPerformance | "unavailable" | null
+  >(null);
+  const showCards = libraryView === "scores" && !libraryPiece;
+  React.useEffect(() => {
+    if (!showCards) return;
+    const controller = new AbortController();
+    setPerformance(null);
+    void api<LibraryPerformance>("/library/performance", {
+      signal: controller.signal,
+    })
+      .then((result) => {
+        if (!controller.signal.aborted) setPerformance(result);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setPerformance("unavailable");
+      });
+    return () => controller.abort();
+  }, [showCards, pieces]);
   const filtered = pieces.filter(
     (p) =>
       (!learntOnly || isLearnt(p)) &&
@@ -231,9 +303,16 @@ export function LibraryPage({
               </TouchButton>
             </div>
           </div>
+          {performance === "unavailable" && (
+            <p role="status" className="empty-message">
+              Performance scores are unavailable.
+            </p>
+          )}
           <div className="piece-grid">
             {filtered.map((p) => {
               const v = volumes.find((v) => v.id === p.volume_id);
+              const score =
+                performance !== "unavailable" ? performance?.[p.id] : undefined;
               return (
                 <React.Fragment key={p.id}>
                   {filtered.findIndex((x) => x.genre === p.genre) ===
@@ -241,30 +320,7 @@ export function LibraryPage({
                     <h2 className="genre-heading">Chopin / {p.genre}</h2>
                   )}
                   <article className="piece-card" data-piece-id={p.id}>
-                    <div className="card-top">
-                      <span className="eyebrow">{p.genre}</span>
-                      <TouchButton
-                        aria-label={`Favourite ${p.title} Op. ${p.opus}`}
-                        className="icon-button"
-                        onClick={() =>
-                          void run(async () => {
-                            await api(
-                              `/pieces/${p.id}`,
-                              json("PUT", {
-                                ...p,
-                                favourite: !p.favourite,
-                              }),
-                            );
-                            await refresh();
-                          })
-                        }
-                      >
-                        <Star
-                          size={20}
-                          fill={p.favourite ? "#b39864" : "none"}
-                        />
-                      </TouchButton>
-                    </div>
+                    <span className="eyebrow">{p.genre}</span>
                     <h2>{p.title}</h2>
                     {isLearnt(p) && (
                       <span className="learnt-badge">
@@ -273,15 +329,13 @@ export function LibraryPage({
                     )}
                     <p className="piece-key">{p.musical_key}</p>
                     <p>{p.catalogue_path}</p>
-                    <p className="repertoire-state">
-                      {p.intent}
-                      {p.mastery != null
-                        ? ` · your learning: ${p.mastery}/3`
-                        : ""}
-                      {p.liking ? ` · ${"+".repeat(p.liking)}` : ""}
-                      {p.forgotten ? " · X — largely forgotten" : ""}
-                    </p>
-                    {p.notes && <p className="repertoire-note">{p.notes}</p>}
+                    {score ? (
+                      <PerformanceSummary performance={score} />
+                    ) : performance && performance !== "unavailable" ? (
+                      <p className="library-no-performance">
+                        No scored take yet
+                      </p>
+                    ) : null}
                     <div className="score-badges">
                       <span className={v?.filename ? "available" : ""}>
                         {v?.filename ? "PDF imported" : "PDF missing"}

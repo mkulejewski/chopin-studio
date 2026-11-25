@@ -140,6 +140,8 @@ still annotate source controller events, with no removal from the journal.
 
 `assessment.py` saves strict pitch precision, recall and F1 separately from personal mastery. Verified-reference and capture gates restrict whole-piece technical levels and production suggestions. The general `accuracy` field stays unset; the strict proxy is not a musical-quality grade. `tempo.py` estimates score-relative local tempo; `musical_comparison.py` adds conservative difference triage. Staff notation and comparison PDFs are generated locally by the frontend from reference positions, not acoustic transcription.
 
+The saved-session organiser reads retained microphone audio in bounded windows. `audio_recognition.py` derives pitch attacks, queries the same symbolic catalogue and records source-labelled suggestions when acoustic and MIDI evidence permit. These suggestions stay separate from captured MIDI and can identify an activity without supplying completeness, measure bounds or scoring data. A timeline rebuild checks for concurrent changes before saving the replacement and its undo snapshot in one transaction.
+
 ## Background audio and reports
 
 `jobs.py` serializes offline organisation, analysis, rendering and report jobs. The Linux renderer uses a cancellable FluidSynth subprocess, installed soundfonts and a default address-space ceiling of 2 GiB. Linux hardware audio provides optional stereo ALSA capture during real-time playback. The shared output path supports standalone MIDI playback and controller/note cleanup. WAV attachment is a separate route. sfizz/Pianoteq are detected only, without renderer adapters.

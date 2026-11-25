@@ -71,13 +71,24 @@ def edit_timeline(store, record, segments, expected_revision):
         )
         if locked_revision != expected_revision:
             raise TimelineConflict("Timeline changed. Reload before editing.")
+        acoustic_attributions = []
+        for prior in rows:
+            match = json.loads(prior["details"]).get("match", {})
+            if match.get("audio_evidence"):
+                acoustic_attributions.append((prior, match))
         save_history(store, ident)
         store.db.execute("DELETE FROM segments WHERE session_id=?", (ident,))
         for item in ordered:
             fields = {**item, "session_id": ident, "revision": revision + 1}
             if item["kind"] == "full_exercise":
                 fields["complete"] = True
-            fields["details"] = json.dumps({"manual_correction": True})
+            details = {"manual_correction": True}
+            for prior, match in acoustic_attributions:
+                if (prior["piece_id"] == item["piece_id"]
+                        and min(prior["end"], item["end"]) > max(prior["start"], item["start"])):
+                    details["match"] = match
+                    break
+            fields["details"] = json.dumps(details)
             keys = list(fields)
             store.db.execute(
                 "INSERT INTO segments("

@@ -50,7 +50,7 @@ class Jobs:
 
     def organise(self,session_id,force=False):
         def action(cancel,ident):
-            segments=organise(self.store,session_id,force)
+            segments=organise(self.store,session_id,force,cancel=cancel)
             for segment in segments:
                 if cancel.is_set():raise InterruptedError('Cancelled')
                 self.save_analysis(segment,uuid.uuid4().hex)

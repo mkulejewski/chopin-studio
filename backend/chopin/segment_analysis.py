@@ -1,5 +1,6 @@
 """Offline, derived analysis of an immutable captured performance."""
 
+import json
 import statistics
 from collections import Counter, defaultdict
 from .midi_files import journal_events
@@ -47,6 +48,16 @@ def analyse_segment(store, segment):
             "available": False,
             "notice": "Audio analysis failed: " + str(exc),
         }
+    attribution = json.loads(segment.get("details") or "{}").get("match", {})
+    if attribution.get("audio_evidence"):
+        result["piece_suggestion"] = attribution
+        presence = result["audio"].get("piano_presence")
+        if presence and presence.get("auto_discard"):
+            presence.update(
+                status="uncertain",
+                auto_discard=False,
+                notice="Microphone audio contributed to the piece suggestion; retained for review.",
+            )
     capture = store.query(
         "SELECT status,error FROM sessions WHERE id=?", (segment["session_id"],)
     )

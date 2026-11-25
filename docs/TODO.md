@@ -51,6 +51,11 @@ See [Android build, operation and acceptance](ANDROID_PORT.md).
 
 - [x] Group tiny offsets between written chord notes in offline Linux Analysis so score-import rounding does not break full-take alignment or Audio Cleanup ranking. Existing analyses remain in history. Reanalyse older takes to use the corrected grouping.
 
+## Saved microphone recognition
+
+- [x] Suggest saved-take piece identity offline from microphone audio alone, or use it when MIDI gives an ambiguous match or sparse evidence. Apply to older takes with an undoable Sessions timeline rebuild.
+- [ ] Validate piece suggestions on physical-piano and room recordings, including dense chords, heavy pedalling, noise and pieces outside the library. Evaluate live microphone recognition after saved-take validation.
+
 ## Completed Linux repertoire export
 
 - [x] Refresh `exports/my-repertoire.md` on orderly shutdown with personal notes,

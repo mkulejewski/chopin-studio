@@ -3,10 +3,13 @@
 Pure projections, retrieval, boundaries and analysis live below this facade.
 """
 import json
+import logging
 import uuid
 
 from rapidfuzz import fuzz
+from soundfile import LibsndfileError
 
+from .audio_recognition import acoustic_candidates, suggest_identity
 from .midi_files import journal_events
 from .performance import grams as grams
 from .performance import groups as groups
@@ -21,9 +24,12 @@ from .segmentation import opening_restarts as opening_restarts
 from .segmentation import passage_restarts as passage_restarts
 from .segmentation import performance_restarts as performance_restarts
 from .timeline import save_history as save_history
+from .timeline import TimelineConflict
+
+log = logging.getLogger(__name__)
 
 
-def organise(store,session_id,force=False):
+def organise(store,session_id,force=False,*,cancel=None):
     from .retention import locked
     if locked(store,session_id):raise ValueError('Cannot rebuild a timeline after permanent recording removal.')
     session=store.query('SELECT * FROM sessions WHERE id=?',(session_id,))
@@ -33,11 +39,16 @@ def organise(store,session_id,force=False):
     if existing and not force:
         store.set_setting('organised:'+session_id,True)
         return existing
-    protected=store.query("SELECT s.start,s.end FROM segments s JOIN recording_choices c ON c.segment_id=s.id WHERE s.session_id=? AND c.choice='keep'",(session_id,))
-    if existing:save_history(store,session_id)
+    revision=max((row['revision'] for row in existing), default=0)+1
+
+    def check_cancel():
+        if cancel is not None and cancel.is_set():
+            raise InterruptedError('Cancelled')
+
+    folder=store.root/'sessions'/session_id
     contexts=[]
     def contextual_events():
-        for event in journal_events(store.root/'sessions'/session_id/'events.jsonl'):
+        for event in journal_events(folder/'events.jsonl'):
             if event.get('kind')=='piece_context':contexts.append((event['t'],event.get('piece_id')))
             yield event
     notes=performance_notes(contextual_events())
@@ -45,9 +56,21 @@ def organise(store,session_id,force=False):
     segments=[]
     cooldown=store.setting('separation_cooldown',20)
     ranges = candidate_ranges(notes,session[0]['duration'],cooldown,recognizer)
-    if not notes:
-        from .microphone import audio_ranges
-        ranges = audio_ranges(store.root/'sessions'/session_id, session[0]['duration'], cooldown)
+    from .microphone import audio_ranges, metadata
+
+    try:
+        microphone = metadata(folder) or {}
+        if not isinstance(microphone, dict):
+            raise ValueError('Microphone metadata must be an object')
+        if not notes and microphone:
+            ranges = audio_ranges(folder, session[0]['duration'], cooldown)
+    except (OSError, LibsndfileError, ValueError, KeyError, TypeError):
+        log.warning('Cannot read microphone metadata for %s', session_id, exc_info=True)
+        microphone = {}
+    use_acoustics = bool(
+        recognizer.references and microphone and not microphone.get('capture_error')
+        and microphone.get('filename', 'microphone.flac')
+    )
     attempts=[]
     for start,end,unclear in ranges:
         excerpt=[n for n in notes if start<=n['onset']<end]
@@ -88,6 +111,17 @@ def organise(store,session_id,force=False):
             if restarted and not match.get('piece_id') and parent_match.get('piece_id'):
                 match={k:parent_match[k] for k in ('piece_id','reference_id','confidence')}
                 match['label']='Partial attempt · restarted'
+            if use_acoustics and not match.get('piece_id'):
+                try:
+                    windows = acoustic_candidates(folder, left, right, recognizer, check_cancel)
+                    suggestion = suggest_identity(windows, match, len(groups(chunk)))
+                    if suggestion:
+                        match = suggestion
+                except InterruptedError:
+                    raise
+                except (OSError, LibsndfileError, ValueError, KeyError, TypeError):
+                    log.warning('Cannot recognise microphone audio for %s', session_id, exc_info=True)
+                    use_acoustics = False
             if not match.get('piece_id'):
                 previous_context=[pid for t,pid in contexts if t<=left]
                 ids={previous_context[-1] if previous_context else None}
@@ -104,8 +138,9 @@ def organise(store,session_id,force=False):
             segments.append({'id':ident,'session_id':session_id,'start':left,'end':max(left+.001,right),'piece_id':match.get('piece_id'),
                              'label':match['label'],'confidence':match['confidence'],'first_measure':match.get('first_measure'),
                              'last_measure':match.get('last_measure'),'kind':'complete' if complete else 'partial' if match.get('piece_id') else 'unknown',
-                             'group_id':None,'complete':int(complete),'discarded':0,'revision':1,
-                             'details':json.dumps({'match':match,'unclear_boundary':unclear,'ended_by_restart':ended_by_restart,'aborted_by_restart':aborted,'algorithm':VERSION})})
+                             'group_id':None,'complete':int(complete),'discarded':0,
+                             'revision':revision,
+                             'details':json.dumps({'match':match,'unclear_boundary':unclear,'ended_by_restart':ended_by_restart,'aborted_by_restart':aborted,'algorithm':match.get('version',VERSION)})})
     # Retain a user-confirmed full-piece exercise across an equivalent rebuild.
     for segment in segments:
         for prior in existing:
@@ -123,15 +158,18 @@ def organise(store,session_id,force=False):
             b=melody(groups([n for n in notes if prior['start']<=n['onset']<prior['end']]))
             if min(len(a),len(b))>=8 and fuzz.ratio(a,b)>=85:
                 group=prior['group_id'] or uuid.uuid4().hex;prior['group_id']=group;segment['group_id']=group;break
-    with store.lock:
-        try:
-            store.db.execute('DELETE FROM segments WHERE session_id=?',(session_id,))
-            for segment in segments:
-                keys=list(segment)
-                store.db.execute('INSERT INTO segments('+','.join(keys)+') VALUES('+','.join('?' for _ in keys)+')',tuple(segment.values()))
-                if any(min(segment['end'],r['end'])>max(segment['start'],r['start']) for r in protected):
-                    store.db.execute("INSERT INTO recording_choices(segment_id,choice) VALUES(?,'keep')",(segment['id'],))
-            store.db.commit()
-        except Exception:store.db.rollback();raise
-    store.set_setting('organised:'+session_id,True)
+    with store.transaction():
+        check_cancel()
+        current=store.query('SELECT * FROM segments WHERE session_id=? ORDER BY start',(session_id,))
+        if current != existing or locked(store,session_id):
+            raise TimelineConflict('Timeline changed while recognising the session. Reload before rebuilding.')
+        protected=store.query("SELECT s.start,s.end FROM segments s JOIN recording_choices c ON c.segment_id=s.id WHERE s.session_id=? AND c.choice='keep'",(session_id,))
+        if existing:save_history(store,session_id)
+        store.db.execute('DELETE FROM segments WHERE session_id=?',(session_id,))
+        for segment in segments:
+            keys=list(segment)
+            store.db.execute('INSERT INTO segments('+','.join(keys)+') VALUES('+','.join('?' for _ in keys)+')',tuple(segment.values()))
+            if any(min(segment['end'],r['end'])>max(segment['start'],r['start']) for r in protected):
+                store.db.execute("INSERT INTO recording_choices(segment_id,choice) VALUES(?,'keep')",(segment['id'],))
+        store.set_setting('organised:'+session_id,True)
     return segments

@@ -39,7 +39,8 @@ def eligibility(store, row, result, reference_groups=None):
 
 def needs_review(row):
     details = json.loads(row.get('details') or '{}')
-    return (not row['piece_id'] or details.get('match', {}).get('assumed')
+    match = details.get('match', {})
+    return (not row['piece_id'] or match.get('assumed') or bool(match.get('audio_evidence'))
             or (not details.get('aborted_by_restart')
                 and (row['kind'] != 'partial' or details.get('unclear_boundary'))))
 

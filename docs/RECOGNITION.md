@@ -1,8 +1,36 @@
 # Piece recognition and repeated takes
 
-Recognition identifies MIDI passages using symbolic sources. It does not transcribe
-microphone audio, and similarity is not a calibrated probability or a performance
-grade. The recording journal remains independent of recognition and alignment.
+Recognition uses symbolic score references. Similarity describes how closely
+the evidence matches a reference. The recording journal remains independent of
+recognition and alignment.
+
+## Saved microphone recognition
+
+The Linux organisation job uses acoustic pitch attacks to suggest piece identity
+from saved microphone audio. It scans short windows for pitched spectral peaks,
+discounts common overtones, estimates clusters of newly attacked notes and
+compares those clusters against the installed symbolic references. It samples
+up to 54 seconds per activity, requires at least 12 attack groups and six
+distinct highest pitches in a window, and withholds suggestions when competing
+pieces lack a clear margin or independently supported windows disagree. A
+weaker window can contribute when another independent window supports a
+different passage of the same reference.
+
+For sessions with MIDI, the job keeps its MIDI-derived activity boundaries and
+uses microphone evidence during identity matching when MIDI is unresolved.
+Audio can resolve a close MIDI match if the two inputs support the same
+candidate. A strong standalone audio match can supply a suggestion when an
+activity contains too little usable MIDI. Established MIDI matches keep their
+existing result. Audio-only sessions use sound and silence to propose boundaries.
+
+The Sessions timeline labels the suggestion by source. A suggestion establishes
+neither score measures nor take completeness. Inferred attacks stay separate
+from captured MIDI and cannot supply notes for pitch scoring or Learning passes.
+Audio associated with an unconfirmed suggestion remains available for review.
+Open a saved session and use **Rebuild candidate timeline (undo available)** to
+apply the recogniser to existing retained recordings. Live recognition still
+uses MIDI. Capture errors, out-of-catalogue pieces, quiet or noisy input, and
+dense or strongly pedalled passages can limit identification.
 
 ## Discrepancy investigation (2026-11-17)
 

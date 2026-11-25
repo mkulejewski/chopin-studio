@@ -20,7 +20,7 @@ Recording, score reading, session review, progress tracking and a dedicated Lear
 - Import existing MIDI files for review. Imported originals are preserved unchanged.
 - Try the recorder without a piano using the synthetic scale in Settings.
 
-Practice enables MIDI and microphone recording by default in the interface. Choose your sources before starting; microphone capture uses the input on the computer running Chopin Studio and requires Linux's `arecord` utility. Audio-only sessions can suggest passages from sound and silence, but cannot identify a composition or transcribe its notes. [Recording details](docs/MICROPHONE_RECORDING.md)
+Practice enables MIDI and microphone recording by default in the interface. Choose your sources before starting. Microphone capture uses the input on the computer running Chopin Studio and requires Linux's `arecord` utility. After saving, the app can suggest a piece from microphone audio alone or use it to help resolve ambiguous or sparse MIDI. Review suggestions in **Sessions**. For an older take with retained microphone audio, use **Rebuild candidate timeline (undo available)**. [Recording details](docs/MICROPHONE_RECORDING.md)
 
 ### Read and organize scores
 

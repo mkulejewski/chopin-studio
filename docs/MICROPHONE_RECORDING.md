@@ -19,8 +19,9 @@ window closed; they keep the backend alive during idle shutdown.
 
 ## Piece boundaries and listening
 
-When MIDI is present, existing MIDI recognition and activity boundaries are the
-single timeline for both sources. In Sessions → selected activity, microphone
+When MIDI is present, its activity boundaries provide the timeline for both
+sources. Saved microphone audio can help identify an activity when its MIDI
+match is ambiguous or its MIDI input is sparse. In Sessions → selected activity, microphone
 playback and Download activity FLAC extract that exact saved interval, using the
 estimated audio sample-zero offset. Splitting, merging, relabelling and undoing
 use the same timeline. Saving edits generates new analyses. Audio exports are
@@ -29,12 +30,13 @@ end in the timeline when a longer release tail is wanted.
 
 With no captured MIDI notes, energy above a room-noise estimate proposes activity
 intervals, separated by the configured silence cooldown (default 20 seconds).
-These intervals do not identify a composition from sound. If the journal records
-one consistent open-score context for the interval, it can supply an explicitly
-unconfirmed piece assumption; otherwise the material remains unidentified. Noise
-can create false activities, while quiet playing and short pauses can conceal
-boundaries. Confirm the piece and edit/split/merge the activities manually. Silence
-can produce no activities. Audio-only capture does not transcribe piano notes.
+The organiser compares estimated pitch attacks with installed symbolic scores.
+When the signal supports a distinct candidate, the activity shows a microphone
+match for review. Otherwise one consistent open-score context can supply an
+explicitly unconfirmed piece assumption. Noise can create false activities,
+while quiet playing and short pauses can conceal boundaries. Confirm the piece
+or edit, split and merge activities in Sessions. Silence can produce no
+activities. [Recognition details](RECOGNITION.md#saved-microphone-recognition)
 
 ## Evidence and correlation
 

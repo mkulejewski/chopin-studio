@@ -77,17 +77,21 @@ def audio_blocks(folder, start=0, end=None, dtype='float64'):
     if path is None:
         return
     with sf.SoundFile(path) as source:
-        rate = source.samplerate
-        for span in spans:
-            left, right = span_frame_bounds(span, start, end, rate)
-            if right <= left:
-                continue
-            source.seek(span['frame'] + left)
-            while left < right:
-                block = source.read(min(rate, right - left), dtype=dtype, always_2d=True)
-                if not len(block):break
-                yield span['start'] + left / rate, block, rate
-                left += len(block)
+        yield from blocks_from_layout(source, spans, start, end, dtype)
+
+
+def blocks_from_layout(source, spans, start, end, dtype):
+    rate = source.samplerate
+    for span in spans:
+        left, right = span_frame_bounds(span, start, end, rate)
+        if right <= left:
+            continue
+        source.seek(span['frame'] + left)
+        while left < right:
+            block = source.read(min(rate, right - left), dtype=dtype, always_2d=True)
+            if not len(block):break
+            yield span['start'] + left / rate, block, rate
+            left += len(block)
 
 
 def envelope(folder, start=0, end=None):
@@ -161,8 +165,12 @@ def compact_audio(folder, start, end, deletion_id, *, files=LOCAL_FILES):
 
 
 def cleanup_generations(folder, info, *, files=LOCAL_FILES):
+    from .audio_enhancement import delete_enhancements
+
     for path in [folder/'microphone.flac', *folder.glob('microphone-retained-*.flac')]:
-        if path.name != info.get('filename'):path.unlink(missing_ok=True)
+        if path.name != info.get('filename') and '.enhanced-' not in path.name:
+            delete_enhancements(path)
+            path.unlink(missing_ok=True)
     files.sync_directory(folder)
 
 
@@ -256,20 +264,26 @@ def analyse_audio(folder, segment, notes):
     return result
 
 
-def export_audio(store, segment):
+def export_audio(store, segment, *, enhanced=False):
     """A request-owned temporary clip, never a persistent second recording."""
     folder = store.root / 'sessions' / segment['session_id']
-    path, _ = audio_layout(folder)
+    path, spans = audio_layout(folder)
     if path is None:
         raise ValueError('This session has no saved microphone recording.')
+    if enhanced:
+        from .audio_enhancement import enhanced_path
+
+        path = enhanced_path(path)
+        if path is None:
+            raise ValueError('Enhanced microphone audio is not available yet.')
     target = store.files.temporary_path(
         store.root / 'exports', prefix='microphone-clip-' + segment['session_id'] + '-', suffix='.flac',
     )
     frames = 0
     try:
         with sf.SoundFile(path) as source, sf.SoundFile(target, 'w', samplerate=source.samplerate,
-                channels=source.channels, format='FLAC', subtype='PCM_16') as output:
-            for _, block, _ in audio_blocks(folder, segment['start'], segment['end'], dtype='int16'):
+                channels=source.channels, format='FLAC', subtype=source.subtype) as output:
+            for _, block, _ in blocks_from_layout(source, spans, segment['start'], segment['end'], 'int32'):
                 output.write(block)
                 frames += len(block)
         if not frames:raise ValueError('No microphone audio covers this activity.')

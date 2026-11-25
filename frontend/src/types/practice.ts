@@ -16,6 +16,8 @@ export type Segment = {
   recording_deleted?: boolean;
 };
 export type Job = {
+  enhanced_url?: string;
+  enhancement_pending?: boolean;
   id: string;
   kind: string;
   status: string;

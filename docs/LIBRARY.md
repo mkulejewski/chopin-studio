@@ -14,7 +14,7 @@ Linux score cards show the recording date, strict pitch score, reference coverag
 
 Eligible takes must meet Analysis’s whole-piece pitch assessment requirements, including healthy capture, reliable alignment from the start to the end of a verified reference and at least 95% score coverage. When the Library loads its performance summaries, it saves the winning analysis ID in the local database for future comparisons. Timeline edits, recording deletion and reference revisions can invalidate a benchmark. The next summary refresh selects the best remaining take or shows **No scored complete take yet**. Open **Edit** on the card for personal notes, levels, intentions, liking, forgotten status and favourites.
 
-In **Recordings Library**, open a piece to see the same whole-piece pitch score for each eligible recording with retained audio. The list puts higher scores first and preserves the existing recording order for equal scores. Recordings without a current eligible score appear below the ranked takes. **Refresh recordings** rechecks audio availability and saved scores.
+In **Recordings Library**, open a piece to see the same whole-piece pitch score for each eligible recording with retained audio. The list puts higher scores first and preserves the existing recording order for equal scores. Recordings without a current eligible score appear below the ranked takes. **Refresh recordings** rechecks audio availability and saved scores. Open **Listen to recording** to choose **Original** or **Enhanced** for retained microphone and recorded piano audio once local processing finishes. The download uses the selected version.
 
 ## PDF scores
 

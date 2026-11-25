@@ -199,6 +199,7 @@ Learning queue above remains unchanged.
 
 - [x] Open the Linux Library in **Score Library** with **Learnt** selected by default. Include largely forgotten pieces, show **Learnt** bookmarks and offer **All** for the full catalogue.
 - [x] Show the best eligible complete take’s recording date, pitch score, reference coverage and inferred tempo on Linux Score Library cards. Save its analysis ID for future comparison. Keep personal notes, tags and self-assessment in the piece editor.
+- [x] Automatically enhance saved Linux microphone and recorded piano audio, including older takes. Offer Original and Enhanced playback and downloads while keeping analysis on the source audio.
 - [x] Show saved whole-piece pitch scores in the Linux Recordings Library and rank the audio recordings for each piece by descending score.
 - [ ] Extend the Score Library to **All / Whitelisted / Learnt**. **All** should cover every Chopin work and all other works in the library. **Whitelisted** should be the personal learning wishlist, initially the pieces currently listed. **Learnt** should show pieces flagged as learnt, including forgotten ones.
 - [ ] Integrate a reviewed local OMR/scan-to-MusicXML workflow, retaining sources, corrections and unresolved notation. Importing externally prepared MusicXML already works.
@@ -250,7 +251,7 @@ Sources: [Sources](SOURCES.md), [Reviewed page links](REVIEWED_PAGE_LINKS.md).
 
 - [ ] Validate AP-470 connection/reconnection, all three physical pedals and actual repertoire following/page maps.
 - [ ] Validate Linux Mint/Cinnamon touchscreen, on-screen keyboard, scaling and fullscreen on the real display, including Full HD.
-- [ ] Validate physical-piano MIDI playback, USB-flash recording, microphone/audio-interface capture, cancellation, levels and routing.
+- [ ] Validate physical-piano MIDI playback, USB-flash recording, microphone/audio-interface capture, cancellation, levels and routing. Compare original and enhanced playback by ear on piano recordings with different room noise and capture levels.
 - [ ] Validate real beginner Learning performances, repeated figures, rolled chords, hand spans, selected-hand behavior and error localization; seek independent musical review.
 - [ ] Run multi-hour wall-clock capture/CPU/disk-pressure checks and actual interruption/backup-restore acceptance. Accelerated timestamps do not establish a soak result.
 - [ ] Validate the optional OpenAI adapter with an explicitly authorized real request; existing mocked contracts do not prove real-cloud success.

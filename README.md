@@ -16,7 +16,7 @@ Recording, score reading, session review, progress tracking and a dedicated Lear
 
 - Capture **MIDI**, **microphone audio**, or both. MIDI records the keys, their timing, strike velocities and pedal messages; the microphone records the sound in the room.
 - Keep playing across multiple pieces or attempts in one session. Recording runs independently of the browser window.
-- Listen to saved microphone recordings and download a whole session or an individual passage as lossless FLAC audio.
+- Listen to saved microphone recordings and download a whole session or an individual passage as lossless FLAC audio. Linux automatically prepares an **Enhanced** listening copy of saved microphone, piano-interface and attached AP-470 recordings. Choose **Original** or **Enhanced** in the Recordings Library or when reviewing a saved activity.
 - Import existing MIDI files for review. Imported originals are preserved unchanged.
 - Try the recorder without a piano using the synthetic scale in Settings.
 

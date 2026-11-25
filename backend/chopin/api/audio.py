@@ -3,11 +3,13 @@
 import json
 import uuid
 from datetime import datetime, timezone
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
 
+from ..audio_enhancement import delete_enhancements, enhanced_path, enhancement_status, recording_path
 from ..extraction import segment_midi
 from .context import PracticeContext
 from .models import HardwareRender, RenderRequest
@@ -22,21 +24,32 @@ def router(context: PracticeContext):
 
     @app.get("/api/segments/{ident}/audio-status")
     def segment_audio_status(ident: str):
+        from ..microphone import audio_layout
         from ..retention import audio_assets
 
-        microphone, files = audio_assets(store, segment(ident))
-        return {"microphone": microphone, "rendered_audio_count": len(files)}
+        with store.lock:
+            row = segment(ident)
+            path, spans = audio_layout(store.root / "sessions" / row["session_id"])
+            microphone, files = audio_assets(store, row, (path, spans))
+            status = {"microphone": microphone, "rendered_audio_count": len(files)}
+            if microphone and context.enhancement:
+                status.update(enhancement_status(f"/api/segments/{ident}/microphone", path))
+            return status
 
     @app.get("/api/segments/{ident}/microphone")
-    def microphone_segment(ident: str):
+    def microphone_segment(ident: str, variant: Literal["original", "enhanced"] = "original"):
         from ..microphone import export_audio, export_stem
 
         row = segment(ident)
-        path = export_audio(store, row)
+        enhanced = variant == "enhanced"
+        if enhanced and not context.enhancement:
+            raise HTTPException(404, "Enhanced microphone audio is not available")
+        path = export_audio(store, row, enhanced=enhanced)
+        suffix = "__enhanced" if enhanced else ""
         return FileResponse(
             path,
             media_type="audio/flac",
-            filename=export_stem(store, row) + "__microphone.flac",
+            filename=export_stem(store, row) + "__microphone" + suffix + ".flac",
             background=BackgroundTask(path.unlink, missing_ok=True),
         )
 
@@ -113,7 +126,7 @@ def router(context: PracticeContext):
         return jobs.audio_engines()
 
     @app.get("/api/audio/{ident}")
-    def audio(ident: str):
+    def audio(ident: str, variant: Literal["original", "enhanced"] = "original"):
         rows = store.query(
             "SELECT * FROM jobs WHERE id=? AND kind='render' AND status='done'",
             (ident,),
@@ -130,21 +143,29 @@ def router(context: PracticeContext):
             raise HTTPException(
                 404, "Rendered audio was removed; original MIDI is retained"
             )
+        if variant == "enhanced":
+            path = enhanced_path(recording_path(store.root, result)) if context.enhancement else None
+            if path is None:
+                raise HTTPException(404, "Enhanced audio is not available")
+            return FileResponse(path, media_type="audio/flac", filename=ident + "__enhanced.flac")
         return FileResponse(
             path, media_type="audio/flac" if path.suffix == ".flac" else "audio/wav"
         )
 
     @app.delete("/api/audio/{ident}")
     def delete_audio(ident: str):
-        rows = store.query(
-            "SELECT result FROM jobs WHERE id=? AND kind='render'", (ident,)
-        )
-        if not rows:
-            raise HTTPException(404, "Render not found")
-        if rows[0]["result"]:
-            filename = json.loads(rows[0]["result"]).get("filename")
-            if filename:
-                (store.root / "audio" / filename).unlink(missing_ok=True)
+        with store.lock:
+            rows = store.query(
+                "SELECT result FROM jobs WHERE id=? AND kind='render'", (ident,)
+            )
+            if not rows:
+                raise HTTPException(404, "Render not found")
+            if rows[0]["result"]:
+                filename = json.loads(rows[0]["result"]).get("filename")
+                if filename:
+                    path = store.root / "audio" / filename
+                    delete_enhancements(path)
+                    path.unlink(missing_ok=True)
         return {"ok": True}
 
     @app.post("/api/segments/{ident}/render")

@@ -106,6 +106,7 @@ test("recordings are grouped by piece and Learning stays outside Analysis", asyn
         {
           label: "Recorded microphone",
           url: "/api/segments/nocturne/microphone",
+          enhanced_url: "/api/segments/nocturne/microphone?variant=enhanced",
         },
         { label: "Rendered MIDI audio", url: "/api/audio/rendered-fixture" },
       ],
@@ -178,10 +179,28 @@ test("recordings are grouped by piece and Learning stays outside Analysis", asyn
     library.getByRole("link", { name: "Download MIDI" }),
   ).toHaveAttribute("href", "/api/segments/nocturne/midi");
   await library.getByRole("button", { name: "Listen to recording" }).tap();
-  await expect(library.getByLabel("Recorded microphone")).toHaveAttribute(
+  await expect(
+    library.getByLabel("Recorded microphone", { exact: true }),
+  ).toHaveAttribute("src", "/api/segments/nocturne/microphone");
+  const version = library.getByLabel("Recorded microphone playback version");
+  await expect(version).toHaveValue("original");
+  await version.selectOption("enhanced");
+  await expect(
+    library.getByLabel("Recorded microphone", { exact: true }),
+  ).toHaveAttribute(
     "src",
-    "/api/segments/nocturne/microphone",
+    "/api/segments/nocturne/microphone?variant=enhanced",
   );
+  await expect(
+    library.getByRole("link", { name: "Download audio" }).first(),
+  ).toHaveAttribute(
+    "href",
+    "/api/segments/nocturne/microphone?variant=enhanced",
+  );
+  await version.selectOption("original");
+  await expect(
+    library.getByLabel("Recorded microphone", { exact: true }),
+  ).toHaveAttribute("src", "/api/segments/nocturne/microphone");
   await expect(library.getByLabel("Rendered MIDI audio")).toHaveAttribute(
     "src",
     "/api/audio/rendered-fixture",

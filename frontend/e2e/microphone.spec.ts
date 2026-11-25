@@ -141,7 +141,13 @@ test("microphone review shows matched attacks and uses saved activity bounds", a
     route.fulfill({ json: { microphone: { filename: "microphone.flac" } } }),
   );
   await page.route(`**/api/segments/${segment.id}/audio-status`, (route) =>
-    route.fulfill({ json: { microphone: true, rendered_audio_count: 0 } }),
+    route.fulfill({
+      json: {
+        microphone: true,
+        rendered_audio_count: 0,
+        enhanced_url: `/api/segments/${segment.id}/microphone?variant=enhanced`,
+      },
+    }),
   );
   await page.goto("/");
   await page.getByRole("button", { name: "Sessions", exact: true }).tap();
@@ -161,6 +167,18 @@ test("microphone review shows matched attacks and uses saved activity bounds", a
   await expect(
     page.getByRole("link", { name: "Download activity FLAC" }),
   ).toHaveAttribute("href", `/api/segments/${segment.id}/microphone`);
+  await page
+    .getByLabel("Recorded microphone playback version")
+    .selectOption("enhanced");
+  await expect(
+    page.getByRole("link", { name: "Download activity FLAC" }),
+  ).toHaveAttribute(
+    "href",
+    `/api/segments/${segment.id}/microphone?variant=enhanced`,
+  );
+  await expect(
+    page.getByLabel("Recorded microphone", { exact: true }),
+  ).toHaveAttribute("src", /microphone\?variant=enhanced&bounds=/);
   await evidence.screenshot({
     path: `/tmp/chopin-microphone-${test.info().project.name}.png`,
   });

@@ -3,6 +3,7 @@ from .api.models import (PieceUpdate as PieceUpdate, ViewUpdate as ViewUpdate, S
 import asyncio
 import logging
 import os
+import threading
 from contextlib import asynccontextmanager
 from functools import partial
 from pathlib import Path
@@ -70,12 +71,41 @@ def create_app(root=None, hardware=True, shutdown=None, *, platform: StudioPlatf
             while await wait(.5) and not studio.shutting_down:
                 await asyncio.to_thread(studio.tick_learning)
 
+        enhancement_stop = threading.Event()
+
+        def paused_enhancement():
+            return enhancement_stop.is_set() or bool(
+                studio.shutting_down or recorder.active or recorder.saving or recorder.hardware_playback
+            )
+
+        async def enhance_recordings():
+            from .audio_enhancement import enhance_saved, remove_interrupted_writes
+
+            try:
+                await asyncio.to_thread(remove_interrupted_writes, store.root)
+            except OSError:
+                log.exception('Could not clear interrupted audio enhancement writes')
+            retry = {}
+            while not enhancement_stop.is_set() and not studio.shutting_down:
+                if not paused_enhancement():
+                    try:
+                        await asyncio.to_thread(
+                            enhance_saved, store.root, store.query, store.lock,
+                            files=store.files, cancelled=paused_enhancement, retry=retry,
+                        )
+                    except Exception:
+                        log.exception('Saved audio enhancement pass failed')
+                await wait(5)
+
         watchers = []
         try:
             studio.start()
             watchers = [asyncio.create_task(watch_devices()), asyncio.create_task(watch_learning())]
+            if linux_host:
+                watchers.append(asyncio.create_task(enhance_recordings()))
             yield
         finally:
+            enhancement_stop.set()
             stop.set()
             try:
                 await asyncio.gather(*watchers)
@@ -150,10 +180,10 @@ def create_app(root=None, hardware=True, shutdown=None, *, platform: StudioPlatf
 
     from .api import capture, library, settings
     stage_upload = partial(save_upload, files=store.files)
-    app.include_router(capture.router(studio, session_folder, stage_upload))
+    app.include_router(capture.router(studio, session_folder, stage_upload, enhancement=linux_host))
     app.include_router(library.router(store, stage_upload))
     app.include_router(settings.router(store, recorder, midi, simulation, session_folder))
-    attach_practice_routes(app, store, recorder, jobs, live, stage_upload)
+    attach_practice_routes(app, store, recorder, jobs, live, stage_upload, enhancement=linux_host)
     from .learning_api import attach_learning_routes
     attach_learning_routes(app, studio.learning)
     app.include_router(certification_router(studio))

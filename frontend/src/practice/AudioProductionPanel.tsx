@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, json, upload } from "../api";
 import { TouchButton as Button } from "../TouchButton";
+import { SavedAudioPlayer } from "../SavedAudioPlayer";
 import type { Job, Segment } from "../types/practice";
 
 type Props = {
@@ -168,10 +169,12 @@ export function AudioProductionPanel({
             {JSON.parse(j.result!).engine} ·{" "}
             {JSON.parse(j.result!).format.toUpperCase()}
           </span>
-          <audio controls preload="none" src={`/api/audio/${j.id}`} />
-          <a className="button secondary" href={`/api/audio/${j.id}`} download>
-            Download audio
-          </a>
+          <SavedAudioPlayer
+            label={JSON.parse(j.result!).engine}
+            url={`/api/audio/${j.id}`}
+            enhanced_url={j.enhanced_url}
+            enhancement_pending={j.enhancement_pending}
+          />
         </div>
       ))}
     </details>

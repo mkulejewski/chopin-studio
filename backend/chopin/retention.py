@@ -5,6 +5,7 @@ import logging
 import uuid
 from datetime import datetime, timezone
 
+from .audio_enhancement import delete_enhancements, enhanced_path, enhancement_files
 from .performance_quality import quality, source_annotations
 
 
@@ -80,6 +81,7 @@ def session_audio_bytes(store, session_id, renders=None, segment_ids=None):
         segment_ids = [row['id'] for row in store.query('SELECT id FROM segments WHERE session_id=?', (session_id,))]
     for ident in segment_ids:
         paths.update(renders.get(ident, []))
+    paths.update(filter(None, (enhanced_path(source) for source in tuple(paths))))
     raw = store.root/'sessions'/session_id/'microphone.pcm'
     if raw.exists():paths.add(raw)
     return sum(p.stat().st_size for p in paths)
@@ -198,8 +200,8 @@ def session_files(store, session_id):
     for row in store.query('SELECT result FROM jobs WHERE result IS NOT NULL'):
         result = json.loads(row['result'])
         if isinstance(result, dict) and result.get('session_id') == session_id and result.get('filename'):
-            paths.append(store.root/'audio'/result['filename'])
-            paths.append((store.root/'audio'/result['filename']).with_suffix('.log'))
+            source = store.root/'audio'/result['filename']
+            paths.extend([source, source.with_suffix('.log'), *enhancement_files(source)])
     return paths
 
 
@@ -349,8 +351,10 @@ def finish_deletion(store, deletion):
         result = json.loads(job['result'])
         if isinstance(result,dict) and result.get('segment_id') == deletion['segment_id']:
             if result.get('filename'):
-                (store.root/'audio'/result['filename']).unlink(missing_ok=True)
-                (store.root/'audio'/result['filename']).with_suffix('.log').unlink(missing_ok=True)
+                source = store.root/'audio'/result['filename']
+                delete_enhancements(source)
+                source.unlink(missing_ok=True)
+                source.with_suffix('.log').unlink(missing_ok=True)
             store.execute('DELETE FROM jobs WHERE id=?',(job['id'],))
     store.files.sync_directory(folder)
     store.execute("UPDATE recording_deletions SET status='done',scope='audio' WHERE id=?",(deletion['id'],))

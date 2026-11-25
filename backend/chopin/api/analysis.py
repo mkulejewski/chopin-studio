@@ -1,5 +1,7 @@
 """Analysis, take comparison and background-job HTTP routes."""
 
+import json
+
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
@@ -22,7 +24,15 @@ def router(context: PracticeContext):
 
     @app.get("/api/jobs")
     def job_list():
-        return store.query("SELECT * FROM jobs ORDER BY created DESC LIMIT 100")
+        from ..audio_enhancement import enhancement_status, recording_path
+
+        rows = store.query("SELECT * FROM jobs ORDER BY created DESC LIMIT 100")
+        if context.enhancement:
+            for job in rows:
+                if job["kind"] == "render" and job["status"] == "done" and job["result"]:
+                    source = recording_path(store.root, json.loads(job["result"]))
+                    job.update(enhancement_status(f"/api/audio/{job['id']}", source))
+        return rows
 
     @app.post("/api/jobs/{ident}/cancel")
     def cancel(ident: str):

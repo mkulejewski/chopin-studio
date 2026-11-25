@@ -2,6 +2,7 @@
 
 import logging
 from pathlib import Path
+from typing import Literal
 
 from fastapi import HTTPException, UploadFile
 from fastapi.responses import FileResponse
@@ -18,7 +19,7 @@ from fastapi import APIRouter
 from .models import RecordingOptions
 
 
-def router(studio, session_folder, save_upload):
+def router(studio, session_folder, save_upload, *, enhancement=False):
     app = APIRouter()
     store, recorder, jobs = studio.store, studio.recorder, studio.jobs
 
@@ -41,15 +42,22 @@ def router(studio, session_folder, save_upload):
             LEFT JOIN pieces p ON p.id=a.piece_id WHERE s.source<>'score_certification' ORDER BY s.started DESC""")
 
     @app.get("/api/sessions/{ident}/microphone")
-    def microphone_download(ident: str):
+    def microphone_download(ident: str, variant: Literal["original", "enhanced"] = "original"):
         folder = session_folder(ident)
         from ..microphone import audio_layout
 
         path, _ = audio_layout(folder)
         if recorder.active == ident or recorder.saving or path is None:
             raise HTTPException(409, "No finished microphone recording is available")
+        if variant == "enhanced":
+            from ..audio_enhancement import enhanced_path
+
+            path = enhanced_path(path) if enhancement else None
+            if path is None:
+                raise HTTPException(404, "Enhanced microphone audio is not available")
+        suffix = "__enhanced" if variant == "enhanced" else ""
         return FileResponse(
-            path, media_type="audio/flac", filename=ident + "__microphone.flac"
+            path, media_type="audio/flac", filename=ident + "__microphone" + suffix + ".flac"
         )
 
     @app.get("/api/sessions/{ident}/recording")

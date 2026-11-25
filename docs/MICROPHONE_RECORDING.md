@@ -25,7 +25,7 @@ match is ambiguous or its MIDI input is sparse. In Sessions → selected activit
 playback and Download activity FLAC extract that exact saved interval, using the
 estimated audio sample-zero offset. Splitting, merging, relabelling and undoing
 use the same timeline. Saving edits generates new analyses. Audio exports are
-temporary request-owned files, deleted after the response finishes. No separate piece audio files are kept in addition to the source. Retained session audio is also downloadable. A cut may truncate room reverberation; extend its
+temporary request-owned files, deleted after the response finishes. No persistent per-piece clips are kept. Retained session audio is also downloadable. A cut may truncate room reverberation; extend its
 end in the timeline when a longer release tail is wanted.
 
 With no captured MIDI notes, energy above a room-noise estimate proposes activity
@@ -37,6 +37,31 @@ explicitly unconfirmed piece assumption. Noise can create false activities,
 while quiet playing and short pauses can conceal boundaries. Confirm the piece
 or edit, split and merge activities in Sessions. Silence can produce no
 activities. [Recognition details](RECOGNITION.md#saved-microphone-recognition)
+
+## Original and enhanced playback
+
+On Linux, **Library → Recordings Library → Listen to recording** and the
+saved activity player in Sessions offer **Original** and **Enhanced** once
+processing finishes. The download beside the player follows the selected
+version. Original is selected when the player opens.
+
+The local background worker processes finished microphone recordings and
+recorded piano audio (including attached AP-470 WAVs) one file at a time. It
+checks older saved recordings at startup and pauses processing during capture,
+saving or hardware playback. Existing recordings can also be processed with
+`scripts/enhance-saved-audio` while the app is closed. That command uses the
+configured data directory, or accepts `--data-dir` for another existing library.
+
+Enhancement applies a gentle 20 Hz high-pass filter to reduce very low rumble
+and DC offset, then adjusts peak level with at most 6 dB of boost and 1 dB of
+headroom. Gain stays constant for the recording to preserve musical dynamics.
+It keeps the channels, sample rate and frame count and saves a separate 24-bit
+FLAC copy. Software-only MIDI renders have their usual player. Restoration of
+clipping, strong room echo and broadband noise remains outside this processing.
+
+The original remains the source for analysis, recognition and retention
+decisions. Audio deletion also removes its enhanced copy. After removing part
+of a session, processing can rebuild enhancement from the retained samples only.
 
 ## Evidence and correlation
 

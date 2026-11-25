@@ -148,6 +148,13 @@ The saved-session organiser reads retained microphone audio in bounded windows. 
 
 `teacher.py` generates deterministic local reports. Its optional OpenAI adapter is explicitly requested, sends structured analysis/question/report context, requests strict structured output and validates cited evidence IDs. Local API-key configuration is protected and not returned or exported. User report edits create revisions. A local LLM runtime/provider adapter is not implemented.
 
+`audio_enhancement.py` processes finished acoustic sources in a separate Linux
+worker with one file in flight. Filtering and peak measurement read bounded
+blocks. Publication checks the original generation under the store lock and
+atomically installs a derived FLAC beside its source. Microphone playback uses
+the same retained spans for either version. Audio cleanup invalidates the
+derivatives when it removes their source generation.
+
 `retention.py` shortlists complete stored-audio takes using `performance_quality.py`: current whole-take note evidence, within-measure timing residuals, written dynamic contrasts and available clipping/explicit voicing evidence. Fingerprinted native Nocturne annotations supplement missing converted dynamics without editing references. Reference/target mismatches, missing evidence and boundary ties retain audio for review; dates never rank winners. This is a musical-evidence proxy, separate from verified technical levels. Flagged audio is removed at shutdown after work finishes; MIDI/history survive. Separately, `headphone_audio.py` detects sustained MIDI playing without discernible piano tone; `jobs.py` can immediately discard that microphone interval after analysis. Keep flags, capture-health checks and overlap checks protect uncertain takes. Entire-session deletion is an explicit separate action. See [ranking](AUDIO_QUALITY_RANKING.md).
 
 ## Live recognition and Learning

@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
+import { SavedAudioPlayer, type AudioEnhancement } from "../SavedAudioPlayer";
+
+type AudioStatus = AudioEnhancement & { microphone: boolean };
 
 export function MicrophonePlayback({
   sessionId,
@@ -12,18 +15,18 @@ export function MicrophonePlayback({
   dirty: boolean;
   revision: string;
 }) {
-  const [available, setAvailable] = useState(false);
+  const [status, setStatus] = useState<AudioStatus | null>(null);
   useEffect(() => {
     let cancelled = false;
-    setAvailable(false);
+    setStatus(null);
     const poll = async () => {
       try {
-        const value = await api<{ microphone: boolean }>(
+        const value = await api<AudioStatus>(
           `/segments/${segmentId}/audio-status`,
         );
-        if (!cancelled) setAvailable(!!value.microphone);
+        if (!cancelled) setStatus(value);
       } catch {
-        if (!cancelled) setAvailable(false);
+        if (!cancelled) setStatus(null);
       }
     };
     void poll();
@@ -33,7 +36,7 @@ export function MicrophonePlayback({
       clearInterval(timer);
     };
   }, [sessionId, segmentId, revision]);
-  if (!available) return null;
+  if (!status?.microphone) return null;
   return (
     <div className="chart-panel">
       <h3>Recorded microphone · selected activity</h3>
@@ -42,23 +45,17 @@ export function MicrophonePlayback({
         audio cut. Only retained session audio is available after permanent
         deletions.
       </p>
-      {!dirty && (
-        <audio
-          key={`${segmentId}:${revision}`}
-          controls
-          preload="none"
-          src={`/api/segments/${segmentId}/microphone?bounds=${encodeURIComponent(revision)}`}
-        />
-      )}
       <div className="button-row">
         {!dirty && (
-          <a
-            className="button secondary"
-            href={`/api/segments/${segmentId}/microphone`}
-            download
-          >
-            Download activity FLAC
-          </a>
+          <SavedAudioPlayer
+            key={`${segmentId}:${revision}`}
+            label="Recorded microphone"
+            revision={revision}
+            url={`/api/segments/${segmentId}/microphone`}
+            enhanced_url={status.enhanced_url}
+            enhancement_pending={status.enhancement_pending}
+            downloadLabel="Download activity FLAC"
+          />
         )}
         <a
           className="button secondary"

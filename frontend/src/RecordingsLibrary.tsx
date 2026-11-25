@@ -4,8 +4,9 @@ import { Fragment, useEffect, useState } from "react";
 import { api, clock, type Piece, type Session } from "./api";
 import { activityLabel } from "./activityTypes";
 import { TouchButton as Button } from "./TouchButton";
+import { SavedAudioPlayer, type AudioEnhancement } from "./SavedAudioPlayer";
 
-type AudioSource = { label: string; url: string };
+type AudioSource = AudioEnhancement & { label: string; url: string };
 type AudioSession = Session & { audio_sources: AudioSource[] };
 type Segment = {
   id: string;
@@ -99,6 +100,19 @@ export function RecordingsLibrary({
     (a, b) => (b.segment?.pitch_score ?? -1) - (a.segment?.pitch_score ?? -1),
   );
   const selectedPiece = pieces.find((p) => p.id === selected);
+  const waitingForEnhanced = rows?.some(
+    ({ session, segment }) =>
+      (segment?.id || session.id) === playback &&
+      (segment?.audio_sources || session.audio_sources).some(
+        (source) => source.enhancement_pending,
+      ),
+  );
+  useEffect(() => {
+    if (!waitingForEnhanced) return;
+    const timer = setTimeout(() => setRefresh((value) => value + 1), 3000);
+    return () => clearTimeout(timer);
+  }, [waitingForEnhanced, inventory]);
+
   return (
     <section className="recordings-library" aria-label="Recordings Library">
       <div className="section-heading">
@@ -351,15 +365,7 @@ function RecordingPlayback({
         <div className="recording-audio-source" key={source.url}>
           <p>{source.label}</p>
           <div className="recording-audio-controls">
-            <audio
-              controls
-              preload="none"
-              src={source.url}
-              aria-label={source.label}
-            />
-            <a className="button secondary" href={source.url} download>
-              Download audio
-            </a>
+            <SavedAudioPlayer {...source} />
           </div>
         </div>
       ))}

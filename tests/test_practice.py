@@ -669,7 +669,12 @@ def test_recordings_library_lists_only_existing_audio_and_preserves_midi(tmp_pat
         assert {s['id'] for s in inventory['segments']} == {s['id'] for s in segments}
         first = next(s for s in inventory['segments'] if s['id'] == segments[0]['id'])
         assert first['discarded'] == 1  # Flagged audio is still available until removed.
-        assert first['audio_sources'] == [{'label':'Recorded microphone','url':f"/api/segments/{first['id']}/microphone"}]
+        microphone_source, = first['audio_sources']
+        assert microphone_source['label'] == 'Recorded microphone'
+        url = f"/api/segments/{first['id']}/microphone"
+        assert microphone_source['url'] == url
+        assert (microphone_source.get('enhancement_pending')
+                or microphone_source.get('enhanced_url') == url + '?variant=enhanced')
         second = next(s for s in inventory['segments'] if s['id'] == segments[1]['id'])
         assert second['audio_sources'] == [{'label':'Rendered MIDI audio','url':'/api/audio/library-render'}]
         assert client.get('/api/audio/library-render').status_code == 200

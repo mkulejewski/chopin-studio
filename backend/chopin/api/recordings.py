@@ -54,6 +54,7 @@ def router(context: PracticeContext):
         # never metadata alone. Cache file layouts once per session.
         import soundfile as sf
 
+        from ..audio_enhancement import playback_source, recording_path
         from ..microphone import audio_layout
         from ..retention import audio_assets, rendered_assets
 
@@ -72,13 +73,18 @@ def router(context: PracticeContext):
                 for r in store.query("SELECT DISTINCT session_id FROM segments")
             }
             renders = rendered_assets(store)
-            render_urls = {}
+            render_sources = {}
             for job in store.query(
                 "SELECT id,result FROM jobs WHERE kind='render' AND status='done' AND result IS NOT NULL"
             ):
                 result = json.loads(job["result"])
                 if isinstance(result, dict) and result.get("filename"):
-                    render_urls[result["filename"]] = "/api/audio/" + job["id"]
+                    source = recording_path(store.root, result)
+                    render_sources[result["filename"]] = playback_source(
+                        "Piano audio" if source else "Rendered MIDI audio",
+                        "/api/audio/" + job["id"],
+                        source if context.enhancement else None,
+                    )
             layouts, rates = {}, {}
             for session in sessions:
                 ident = session["id"]
@@ -92,10 +98,11 @@ def router(context: PracticeContext):
                 path, spans = layouts[ident]
                 session["audio_sources"] = (
                     [
-                        {
-                            "label": "Recorded microphone",
-                            "url": f"/api/sessions/{ident}/microphone",
-                        }
+                        playback_source(
+                            "Recorded microphone",
+                            f"/api/sessions/{ident}/microphone",
+                            path if context.enhancement else None,
+                        )
                     ]
                     if ident not in segmented
                     and path
@@ -113,18 +120,16 @@ def router(context: PracticeContext):
                 )
                 sources = (
                     [
-                        {
-                            "label": "Recorded microphone",
-                            "url": f"/api/segments/{row['id']}/microphone",
-                        }
+                        playback_source(
+                            "Recorded microphone",
+                            f"/api/segments/{row['id']}/microphone",
+                            layouts[row["session_id"]][0] if context.enhancement else None,
+                        )
                     ]
                     if microphone
                     else []
                 )
-                sources += [
-                    {"label": "Rendered MIDI audio", "url": render_urls[path.name]}
-                    for path in files
-                ]
+                sources += [render_sources[path.name] for path in files]
                 if sources:
                     available.append({**row, "audio_sources": sources})
             scores = {

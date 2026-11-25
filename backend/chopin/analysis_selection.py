@@ -92,8 +92,19 @@ class AnalysisReader:
                 return result
         return {}
 
-    def current_rows(self, piece_id=None, *, newest_first=False, compact=False):
-        clause = " AND s.piece_id=?" if piece_id is not None else ""
+    def current_rows(
+        self, piece_id=None, *, newest_first=False, compact=False, segment_ids=None
+    ):
+        filters = []
+        params = []
+        if piece_id is not None:
+            filters.append(" AND s.piece_id=?")
+            params.append(piece_id)
+        if segment_ids is not None:
+            if not segment_ids:
+                return
+            filters.append(" AND s.id IN (SELECT value FROM json_each(?))")
+            params.append(json.dumps(segment_ids))
         order = "ps.started DESC,s.start DESC" if newest_first else "ps.started,s.start"
         # The Library only needs freshness metadata and a few saved measurements.
         result_column = "a.result"
@@ -112,11 +123,11 @@ class AnalysisReader:
             EXISTS(SELECT 1 FROM recording_deletions d WHERE d.segment_id=s.id AND d.scope='recording') AS recording_deleted
             FROM analyses a JOIN segments s ON s.id=a.segment_id JOIN sessions ps ON ps.id=s.session_id
             WHERE s.discarded=0 AND ps.status IN ('saved','imported')"""
-            + clause
+            + "".join(filters)
             + " ORDER BY "
             + order
             + ",a.created DESC,a.id DESC",
-            (piece_id,) if piece_id is not None else (),
+            params,
         )
         seen = set()
         for row in rows:

@@ -1,5 +1,60 @@
 import { test, expect } from "@playwright/test";
 
+test("piece recordings rank saved whole-piece pitch scores first", async ({
+  page,
+}) => {
+  const scores = [null, 91, 98.5, 98.5, 0];
+  const sessions = scores.map((_, index) => ({
+    id: `take-${index}`,
+    source: "live",
+    name: `Take ${index}`,
+    started: `2026-11-${24 - index}T10:00:00Z`,
+    status: "saved",
+    audio_sources: [],
+  }));
+  const segments = sessions.map((session, index) => ({
+    id: `segment-${index}`,
+    session_id: session.id,
+    piece_id: "n9-1",
+    start: 0,
+    end: 30,
+    kind: index === 0 ? "partial" : "complete",
+    discarded: false,
+    pitch_score: scores[index],
+    audio_sources: [
+      {
+        label: "Recorded microphone",
+        url: `/api/segments/segment-${index}/microphone`,
+      },
+    ],
+  }));
+  await page.route("**/api/recordings/library", (route) =>
+    route.fulfill({ json: { sessions, segments } }),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "Library", exact: true }).tap();
+  await page
+    .getByRole("button", { name: "Recordings Library", exact: true })
+    .tap();
+  await page.getByRole("button", { name: "Open recordings" }).tap();
+
+  const cards = page.locator(".recording-detail-card");
+  await expect(cards.getByRole("heading")).toHaveText([
+    "Take 2",
+    "Take 3",
+    "Take 1",
+    "Take 4",
+    "Take 0",
+  ]);
+  await expect(cards.locator(".recording-pitch-score")).toHaveText([
+    "Whole-piece pitch score 98.5%",
+    "Whole-piece pitch score 98.5%",
+    "Whole-piece pitch score 91%",
+    "Whole-piece pitch score 0%",
+    "No whole-piece pitch score",
+  ]);
+});
+
 test("recordings are grouped by piece and Learning stays outside Analysis", async ({
   page,
 }) => {

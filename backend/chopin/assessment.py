@@ -68,7 +68,18 @@ def library_performance(store):
 
 def _best_whole_piece_performances(store):
     summaries = {}
-    for row, result in AnalysisReader(store).current_rows(newest_first=True, compact=True):
+    for piece_id, performance in whole_piece_performances(store):
+        best = summaries.get(piece_id)
+        if best is None or performance['pitch_score'] > best['pitch_score']:
+            summaries[piece_id] = performance
+    return summaries
+
+
+def whole_piece_performances(store, *, segment_ids=None):
+    """Yield eligible saved scores by piece, newest performances first."""
+    for row, result in AnalysisReader(store).current_rows(
+        newest_first=True, compact=True, segment_ids=segment_ids,
+    ):
         piece_id = row['piece_id']
         assessment = result['assessment'] or {}
         pitch_score = assessment.get('precision_score')
@@ -76,10 +87,9 @@ def _best_whole_piece_performances(store):
             not piece_id
             or not assessment.get('piece_level')
             or pitch_score is None
-            or (piece_id in summaries and pitch_score <= summaries[piece_id]['pitch_score'])
         ):
             continue
-        summaries[piece_id] = {
+        yield piece_id, {
             'analysis_id': row['id'],
             'segment_id': row['segment_id'],
             'session_id': row['session_id'],
@@ -89,4 +99,3 @@ def _best_whole_piece_performances(store):
             'tempo_bpm': result['bpm'],
             'performed': row['started'],
         }
-    return summaries

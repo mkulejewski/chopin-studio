@@ -16,6 +16,7 @@ type Segment = {
   kind: string;
   discarded: boolean;
   audio_sources: AudioSource[];
+  pitch_score: number | null;
 };
 type Inventory = { sessions: AudioSession[]; segments: Segment[] };
 type Recording = {
@@ -93,7 +94,10 @@ export function RecordingsLibrary({
           pieces.find((p) => p.id === b)?.genre || "ZZZ",
         ) || title(a).localeCompare(title(b)),
     );
-  const rows = selected ? groups.get(selected) : null;
+  const rows = selected ? groups.get(selected) : undefined;
+  rows?.sort(
+    (a, b) => (b.segment?.pitch_score ?? -1) - (a.segment?.pitch_score ?? -1),
+  );
   const selectedPiece = pieces.find((p) => p.id === selected);
   return (
     <section className="recordings-library" aria-label="Recordings Library">
@@ -269,6 +273,16 @@ export function RecordingsLibrary({
                   {r.segment?.discarded
                     ? " · Flagged disposable; MIDI retained"
                     : ""}
+                </p>
+                <p className="recording-pitch-score">
+                  {r.segment?.pitch_score != null ? (
+                    <>
+                      Whole-piece pitch score{" "}
+                      <strong>{r.segment.pitch_score}%</strong>
+                    </>
+                  ) : (
+                    "No whole-piece pitch score"
+                  )}
                 </p>
                 {captureWarning(r.session.error) && (
                   <p className="warning-text recording-capture-warning">

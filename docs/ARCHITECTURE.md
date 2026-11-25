@@ -65,6 +65,8 @@ SQLite uses WAL and migrations through schema version **8**:
 - `007_score_certification.sql`: independently stored certification scopes, optional correction snapshots, MIDI-session links and cached reviews.
 - `008_library_benchmarks.sql`: one saved analysis ID per piece for the Linux Score Library’s highest eligible whole-piece pitch score. The Library refresh revalidates the selection against current analyses and their source revisions before updating the pointer.
 
+The Linux Recordings Library reads eligible whole-piece pitch scores from the same current analyses. Its inventory attaches scores to individual segments with available audio, and the browser ranks those recordings within the selected piece.
+
 ## Authoritative recording
 
 The Linux adapter stamps decoded MIDI at callback entry using monotonic nanoseconds. Recorder enqueues into a bounded 65,536-event queue under a short lock independent of file, audio and SQLite operations. A dedicated writer appends the journal; live recognition has a separate best-effort queue. Stop drains the authoritative queue before exporting. The journal is flushed/fsynced after about 250 ms of writes or a 200 ms idle queue timeout, and at stop. A crash can lose the unsynced tail. Overflow/storage failures mark capture problems rather than silently certifying a complete take.

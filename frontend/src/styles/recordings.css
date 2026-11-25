@@ -91,6 +91,11 @@
   line-height: 1.7;
   margin-top: 16px;
 }
+.recording-detail-card .recording-pitch-score {
+  font-size: 15px;
+  line-height: 1.7;
+  margin-top: 8px;
+}
 .recording-status {
   display: inline-block;
   background: #edf1e6;

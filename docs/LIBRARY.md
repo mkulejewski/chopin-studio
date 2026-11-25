@@ -14,6 +14,8 @@ Linux score cards show the recording date, strict pitch score, reference coverag
 
 Eligible takes must meet Analysis’s whole-piece pitch assessment requirements, including healthy capture, reliable alignment from the start to the end of a verified reference and at least 95% score coverage. When the Library loads its performance summaries, it saves the winning analysis ID in the local database for future comparisons. Timeline edits, recording deletion and reference revisions can invalidate a benchmark. The next summary refresh selects the best remaining take or shows **No scored complete take yet**. Open **Edit** on the card for personal notes, levels, intentions, liking, forgotten status and favourites.
 
+In **Recordings Library**, open a piece to see the same whole-piece pitch score for each eligible recording with retained audio. The list puts higher scores first and preserves the existing recording order for equal scores. Recordings without a current eligible score appear below the ranked takes. **Refresh recordings** rechecks audio availability and saved scores.
+
 ## PDF scores
 
 The library has slots for ten Paderewski volumes and a separate Schott edition for the Raindrop Prelude. The [Schott installation](SOURCES.md#schott-raindrop-prelude) opens directly to the music and supplies four page links. Score files are not bundled or downloaded on ordinary startup. The explicit acquisition scripts and the dated local collection inventory are documented in [Sources](SOURCES.md).

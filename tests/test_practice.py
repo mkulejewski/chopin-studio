@@ -346,6 +346,9 @@ def test_practice_restarts_combined_with_configurable_separation(tmp_path):
 
 
 def test_automatic_scoring_notes_production_flag_and_preanalysis(tmp_path):
+    import numpy as np
+    import soundfile as sf
+
     app=create_app(tmp_path,hardware=False)
     with TestClient(app) as client:
         s=app.state.store;reference(s);ident=make_session(s)
@@ -396,6 +399,26 @@ def test_automatic_scoring_notes_production_flag_and_preanalysis(tmp_path):
         assert weaker_analysis['result']['assessment']['piece_level']
         assert weaker_analysis['result']['assessment']['precision_score'] < library_score['pitch_score']
         assert client.get('/api/library/performance').json()['n9-1'] == library_score
+
+        def add_microphone(session_id):
+            folder = s.root / 'sessions' / session_id
+            sf.write(folder / 'microphone.flac', np.zeros(1000), 1000)
+            (folder / 'microphone.json').write_text(json.dumps({
+                'filename': 'microphone.flac', 'offset_seconds': 0,
+            }))
+
+        def recording_scores():
+            inventory = client.get('/api/recordings/library').json()
+            return {row['session_id']: row['pitch_score'] for row in inventory['segments']}
+
+        # The best score in the catalogue can belong to a MIDI-only take.
+        add_microphone(partial)
+        add_microphone(weaker)
+        weaker_score = weaker_analysis['result']['assessment']['precision_score']
+        assert recording_scores() == {partial: None, weaker: weaker_score}
+        add_microphone(ident)
+        assert recording_scores() == {partial: None, weaker: weaker_score, ident: 100}
+
         import sqlite3
         from contextlib import closing
         with closing(sqlite3.connect(s.root / 'studio.sqlite3')) as persisted:
@@ -403,8 +426,10 @@ def test_automatic_scoring_notes_production_flag_and_preanalysis(tmp_path):
                 ('n9-1', library_score['analysis_id']),
             ]
         s.execute('UPDATE segments SET revision=revision+1 WHERE session_id=?', (ident,))
+        assert recording_scores() == {partial: None, weaker: weaker_score, ident: None}
         assert client.get('/api/library/performance').json()['n9-1']['analysis_id'] == weaker_analysis['id']
         s.execute("UPDATE symbolic_scores SET quality='rejected' WHERE piece_id='n9-1'")
+        assert recording_scores() == {partial: None, weaker: None, ident: None}
         assert client.get('/api/library/performance').json() == {}
         assert s.query('SELECT analysis_id FROM library_benchmarks') == []
 

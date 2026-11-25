@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import type { Piece } from "../src/api";
 
-test("Score Library can show only learnt pieces, including forgotten ones", async ({
+test("Library opens to learnt scores, including forgotten pieces", async ({
   page,
 }) => {
   await page.route("**/api/library", async (route) => {
@@ -23,19 +23,24 @@ test("Score Library can show only learnt pieces, including forgotten ones", asyn
   const planned = page.locator('[data-piece-id="m68-3"]');
   const learning = page.locator('[data-piece-id="e25-1"]');
 
-  await expect(all).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.getByRole("button", { name: "Score Library", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(learnt).toHaveAttribute("aria-pressed", "true");
   await expect(maintained.getByText("Learnt", { exact: true })).toBeVisible();
   await expect(forgotten.getByText("Learnt", { exact: true })).toBeVisible();
+  await expect(planned).toHaveCount(0);
+  await expect(learning).toHaveCount(0);
+
+  await all.tap();
+  await expect(all).toHaveAttribute("aria-pressed", "true");
   await expect(planned).toBeVisible();
   await expect(learning).toBeVisible();
   await expect(planned.getByText("Learnt", { exact: true })).toHaveCount(0);
 
   await learnt.tap();
   await expect(learnt).toHaveAttribute("aria-pressed", "true");
-  await expect(maintained).toBeVisible();
-  await expect(forgotten).toBeVisible();
   await expect(planned).toHaveCount(0);
-  await expect(learning).toHaveCount(0);
 
   await page
     .getByRole("combobox", { name: "Filter library" })

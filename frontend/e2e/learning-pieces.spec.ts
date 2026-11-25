@@ -9,6 +9,7 @@ test.afterEach(async ({ request }) => {
 test("Library links open the matching Learning lesson", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Library", exact: true }).click();
+  await page.getByRole("button", { name: "All", exact: true }).click();
   const catalogue = await (await page.request.get("/api/learning")).json();
   const library = await (await page.request.get("/api/library")).json();
   const lessonIds = catalogue.pieces.map(
@@ -78,6 +79,7 @@ test("a failed Library lesson selection keeps Library open", async ({
 }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Library", exact: true }).click();
+  await page.getByRole("button", { name: "All", exact: true }).click();
   await page.route("**/api/learning/selection", (route) =>
     route.fulfill({
       status: 409,

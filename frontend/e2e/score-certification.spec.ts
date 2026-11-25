@@ -141,10 +141,11 @@ test("choose a certification range, inspect live MIDI and review a paused take",
   });
   await page.goto("/");
   await page.getByRole("button", { name: "Library", exact: true }).click();
+  await page.getByRole("button", { name: "All", exact: true }).click();
+  const nocturne = page.locator('[data-piece-id="n9-1"]');
+  await expect(nocturne).toBeVisible();
   await expect(
-    page
-      .locator('[data-piece-id="n9-1"]')
-      .getByRole("button", { name: "Score certification" }),
+    nocturne.getByRole("button", { name: "Score certification" }),
   ).toHaveCount(0);
   await page
     .locator(`[data-piece-id="${piece}"]`)
@@ -310,6 +311,7 @@ test("show all hand-entered corrections together and navigate by measure", async
   );
   await page.goto("/");
   await page.getByRole("button", { name: "Library", exact: true }).click();
+  await page.getByRole("button", { name: "All", exact: true }).click();
   await page
     .locator('[data-piece-id="e25-1"]')
     .getByRole("button", { name: "Score certification", exact: true })

@@ -6,7 +6,7 @@ Reviewed against the working tree on 2026-11-12. The catalogue contains **44 Cho
 
 On Linux, a **Learnt** bookmark appears on cards with a saved personal learning level or the **Largely forgotten** flag. You can edit either in the piece editor. Learning lesson progress is tracked separately.
 
-Choose **Learnt** to show bookmarked pieces only, or **All** to show the current catalogue. Both views also apply the search and the selected Library filter. The full catalogue and a separate **Whitelisted** view are [planned](TODO.md#scores-editions-and-comparison).
+The Library starts in **Score Library** with **Learnt** selected. Choose **All** to show the current catalogue. Both views also apply the search and the selected Library filter. A complete Chopin catalogue and a separate **Whitelisted** view are [planned](TODO.md#scores-editions-and-comparison).
 
 ## Performance summary
 

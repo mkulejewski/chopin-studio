@@ -192,7 +192,7 @@ Learning queue above remains unchanged.
 
 ## Scores, editions and comparison
 
-- [x] Show a **Learnt** bookmark in the Linux Score Library and offer an **All / Learnt** filter that includes largely forgotten pieces.
+- [x] Open the Linux Library in **Score Library** with **Learnt** selected by default. Include largely forgotten pieces, show **Learnt** bookmarks and offer **All** for the full catalogue.
 - [x] Show the best eligible complete take’s recording date, pitch score, reference coverage and inferred tempo on Linux Score Library cards. Save its analysis ID for future comparison. Keep personal notes, tags and self-assessment in the piece editor.
 - [ ] Extend the Score Library to **All / Whitelisted / Learnt**. **All** should cover every Chopin work and all other works in the library. **Whitelisted** should be the personal learning wishlist, initially the pieces currently listed. **Learnt** should show pieces flagged as learnt, including forgotten ones.
 - [ ] Integrate a reviewed local OMR/scan-to-MusicXML workflow, retaining sources, corrections and unresolved notation. Importing externally prepared MusicXML already works.

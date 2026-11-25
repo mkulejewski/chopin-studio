@@ -62,7 +62,7 @@ Repeated full performances of the same piece and later returns to its opening ca
 
 **Library** has two views: **Score Library** for the score catalogue, and **Recordings Library** for saved performances organised by piece. Recordings lists only takes with available microphone audio or saved rendered MIDI audio, grouped into piece cards like the Score Library. MIDI-only takes and takes whose audio was removed remain accessible in Sessions. Unidentified audio has its own group. Saved-take views suppress the obsolete ALSA clean-stop “Interrupted system call” notice; original metadata and genuine capture/storage warnings are preserved. Open a piece to review a passage, download MIDI, listen to retained microphone audio or open a Practice recording in Analysis.
 
-In the Linux **Score Library**, a **Learnt** bookmark marks pieces with a saved personal learning level or the **Largely forgotten** flag. Switch between **All** and **Learnt** alongside the existing search and filters. [Score Library guide](docs/LIBRARY.md#learnt-repertoire)
+On Linux, **Library** opens to **Score Library** with **Learnt** selected by default. A **Learnt** bookmark marks pieces with a saved personal learning level or the **Largely forgotten** flag. Choose **All** to browse the full catalogue. [Score Library guide](docs/LIBRARY.md#learnt-repertoire)
 
 Score cards show the highest-scoring eligible complete take’s recording date, strict pitch score, reference coverage and inferred tempo. Chopin Studio saves a link to that analysis for later comparison. Use the card’s **Edit** button for personal levels, notes, intentions, liking, forgotten status and favourites. [Performance summary](docs/LIBRARY.md#performance-summary)
 

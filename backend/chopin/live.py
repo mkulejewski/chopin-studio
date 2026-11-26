@@ -138,7 +138,7 @@ class LiveFollowing:
             'Waiting for a stable match to the latest notes' if not stable else
             'Provisional reference: enable provisional following in Live controls or verify the reference' if not eligible else
             'Waiting for a more confident match before turning' if match['confidence']<.9 else
-            'Following mapped pages'+(' · provisional reference' if match.get('quality')=='provisional' else ''))
+            'Following mapped pages'+(' · Practice-grade digital copy' if match.get('quality')=='provisional' else ''))
         if pending:self.state['page_request']=pending
         if stable and match['confidence']>=.9 and self.store.setting('live_auto_turn',False) and eligible and measure is not None:
             mapping=navigation_map(self.store,ref) if ref else []
@@ -199,7 +199,7 @@ class LiveFollowing:
         anchor=self.anchor
         if not anchor:
             return
-        notice=' · provisional reference' if anchor['reference']['quality']=='provisional' else ''
+        notice=' · Practice-grade digital copy' if anchor['reference']['quality']=='provisional' else ''
         age=max(0,now-anchor['time'])
         silence=now-self.last_note if self.last_note is not None else float('inf')
         if age>30 or silence>3:

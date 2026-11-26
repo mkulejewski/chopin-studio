@@ -130,7 +130,7 @@ test("calibrate PDF pages and follow real simulated bass MIDI with inferred temp
       "♩ = 120 (bass notes)",
     );
     await expect(page.locator(".live-summary")).toContainText(
-      "provisional reference",
+      "Practice-grade digital copy",
     );
     await page
       .getByRole("button", { name: "Calibrate page", exact: true })

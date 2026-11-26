@@ -600,7 +600,7 @@ export function Score({
                 className="secondary"
                 onClick={() => setShowXml(true)}
               >
-                Read provisional MusicXML
+                Read digital score
               </TouchButton>
             ) : null}
             <small>Your recordings stay on this computer.</small>

@@ -82,7 +82,7 @@ test("Score Library shows saved machine evidence and keeps personal fields in Ed
   ).toBeVisible();
   await expect(card.getByText("2026-11-18", { exact: true })).toBeVisible();
   await expect(
-    card.getByText("Verified reference", { exact: true }),
+    card.getByText("Learning-grade digital copy", { exact: true }),
   ).toBeVisible();
   await expect(card).not.toContainText(
     /Maintaining|your learning|Schott Music edition exclusively/,
@@ -109,7 +109,7 @@ test("Score Library shows saved machine evidence and keeps personal fields in Ed
   await expect(page.getByRole("checkbox", { name: "Favourite" })).toBeChecked();
 });
 
-test("Library distinguishes reviewed counterparts from provisional sources", async ({
+test("Library labels Learning-grade and Practice-grade digital copies", async ({
   page,
 }) => {
   await page.route("**/api/library", async (route) => {
@@ -132,10 +132,16 @@ test("Library distinguishes reviewed counterparts from provisional sources", asy
   await page.getByRole("textbox", { name: "Search pieces" }).fill("28");
   const card = page.locator('[data-piece-id="p28-4"]');
   await expect(
-    card.getByText("1 verified · 1 provisional", { exact: true }),
+    card.getByText(
+      "1 Learning-grade digital copy · 1 Practice-grade digital copy",
+      { exact: true },
+    ),
   ).toBeVisible();
   const label = await card
-    .getByText("1 verified · 1 provisional", { exact: true })
+    .getByText(
+      "1 Learning-grade digital copy · 1 Practice-grade digital copy",
+      { exact: true },
+    )
     .boundingBox();
   const bounds = await card.boundingBox();
   expect(label!.x).toBeGreaterThanOrEqual(bounds!.x);

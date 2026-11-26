@@ -200,7 +200,7 @@ Learning queue above remains unchanged.
 - [x] Open the Linux Library in **Score Library** with **Learnt** selected by default. Include largely forgotten pieces, show **Learnt** bookmarks and offer **All** for the full catalogue.
 - [x] Show the best eligible complete take’s recording date, pitch score, reference coverage and inferred tempo on Linux Score Library cards. Save its analysis ID for future comparison. Keep personal notes, tags and self-assessment in the piece editor.
 - [x] Automatically enhance saved Linux microphone and recorded piano audio, including older takes. Offer Original and Enhanced playback and downloads while keeping analysis on the source audio.
-- [x] Show saved whole-piece pitch scores in the Linux Recordings Library and rank the audio recordings for each piece by descending score.
+- [x] Show saved pitch scores in the Linux Recordings Library for both digital copy grades, with coverage, source and a Practice-grade caveat. Rank audio recordings by descending score within each piece.
 - [ ] Extend the Score Library to **All / Whitelisted / Learnt**. **All** should cover every Chopin work and all other works in the library. **Whitelisted** should be the personal learning wishlist, initially the pieces currently listed. **Learnt** should show pieces flagged as learnt, including forgotten ones.
 - [ ] Integrate a reviewed local OMR/scan-to-MusicXML workflow, retaining sources, corrections and unresolved notation. Importing externally prepared MusicXML already works.
 - [ ] Extend the Nocturne Op. 9 No. 1 Paderewski pilot beyond pickup/measures 1–4 and review the remaining work. Its standalone selectable demo is not live app integration.
@@ -243,7 +243,7 @@ These are missing or unresolved assets/reviews from the recorded acquisition inv
 - [ ] Repair/review the conflicting references and eleven withheld page boundaries for Ballade Op. 23, Étude Op. 25 No. 10, Nocturne Op. 62 No. 1 and Waltzes Op. 69 No. 2 / Op. 70 No. 3. Recheck B.46's printed-only links when importing its reference. The Revolutionary Étude repair above does not resolve these other works.
 - [x] Finish the user-narrowed nine-piece measured Practice batch: the four started audits plus Nocturne B.49, Polonaises Op.40 Nos.1–2, Waltz Op.64 No.2 and Revolutionary Étude Op.10 No.12. Every measure/both staves checked against pinned Paderewski scans; additive installation and edition-aware following completed. See [piece status and review limits](LIBRARY_COUNTERPART_AUDIT.md). The other 31 original candidates are deferred by the user; B.46/B.133 remain excluded. Full reference audits for Op.28 No.15 and B.150 remain deferred. Real-performance threshold calibration remains separate.
 - [x] Preserve written grace attacks and grace chords during MusicXML ingestion; retain ornament metadata and withhold strict technical levels when ornament realization requires review.
-- [x] Add additive, fingerprinted installation of completed scan audits and distinguish verified/provisional reference counts on Library cards.
+- [x] Add additive, fingerprinted installation of completed scan audits and distinguish Learning-grade and Practice-grade digital copy counts on Library cards.
 
 Sources: [Sources](SOURCES.md), [Reviewed page links](REVIEWED_PAGE_LINKS.md).
 

@@ -1,3 +1,4 @@
+import { PRACTICE_GRADE_NOTE, referenceGrade } from "./referenceGrade";
 import { useState } from "react";
 import { AudioEvidence } from "./analysis/AudioEvidence";
 import { PieceOverview } from "./analysis/PieceOverview";
@@ -156,10 +157,12 @@ export function AnalysisEvidence({
         </p>
       )}
       <p className="muted">
-        Reference: {result.reference_quality || "unavailable"}. Potential
-        discrepancies need review: repeats, ornaments and edition differences
-        can affect alignment. The pitch score is a technical estimate. Your
-        personal notes and learning level stay separate.
+        {referenceGrade(result.reference_quality)}.{" "}
+        {result.reference_quality === "provisional" &&
+          `${PRACTICE_GRADE_NOTE} `}
+        Repeats, ornaments and edition differences can affect alignment. The
+        pitch score is a technical estimate. Your personal notes and learning
+        level stay separate.
       </p>
       <PieceOverview
         data={result.passages}

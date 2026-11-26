@@ -14,7 +14,7 @@ Linux score cards show the recording date, strict pitch score, reference coverag
 
 Eligible takes must meet Analysis’s whole-piece pitch assessment requirements, including healthy capture, reliable alignment from the start to the end of a verified reference and at least 95% score coverage. When the Library loads its performance summaries, it saves the winning analysis ID in the local database for future comparisons. Timeline edits, recording deletion and reference revisions can invalidate a benchmark. The next summary refresh selects the best remaining take or shows **No scored complete take yet**. Open **Edit** on the card for personal notes, levels, intentions, liking, forgotten status and favourites.
 
-In **Recordings Library**, open a piece to see the same whole-piece pitch score for each eligible recording with retained audio. The list puts higher scores first and preserves the existing recording order for equal scores. Recordings without a current eligible score appear below the ranked takes. **Refresh recordings** rechecks audio availability and saved scores. Open **Listen to recording** to choose **Original** or **Enhanced** for retained microphone and recorded piano audio once local processing finishes. The download uses the selected version.
+In **Recordings Library**, open a piece to see saved pitch scores for recordings with retained audio, including passages and scores based on Practice-grade copies. Scores are ordered highest first, with the existing recording order preserved for ties. Check the score coverage to see how much of the digital copy aligned, and expand **Source used for this score** for the exact stored provenance. A Practice-grade score carries a caveat about edition and note review. **Refresh recordings** rechecks audio and saved analyses. A score shown for personal review does not award an automatic piece level. Open **Listen to recording** to choose **Original** or **Enhanced** for retained microphone and recorded piano audio once local processing finishes. The download uses the selected version.
 
 ## PDF scores
 
@@ -28,11 +28,11 @@ Title, genre, opus, key, linked volume, notes, favourite, learning status, perso
 
 ## Digital references
 
-A PDF scan does not provide symbolic notes. Library → **Machine references** already supports MusicXML/XML/MXL import, source/edition/quality review, symbolic preview and corrections to the analysis-note representation. Imports begin provisional. Mark a reference verified only after musical-content review; correct page links alone are insufficient. Previous analysis-note snapshots are retained when editing notes, while the source MusicXML download and preview retain the imported source representation.
+A PDF scan does not provide symbolic notes. Library → **Machine references** already supports MusicXML/XML/MXL import, source/edition/quality review, symbolic preview and corrections to the analysis-note representation. Imports begin as **Practice-grade digital copies**. Mark a copy **Learning-grade** only after musical-content review; correct page links alone are insufficient. Previous analysis-note snapshots are retained when editing notes, while the source MusicXML download and preview retain the imported source representation.
 
 Confirmed session passages can also be saved as reusable labelled MIDI references. They can help identify a piece, but do not establish score measures or qualify as a verified score. [Implementation scope](LIMITATIONS.md)
 
-The recorded 2026-10-30 acquisition supplied provisional MusicXML for 42 of the 44 works; B.46 and Sostenuto B.133 were missing. It also left three exact requested printed-score gaps: Schott Raindrop, B.150 and B.133. This is a dated acquisition result, not a check of today's installation. [Sources and provenance](SOURCES.md)
+The recorded 2026-10-30 acquisition supplied Practice-grade MusicXML for 42 of the 44 works; B.46 and Sostenuto B.133 were missing. It also left three exact requested printed-score gaps: Schott Raindrop, B.150 and B.133. This is a dated acquisition result, not a check of today's installation. [Sources and provenance](SOURCES.md)
 
 ## Page links and Learning
 
@@ -49,7 +49,7 @@ Learning lesson in place. [Score certification guide](LEARNING.md#score-certific
 
 Measure-to-PDF-page links support experimental automatic turning. Use **Calibrate page** beside the PDF or the page-map editor under Machine references. The reviewed link manifest covers exact source fingerprints and deliberately withholds incompatible boundaries. [Following guide](AUTO_PAGE_TURNING.md) · [Reviewed links](REVIEWED_PAGE_LINKS.md)
 
-Learning uses a separate packaged, model-reviewed Aeolian Harp pitch/attack counterpart and requires the exact reviewed Paderewski PDF. It does not verify or replace the general-purpose provisional reference. [Learning guide](LEARNING.md)
+Learning uses a separate packaged, model-reviewed Aeolian Harp pitch/attack counterpart and requires the exact reviewed Paderewski PDF. It does not verify or replace the general-purpose Practice-grade copy. [Learning guide](LEARNING.md)
 
 ## Future score work
 

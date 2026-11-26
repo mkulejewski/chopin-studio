@@ -65,7 +65,7 @@ SQLite uses WAL and migrations through schema version **8**:
 - `007_score_certification.sql`: independently stored certification scopes, optional correction snapshots, MIDI-session links and cached reviews.
 - `008_library_benchmarks.sql`: one saved analysis ID per piece for the Linux Score Library’s highest eligible whole-piece pitch score. The Library refresh revalidates the selection against current analyses and their source revisions before updating the pointer.
 
-The Linux Recordings Library reads eligible whole-piece pitch scores from the same current analyses. Its inventory attaches scores to individual segments with available audio, and the browser ranks those recordings within the selected piece.
+The Linux Recordings Library reads pitch scores and coverage from current saved analyses and resolves provenance by the stored reference ID. Its inventory attaches these estimates to segments with audio for personal review across both copy grades. The Score Library benchmark and automatic levels still use the reviewed whole-piece eligibility policy.
 
 ## Authoritative recording
 

@@ -99,3 +99,28 @@ def whole_piece_performances(store, *, segment_ids=None):
             'tempo_bpm': result['bpm'],
             'performed': row['started'],
         }
+
+
+def recording_pitch_scores(store, segment_ids):
+    """Saved pitch estimates for listening and personal review."""
+    references = {row['id']: row for row in store.query(
+        'SELECT id,source,edition,quality FROM symbolic_scores'
+    )} if segment_ids else {}
+    for row, result in AnalysisReader(store).current_rows(
+        compact=True, segment_ids=segment_ids,
+    ):
+        assessment = result['assessment'] or {}
+        score = assessment.get('precision_score')
+        quality = assessment.get('reference_quality')
+        reference = references.get(result['reference_id'], {})
+        if score is None or quality not in ('verified', 'provisional') or reference.get('quality') == 'rejected':
+            continue
+        yield row['segment_id'], {
+            'pitch_score': score,
+            'pitch_score_coverage': assessment.get('coverage'),
+            'pitch_score_reference': {
+                'quality': quality,
+                'edition': reference.get('edition'),
+                'source': reference.get('source'),
+            },
+        }

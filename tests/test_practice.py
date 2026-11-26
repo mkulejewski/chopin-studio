@@ -412,12 +412,14 @@ def test_automatic_scoring_notes_production_flag_and_preanalysis(tmp_path):
             return {row['session_id']: row['pitch_score'] for row in inventory['segments']}
 
         # The best score in the catalogue can belong to a MIDI-only take.
+        partial_analysis, = client.get(f'/api/sessions/{partial}/analyses').json()
+        partial_score = partial_analysis['result']['assessment']['precision_score']
         add_microphone(partial)
         add_microphone(weaker)
         weaker_score = weaker_analysis['result']['assessment']['precision_score']
-        assert recording_scores() == {partial: None, weaker: weaker_score}
+        assert recording_scores() == {partial: partial_score, weaker: weaker_score}
         add_microphone(ident)
-        assert recording_scores() == {partial: None, weaker: weaker_score, ident: 100}
+        assert recording_scores() == {partial: partial_score, weaker: weaker_score, ident: 100}
 
         import sqlite3
         from contextlib import closing
@@ -426,12 +428,30 @@ def test_automatic_scoring_notes_production_flag_and_preanalysis(tmp_path):
                 ('n9-1', library_score['analysis_id']),
             ]
         s.execute('UPDATE segments SET revision=revision+1 WHERE session_id=?', (ident,))
-        assert recording_scores() == {partial: None, weaker: weaker_score, ident: None}
+        assert recording_scores() == {partial: partial_score, weaker: weaker_score, ident: None}
         assert client.get('/api/library/performance').json()['n9-1']['analysis_id'] == weaker_analysis['id']
         s.execute("UPDATE symbolic_scores SET quality='rejected' WHERE piece_id='n9-1'")
         assert recording_scores() == {partial: None, weaker: None, ident: None}
         assert client.get('/api/library/performance').json() == {}
         assert s.query('SELECT analysis_id FROM library_benchmarks') == []
+
+        # A Practice-grade source can produce a visible score without an
+        # automatic whole-piece level or a persisted Score Library benchmark.
+        reference(s, quality='provisional')
+        candidate = make_session(s)
+        job = client.post(f'/api/sessions/{candidate}/organise').json()['job_id']
+        assert wait_job(client, job)['status'] == 'done'
+        add_microphone(candidate)
+        inventory = client.get('/api/recordings/library').json()
+        score = next(row for row in inventory['segments'] if row['session_id'] == candidate)
+        assert score['pitch_score'] == 100
+        assert score['pitch_score_coverage'] == 1
+        assert score['pitch_score_reference'] == {
+            'quality': 'provisional',
+            'edition': 'Synthetic',
+            'source': 'Synthetic test fixture',
+        }
+        assert client.get('/api/library/performance').json() == {}
 
 
 @pytest.mark.parametrize('quality,error', [('provisional',None),('verified','Capture failure')])

@@ -4,6 +4,11 @@ import { Fragment, useEffect, useState } from "react";
 import { api, clock, type Piece, type Session } from "./api";
 import { activityLabel } from "./activityTypes";
 import { TouchButton as Button } from "./TouchButton";
+import {
+  PRACTICE_GRADE_NOTE,
+  referenceEdition,
+  referenceGrade,
+} from "./referenceGrade";
 import { SavedAudioPlayer, type AudioEnhancement } from "./SavedAudioPlayer";
 
 type AudioSource = AudioEnhancement & { label: string; url: string };
@@ -18,6 +23,12 @@ type Segment = {
   discarded: boolean;
   audio_sources: AudioSource[];
   pitch_score: number | null;
+  pitch_score_coverage?: number | null;
+  pitch_score_reference?: {
+    quality: string;
+    edition: string | null;
+    source: string | null;
+  };
 };
 type Inventory = { sessions: AudioSession[]; segments: Segment[] };
 type Recording = {
@@ -288,16 +299,7 @@ export function RecordingsLibrary({
                     ? " · Flagged disposable; MIDI retained"
                     : ""}
                 </p>
-                <p className="recording-pitch-score">
-                  {r.segment?.pitch_score != null ? (
-                    <>
-                      Whole-piece pitch score{" "}
-                      <strong>{r.segment.pitch_score}%</strong>
-                    </>
-                  ) : (
-                    "No whole-piece pitch score"
-                  )}
-                </p>
+                <RecordingPitchScore segment={r.segment} />
                 {captureWarning(r.session.error) && (
                   <p className="warning-text recording-capture-warning">
                     {captureWarning(r.session.error)}
@@ -350,6 +352,43 @@ export function RecordingsLibrary({
         </>
       )}
     </section>
+  );
+}
+
+function RecordingPitchScore({ segment }: { segment?: Segment }) {
+  if (segment?.pitch_score == null)
+    return <p className="recording-pitch-score">No saved pitch score</p>;
+
+  const reference = segment.pitch_score_reference;
+  const coverage = segment.pitch_score_coverage;
+  const source = reference?.source;
+  return (
+    <div className="recording-pitch-score">
+      <p>
+        Pitch score <strong>{segment.pitch_score}%</strong>
+        {coverage != null && ` · ${Math.round(coverage * 100)}% score coverage`}
+      </p>
+      {reference && (
+        <p>
+          {referenceGrade(reference.quality)}
+          {reference.edition &&
+            ` · ${referenceEdition(reference.edition)}`}.{" "}
+          {reference.quality === "provisional" && PRACTICE_GRADE_NOTE}
+        </p>
+      )}
+      {source && (
+        <details>
+          <summary>Source used for this score</summary>
+          {/^(https?:\/\/)/i.test(source) ? (
+            <a href={source} target="_blank" rel="noreferrer">
+              {source}
+            </a>
+          ) : (
+            <p>{source}</p>
+          )}
+        </details>
+      )}
+    </div>
   );
 }
 

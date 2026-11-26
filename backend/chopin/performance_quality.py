@@ -167,5 +167,5 @@ def quality(result, reference, annotations=(), timing_exempt=()):
             'notice': ('Missing '+', '.join(missing)+'. Reanalyse or review manually; audio retained.' if missing else
                        'Musical-evidence proxy: notes, local timing and written dynamic contrasts; '
                        'MIDI velocity is not loudness. Rubato, interpretation and tone still need listening.'
-                       + (' Provisional-reference edition differences may affect this ranking.' if reference['quality']=='provisional' else '')),
+                       + (' Edition differences in the Practice-grade copy may affect this ranking.' if reference['quality']=='provisional' else '')),
             'basis':(VERSION,reference['id'],reference_identity(reference).revision,len(reference_groups),tuple(weights),target)}

@@ -11,6 +11,7 @@ import React from "react";
 import { PieceSessions } from "../PieceSessions";
 import { RecordingsLibrary } from "../RecordingsLibrary";
 import { References } from "../References";
+import { referenceGrade } from "../referenceGrade";
 import { TouchButton } from "../TouchButton";
 import { api, json, type Piece, type Session, type Volume } from "../api";
 
@@ -98,17 +99,32 @@ function PerformanceSummary({ performance }: { performance: Performance }) {
           </dd>
         </div>
       </dl>
-      <small>
-        {performance.reference_quality === "verified"
-          ? "Verified reference"
-          : "Provisional reference"}
-      </small>
+      <small>{referenceGrade(performance.reference_quality)}</small>
     </div>
   );
 }
 
 function isLearnt(piece: Piece) {
   return piece.mastery != null || Boolean(piece.forgotten);
+}
+
+function referenceCounts(piece: Piece) {
+  const total = piece.reference_count ?? 0;
+  if (!total) return "No digital copies";
+  const learning = piece.verified_reference_count;
+  if (learning == null)
+    return `${total} digital ${total === 1 ? "copy" : "copies"}`;
+  const practice = piece.provisional_reference_count ?? 0;
+  return (
+    [
+      ["verified", learning],
+      ["provisional", practice],
+      ["rejected", total - learning - practice],
+    ] as const
+  )
+    .filter(([, count]) => count > 0)
+    .map(([quality, count]) => `${count} ${referenceGrade(quality, count)}`)
+    .join(" · ");
 }
 
 export function LibraryPage({
@@ -343,11 +359,7 @@ export function LibraryPage({
                         {v?.filename ? "PDF imported" : "PDF missing"}
                       </span>
                       <span className={p.reference_count ? "available" : ""}>
-                        {p.reference_count
-                          ? p.verified_reference_count != null
-                            ? `${p.verified_reference_count} verified · ${p.provisional_reference_count ?? 0} provisional${p.reference_count > p.verified_reference_count + (p.provisional_reference_count ?? 0) ? ` · ${p.reference_count - p.verified_reference_count - (p.provisional_reference_count ?? 0)} rejected` : ""}`
-                            : `${p.reference_count} symbolic reference${p.reference_count > 1 ? "s" : ""}`
-                          : "No symbolic reference"}
+                        {referenceCounts(p)}
                       </span>
                     </div>
                     <div className="card-buttons">

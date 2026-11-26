@@ -63,7 +63,7 @@ def main():
                 response=client.get(source);response.raise_for_status()
                 ref=import_reference(store,ident,response.content,'.mxl',source,
                     'CC0 1.0 · Noctave; https://noctavepiano.com/partitions/'+slug+'/',
-                    'Noctave / first-edition-derived; provisional comparison with Paderewski required')
+                    'Noctave / first-edition-derived; comparison with Paderewski pending')
                 results=[row for row in results if row['piece']!=ident]
                 results.append({'piece':ident,'status':'imported provisional','source':source,'reference_id':ref})
             except Exception as exc:results.append({'piece':ident,'status':'failed','error':str(exc),'source':source})

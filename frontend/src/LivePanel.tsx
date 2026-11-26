@@ -220,8 +220,8 @@ export function LivePanel({
               />
             </label>
             <label className="toggle-row">
-              Follow provisional references (edition differences may affect
-              turns)
+              Follow Practice-grade digital copies (edition differences may
+              affect turns)
               <input
                 type="checkbox"
                 checked={!!settings.live_allow_provisional}

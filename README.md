@@ -29,7 +29,7 @@ Practice enables MIDI and microphone recording by default in the interface. Choo
 - Import PDF scores and assign each piece its page range within a volume.
 - Read one or two pages, swipe between pages, pinch to zoom, drag to pan and return to the opening score page. Reading settings are saved per piece.
 - Use **App fullscreen** for the whole workspace or **Score fullscreen** for a larger score with practice controls available. Practice Score fullscreen opens the recognition panel automatically; **Hide recognition** collapses it for that visit. Optional pedal controls can turn pages.
-- Import MusicXML files—a digital representation of the notes—for recognition and comparison. Preview them and review or correct the analysis reference separately from the source file. Library cards distinguish verified and provisional references. Individually scan-reviewed Practice counterparts are installed alongside their originals, with edition, measure coverage and review limits recorded. The narrowed nine-piece batch is complete, including both Op.40 Polonaises, Nocturne B.49, Waltz Op.64 No.2 and the Revolutionary Étude; every measure and both staves were model-reviewed against Paderewski scans. See the [counterpart audit and edition limits](docs/LIBRARY_COUNTERPART_AUDIT.md).
+- Import MusicXML files—a digital representation of the notes—for recognition and comparison. Preview them and review or correct the analysis reference separately from the source file. Library cards distinguish Learning-grade and Practice-grade references. Individually scan-reviewed Practice counterparts are installed alongside their originals, with edition, measure coverage and review limits recorded. The narrowed nine-piece batch is complete, including both Op.40 Polonaises, Nocturne B.49, Waltz Op.64 No.2 and the Revolutionary Étude; every measure and both staves were model-reviewed against Paderewski scans. See the [counterpart audit and edition limits](docs/LIBRARY_COUNTERPART_AUDIT.md).
 
 PDF score collections, imported MusicXML references and sound libraries are **not bundled with the source code**. Add copies you are entitled to use. Optional acquisition scripts and their source coverage are documented in [score sources and gaps](docs/SOURCES.md). A PDF scan alone does not provide the digital notes needed for matching or pitch analysis.
 
@@ -62,7 +62,7 @@ Repeated full performances of the same piece and later returns to its opening ca
 
 **Library** has two views: **Score Library** for the score catalogue, and **Recordings Library** for saved performances organised by piece. Recordings lists only takes with available microphone audio or saved rendered MIDI audio, grouped into piece cards like the Score Library. MIDI-only takes and takes whose audio was removed remain accessible in Sessions. Unidentified audio has its own group. Saved-take views suppress the obsolete ALSA clean-stop “Interrupted system call” notice; original metadata and genuine capture/storage warnings are preserved. Open a piece to review a passage, download MIDI, listen to retained microphone audio or open a Practice recording in Analysis.
 
-Within a piece in **Recordings Library**, eligible recordings show their saved whole-piece pitch score and appear highest score first. Recordings without an eligible score remain available below them. [Performance scores](docs/LIBRARY.md#performance-summary)
+Within a piece in **Recordings Library**, saved pitch scores appear highest first with score coverage and the digital copy used. A Practice-grade score includes a note-by-note review caveat. Recordings without a saved score remain available below them. [Performance scores](docs/LIBRARY.md#performance-summary)
 
 On Linux, **Library** opens to **Score Library** with **Learnt** selected by default. A **Learnt** bookmark marks pieces with a saved personal learning level or the **Largely forgotten** flag. Choose **All** to browse the full catalogue. [Score Library guide](docs/LIBRARY.md#learnt-repertoire)
 
@@ -94,9 +94,9 @@ Learning offers **Turn score pages automatically while peeking**, on by default 
 
 Enable **Live controls** in Practice to try recognizing the piece and estimating your position while you play. You can also select a piece manually. Recognition uses MIDI, not microphone transcription.
 
-Automatic page turns are **off by default**. They require stable matches and links between score measures and PDF pages. Provisional digital references need an additional explicit opt-in; **Calibrate page** lets you add page links. Manual page navigation temporarily suspends automatic turns. Repeated passages, edition differences and uncertain matches can still cause mistakes. [Following and page-map readiness](docs/AUTO_PAGE_TURNING.md)
+Automatic page turns are **off by default**. They require stable matches and links between score measures and PDF pages. Practice-grade digital copies need an additional explicit opt-in; **Calibrate page** lets you add page links. Manual page navigation temporarily suspends automatic turns. Repeated passages, edition differences and uncertain matches can still cause mistakes. [Following and page-map readiness](docs/AUTO_PAGE_TURNING.md)
 
-The Linux Score Library supports the Schott edition of Chopin’s Raindrop Prelude with all four music pages mapped to the existing provisional recognition reference. [Score source and installation](docs/SOURCES.md#schott-raindrop-prelude)
+The Linux Score Library supports the Schott edition of Chopin’s Raindrop Prelude with all four music pages mapped to the existing Practice-grade recognition copy. [Score source and installation](docs/SOURCES.md#schott-raindrop-prelude)
 
 ### Use optional audio, reports and voice controls
 

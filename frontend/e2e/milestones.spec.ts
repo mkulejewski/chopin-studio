@@ -51,7 +51,9 @@ test("touch reference verification, timeline correction, analysis, local report 
   await expect(
     referencePanel.locator(".symbolic-preview svg").first(),
   ).toBeVisible();
-  await referencePanel.getByLabel("Quality status").selectOption("verified");
+  await referencePanel
+    .getByLabel("Digital copy grade")
+    .selectOption("verified");
   await referencePanel
     .getByRole("button", { name: "Save reference review" })
     .tap();

@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test("piece recordings rank saved whole-piece pitch scores first", async ({
+test("piece recordings rank pitch scores and identify the digital copy used", async ({
   page,
 }) => {
   const scores = [null, 91, 98.5, 98.5, 0];
@@ -21,6 +21,17 @@ test("piece recordings rank saved whole-piece pitch scores first", async ({
     kind: index === 0 ? "partial" : "complete",
     discarded: false,
     pitch_score: scores[index],
+    pitch_score_coverage: index === 2 ? 0.48 : 1,
+    pitch_score_reference: {
+      quality: index === 1 || index === 2 ? "provisional" : "verified",
+      edition:
+        index === 1
+          ? "Noctave / first-edition-derived; provisional comparison with Paderewski required"
+          : index === 2
+            ? "NIFC first edition"
+            : "Paderewski",
+      source: index === 2 ? "https://example.com/first-edition" : null,
+    },
     audio_sources: [
       {
         label: "Recorded microphone",
@@ -46,13 +57,34 @@ test("piece recordings rank saved whole-piece pitch scores first", async ({
     "Take 4",
     "Take 0",
   ]);
-  await expect(cards.locator(".recording-pitch-score")).toHaveText([
-    "Whole-piece pitch score 98.5%",
-    "Whole-piece pitch score 98.5%",
-    "Whole-piece pitch score 91%",
-    "Whole-piece pitch score 0%",
-    "No whole-piece pitch score",
+  await expect(
+    cards.locator(
+      ".recording-pitch-score > p:first-child, p.recording-pitch-score",
+    ),
+  ).toHaveText([
+    "Pitch score 98.5% · 48% score coverage",
+    "Pitch score 98.5% · 100% score coverage",
+    "Pitch score 91% · 100% score coverage",
+    "Pitch score 0% · 100% score coverage",
+    "No saved pitch score",
   ]);
+  const first = cards.first();
+  await expect(first).toContainText(
+    "Practice-grade digital copy · NIFC first edition",
+  );
+  await expect(first).toContainText(
+    "This copy has not been checked note by note",
+  );
+  await first.getByText("Source used for this score").tap();
+  await expect(
+    first.getByRole("link", { name: "https://example.com/first-edition" }),
+  ).toHaveAttribute("href", "https://example.com/first-edition");
+  await expect(cards.nth(1)).toContainText(
+    "Learning-grade digital copy · Paderewski",
+  );
+  await expect(cards.nth(2)).toContainText(
+    "Practice-grade digital copy · Noctave / first-edition-derived; comparison with Paderewski pending",
+  );
 });
 
 test("recordings are grouped by piece and Learning stays outside Analysis", async ({

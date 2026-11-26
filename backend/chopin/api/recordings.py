@@ -4,7 +4,7 @@ import json
 
 from fastapi import APIRouter, HTTPException
 
-from ..assessment import whole_piece_performances
+from ..assessment import recording_pitch_scores
 from .context import PracticeContext
 from .models import DeleteRecording, RecordingChoice
 
@@ -132,14 +132,9 @@ def router(context: PracticeContext):
                 sources += [render_sources[path.name] for path in files]
                 if sources:
                     available.append({**row, "audio_sources": sources})
-            scores = {
-                score["segment_id"]: score["pitch_score"]
-                for _, score in whole_piece_performances(
-                    store, segment_ids=[row["id"] for row in available]
-                )
-            }
+            scores = dict(recording_pitch_scores(store, [row["id"] for row in available]))
             for row in available:
-                row["pitch_score"] = scores.get(row["id"])
+                row.update(scores.get(row["id"], {"pitch_score": None}))
             audible_sessions = {row["session_id"] for row in available}
             sessions = [
                 s for s in sessions if s["id"] in audible_sessions or s["audio_sources"]

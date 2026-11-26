@@ -2,6 +2,7 @@ import { SymbolicPreview } from "./SymbolicPreview";
 import { useEffect, useRef, useState } from "react";
 import { api, json, upload, type Piece } from "./api";
 import { TouchButton as Button } from "./TouchButton";
+import { referenceEdition, referenceGrade } from "./referenceGrade";
 export function References({
   pieces,
   onError,
@@ -52,10 +53,9 @@ export function References({
     <div className="chart-panel reference-manager">
       <h2>Machine references & page maps</h2>
       <p>
-        MusicXML supports analysis and live recognition. First-edition
-        conversions are provisional and may differ from your Paderewski or
-        Schott score. Verify notes, ornament treatment, repeats and measure
-        structure before marking a reference verified.
+        MusicXML supports analysis and live recognition. Practice-grade digital
+        copies may differ from your printed score. Check every note, ornament,
+        repeat and measure before marking a copy Learning-grade.
       </p>
       <label>
         Reference piece
@@ -109,7 +109,7 @@ export function References({
         <div className="reference-row" key={r.id}>
           <div>
             <strong>
-              {r.quality} · {r.edition}
+              {referenceGrade(r.quality)} · {referenceEdition(r.edition)}
             </strong>
             <p>{r.licence}</p>
             <a
@@ -263,16 +263,16 @@ export function References({
               ))}
           </div>
           <label>
-            Quality status
+            Digital copy grade
             <select
               value={current.quality}
               onChange={(e) =>
                 setCurrent({ ...current, quality: e.target.value })
               }
             >
-              <option value="provisional">Provisional — not yet checked</option>
+              <option value="provisional">Practice-grade digital copy</option>
               <option value="verified">
-                Verified — I checked against my edition
+                Learning-grade digital copy — checked against my edition
               </option>
               <option value="rejected">
                 Rejected — exclude from recognition

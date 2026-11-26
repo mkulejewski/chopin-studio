@@ -35,7 +35,7 @@ def analyse_segment(store, segment):
         "midi_resolution": dict(diagnostics),
         "observations": [],
         "accuracy": None,
-        "notice": "No verified score alignment. Descriptive measurements only.",
+        "notice": "No aligned digital score. Descriptive measurements only.",
     }
     from .microphone import analyse_audio
 

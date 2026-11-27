@@ -52,7 +52,7 @@ test("touch reference verification, timeline correction, analysis, local report 
     referencePanel.locator(".symbolic-preview svg").first(),
   ).toBeVisible();
   await referencePanel
-    .getByLabel("Digital copy grade")
+    .getByLabel("Digital score review")
     .selectOption("verified");
   await referencePanel
     .getByRole("button", { name: "Save reference review" })

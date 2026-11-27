@@ -465,7 +465,7 @@ In Linux build-backward review, a correct unassisted recall from the rewind poin
 
 ## Score certification
 
-Use **Score certification** on a Learning-grade piece in Score Library or
+Use **Score certification** on an eligible piece in Score Library or
 under **Score tools** below the main Learning controls. The exact reviewed
 Paderewski PDF is required to begin. Set **From** and **Through** to select any
 inclusive measure range. **Use learned range** fills the contiguous prefix

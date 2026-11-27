@@ -4,7 +4,7 @@ import queue
 import threading
 import time
 from collections import deque
-from .recognition import Recognizer
+from .recognition import Recognizer, preferred_references
 from .tempo import infer_tempo
 from .reference_review import navigation_map
 
@@ -40,7 +40,7 @@ class LiveFollowing:
         if pinned!=self.pinned:
             self.reset('Listening for the selected piece');self.pinned=pinned
         if now-self.last_catalogue_check>5 or self.signature is None:
-            rows=self.store.query('SELECT * FROM symbolic_scores')
+            rows=preferred_references(self.store.query('SELECT * FROM symbolic_scores'))
             signature=(allow_provisional,tuple((r['id'],r['quality'],hash(r['notes'])) for r in rows))
             if signature!=self.signature:
                 self.recognizer=Recognizer(rows,navigation=allow_provisional);self.signature=signature
@@ -136,9 +136,9 @@ class LiveFollowing:
         self.state['turn_status']=('Automatic turns are off' if not self.store.setting('live_auto_turn',False) else
             'Returning theme may resemble the opening; holding the page until position is clear' if recurring else
             'Waiting for a stable match to the latest notes' if not stable else
-            'Provisional reference: enable provisional following in Live controls or verify the reference' if not eligible else
+            'Unreviewed digital score: allow unreviewed score following in Live controls to turn pages' if not eligible else
             'Waiting for a more confident match before turning' if match['confidence']<.9 else
-            'Following mapped pages'+(' · Practice-grade digital copy' if match.get('quality')=='provisional' else ''))
+            'Following mapped pages'+(' · Unreviewed digital score' if match.get('quality')=='provisional' else ''))
         if pending:self.state['page_request']=pending
         if stable and match['confidence']>=.9 and self.store.setting('live_auto_turn',False) and eligible and measure is not None:
             mapping=navigation_map(self.store,ref) if ref else []
@@ -199,7 +199,7 @@ class LiveFollowing:
         anchor=self.anchor
         if not anchor:
             return
-        notice=' · Practice-grade digital copy' if anchor['reference']['quality']=='provisional' else ''
+        notice=' · Unreviewed digital score' if anchor['reference']['quality']=='provisional' else ''
         age=max(0,now-anchor['time'])
         silence=now-self.last_note if self.last_note is not None else float('inf')
         if age>30 or silence>3:

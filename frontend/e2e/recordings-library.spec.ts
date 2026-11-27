@@ -70,20 +70,20 @@ test("piece recordings rank pitch scores and identify the digital copy used", as
   ]);
   const first = cards.first();
   await expect(first).toContainText(
-    "Practice-grade digital copy · NIFC first edition",
+    "Unreviewed digital score · NIFC first edition",
   );
   await expect(first).toContainText(
-    "This copy has not been checked note by note",
+    "This score has not been checked note by note",
   );
   await first.getByText("Source used for this score").tap();
   await expect(
     first.getByRole("link", { name: "https://example.com/first-edition" }),
   ).toHaveAttribute("href", "https://example.com/first-edition");
   await expect(cards.nth(1)).toContainText(
-    "Learning-grade digital copy · Paderewski",
+    "Reviewed digital score · Paderewski",
   );
   await expect(cards.nth(2)).toContainText(
-    "Practice-grade digital copy · Noctave / first-edition-derived; comparison with Paderewski pending",
+    "Unreviewed digital score · Noctave / first-edition-derived; comparison with Paderewski pending",
   );
 });
 

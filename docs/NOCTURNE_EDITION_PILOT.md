@@ -112,11 +112,11 @@ records the exact PDF, original MusicXML and generated MusicXML fingerprints.
 
 The command reads the pinned source files and writes the three scores and
 `revision_manifest.json` to `output/nocturne-score-revisions/`. The MusicXML
-retains the NIFC attribution and CC BY 4.0 licence. Each export is **Practice-grade**
+retains the NIFC attribution and CC BY 4.0 licence. Each export is an **Unreviewed digital score**
 because the other measures still require a full both-staff note and notation
 audit. These are digital copy exports for use with the existing MusicXML import.
 
-When multiple references for a piece compete in Practice recognition or fresh
-recording analysis, the closest identity match wins. Learning-grade takes
-precedence at equal identity similarity. Existing recording analyses retain
-their saved reference until reanalysis.
+Linux Practice recognition and fresh recording analysis use reviewed scores
+when available for a piece. Existing recording analyses retain the reference
+they used. The unreviewed exports are eligible for matching only for pieces
+without a reviewed score in the Library.

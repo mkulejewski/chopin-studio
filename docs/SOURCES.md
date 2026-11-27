@@ -52,15 +52,15 @@ software and documentation.
 
 First Editions of Fryderyk Chopin's Music; Copyright 2017–2021 The Fryderyk Chopin Institute (https://nifc.pl); https://chopinscores.org; https://github.com/pl-wnifc/humdrum-chopin-first-editions; https://creativecommons.org/licenses/by/4.0.
 
-The downloaded Humdrum encodings were converted with Music21 into MusicXML and parsed with Partitura. Their original encodings and attribution are cached alongside the XML. Selection uses the repository's documented opus/publisher/work naming convention. These conversions are **Practice-grade digital copies**; their measures, repeats, ties, accidentals, voices and ornaments have not all been checked against the printed Paderewski pages. Source MusicXML is immutable; the reference review editor changes a versioned analysis representation, explicitly separate from source rendering.
+The downloaded Humdrum encodings were converted with Music21 into MusicXML and parsed with Partitura. Their original encodings and attribution are cached alongside the XML. Selection uses the repository's documented opus/publisher/work naming convention. These conversions are **Unreviewed digital scores**; their measures, repeats, ties, accidentals, voices and ornaments have not all been checked against the printed Paderewski pages. Source MusicXML is immutable; the reference review editor changes a versioned analysis representation, explicitly separate from source rendering.
 
-Two additional Practice-grade CC0 MusicXML references were downloaded from the score publisher Noctave: [C-sharp-minor Nocturne B.49](https://noctavepiano.com/partitions/chopin-nocturne-b49/) and [A-minor Waltz B.150](https://noctavepiano.com/partitions/chopin-valse-b150/). Their pages state the CC0 terms and underlying edition/transcription sources. They are not asserted to be Paderewski transcriptions.
+Two additional unreviewed CC0 MusicXML references were downloaded from the score publisher Noctave: [C-sharp-minor Nocturne B.49](https://noctavepiano.com/partitions/chopin-nocturne-b49/) and [A-minor Waltz B.150](https://noctavepiano.com/partitions/chopin-valse-b150/). Their pages state the CC0 terms and underlying edition/transcription sources. They are not asserted to be Paderewski transcriptions.
 
-Thus **42 of 44 repertoire works had Practice-grade MusicXML references in this acquisition**. No legitimate suitable MusicXML for B.46 and Sostenuto B.133 was imported in this pass. Missing references are explicitly shown in the library. The implemented app accepts user-supplied XML/MXL and labelled MIDI references for recognition; labelled MIDI does not invent score measures.
+Thus **42 of 44 repertoire works had unreviewed MusicXML references in this acquisition**. No legitimate suitable MusicXML for B.46 and Sostenuto B.133 was imported in this pass. Missing references are explicitly shown in the library. The implemented app accepts user-supplied XML/MXL and labelled MIDI references for recognition; labelled MIDI does not invent score measures.
 
 ## Later scan-reviewed Practice counterparts
 
-The user-narrowed nine-piece Paderewski audit is complete and tracked separately in [the counterpart audit](LIBRARY_COUNTERPART_AUDIT.md) and `data/library_counterpart_audit.json`. The other 31 original candidates are deferred by the user. These **Learning-grade digital copies** are separate measured MusicXML references; none of the 42 acquired source references is silently relabelled or overwritten. Reviews state the exact scan fingerprint, every checked measure/staff, corrections and excluded notation. Three Learning pitch/attack studies and three source-derived Nocturne exports do not establish that the measured Practice references are reviewed.
+The user-narrowed nine-piece Paderewski audit is complete and tracked separately in [the counterpart audit](LIBRARY_COUNTERPART_AUDIT.md) and `data/library_counterpart_audit.json`. The other 31 original candidates are deferred by the user. These **Reviewed digital scores** are separate measured MusicXML references; none of the 42 acquired source references is silently relabelled or overwritten. Reviews state the exact scan fingerprint, every checked measure/staff, corrections and excluded notation. Three Learning pitch/attack studies and three source-derived Nocturne exports do not establish that the measured Practice references are reviewed.
 
 ## Running acquisition on another installation
 
@@ -68,11 +68,11 @@ The explicit [Nocturne Practice counterpart builder](RECOGNITION.md#three-comple
 also exports complete native MEI/SVG/MIDI and attack inventories for the cached
 Op. 9 Nos. 1–2 and Op. 72 No. 1 sources. It pins both native-source and prior
 MusicXML fingerprints, preserves ties and source problem markers, and makes no
-library/database writes. These are Practice-grade first-edition exports; no
+library/database writes. These are unreviewed first-edition exports; no
 full Paderewski pitch audit or new Learning lesson is implied.
 
 The [Nocturne score revision builder](NOCTURNE_EDITION_PILOT.md#full-score-revisions)
-exports separate Practice-grade MusicXML for those three works. It records the
+exports separate unreviewed MusicXML for those three works. It records the
 specific printed measures corrected from the pinned Paderewski scan and
 preserves the first-edition attribution.
 

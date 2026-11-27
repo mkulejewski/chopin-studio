@@ -220,8 +220,7 @@ export function LivePanel({
               />
             </label>
             <label className="toggle-row">
-              Follow Practice-grade digital copies (edition differences may
-              affect turns)
+              Follow unreviewed digital scores when no reviewed score is available
               <input
                 type="checkbox"
                 checked={!!settings.live_allow_provisional}
@@ -235,9 +234,8 @@ export function LivePanel({
             </label>
             <p className="muted">
               Automatic turns require three consistent, confident matches and a
-              measure/page map. Provisional following is optional and does not
-              verify a reference or change performance scoring. Use Calibrate
-              page beside the score to link each page to its first measure.
+              measure/page map. Use Calibrate page beside the score to link each
+              page to its first measure.
               Similar opening and ending themes can leave the position
               uncertain; following holds the page when a return theme could be
               mistaken for restarting the piece. Use manual navigation while it

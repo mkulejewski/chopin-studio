@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import type { Piece } from "../src/api";
+import { musicXml } from "./music-fixture";
 
 test("Library opens to learnt scores, including forgotten pieces", async ({
   page,
@@ -82,7 +83,7 @@ test("Score Library shows saved machine evidence and keeps personal fields in Ed
   ).toBeVisible();
   await expect(card.getByText("2026-11-18", { exact: true })).toBeVisible();
   await expect(
-    card.getByText("Learning-grade digital copy", { exact: true }),
+    card.getByText("Reviewed digital score", { exact: true }),
   ).toBeVisible();
   await expect(card).not.toContainText(
     /Maintaining|your learning|Schott Music edition exclusively/,
@@ -109,7 +110,7 @@ test("Score Library shows saved machine evidence and keeps personal fields in Ed
   await expect(page.getByRole("checkbox", { name: "Favourite" })).toBeChecked();
 });
 
-test("Library labels Learning-grade and Practice-grade digital copies", async ({
+test("Library labels reviewed digital scores and legacy backups", async ({
   page,
 }) => {
   await page.route("**/api/library", async (route) => {
@@ -133,13 +134,13 @@ test("Library labels Learning-grade and Practice-grade digital copies", async ({
   const card = page.locator('[data-piece-id="p28-4"]');
   await expect(
     card.getByText(
-      "1 Learning-grade digital copy · 1 Practice-grade digital copy",
+      "1 Reviewed digital score · 1 legacy backup",
       { exact: true },
     ),
   ).toBeVisible();
   const label = await card
     .getByText(
-      "1 Learning-grade digital copy · 1 Practice-grade digital copy",
+      "1 Reviewed digital score · 1 legacy backup",
       { exact: true },
     )
     .boundingBox();
@@ -151,4 +152,46 @@ test("Library labels Learning-grade and Practice-grade digital copies", async ({
   expect(label!.x + label!.width).toBeLessThanOrEqual(
     page.viewportSize()!.width,
   );
+});
+
+test("Read digital score opens the reviewed MusicXML ahead of the legacy backup", async ({
+  page,
+}) => {
+  const piece = "p28-4";
+  await page.route(`**/api/pieces/${piece}/references`, (route) =>
+    route.fulfill({
+      json: [
+        { id: "legacy", filename: "legacy.musicxml", quality: "provisional" },
+        { id: "reviewed", filename: "reviewed.musicxml", quality: "verified" },
+      ],
+    }),
+  );
+  await page.route("**/api/references/*/musicxml", (route) =>
+    route.fulfill({
+      contentType: "application/xml",
+      body: `<?xml version="1.0" encoding="utf-8"?>\n${musicXml().toString("utf8")}`,
+    }),
+  );
+  await page.route("**/api/library", async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    data.pieces = data.pieces.map((entry: Piece) =>
+      entry.id === piece ? { ...entry, reference_count: 2 } : entry,
+    );
+    await route.fulfill({ response, json: data });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Library", exact: true }).tap();
+  await page
+    .locator(`[data-piece-id="${piece}"]`)
+    .getByRole("button", { name: "Open score", exact: true })
+    .tap();
+  const reviewedScore = page.waitForResponse("**/api/references/reviewed/musicxml");
+  await page.getByRole("button", { name: "Read digital score" }).tap();
+  expect((await reviewedScore).ok()).toBeTruthy();
+  await expect(
+    page.getByText("Reviewed digital score. Preview shows the source MusicXML.", {
+      exact: false,
+    }),
+  ).toBeVisible();
 });

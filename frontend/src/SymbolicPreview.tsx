@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "./api";
 import { TouchButton as Button } from "./TouchButton";
+import { referenceLabel } from "./referenceLabels";
 export function SymbolicPreview({
   pieceId,
   referenceId,
+  referenceQuality,
   onError,
 }: {
   pieceId?: string;
   referenceId?: string;
+  referenceQuality?: string;
   onError: (e: unknown) => void;
 }) {
   const target = useRef<HTMLDivElement>(null);
@@ -19,11 +22,17 @@ export function SymbolicPreview({
     const render = async () => {
       try {
         let id = referenceId;
+        let quality = referenceQuality;
         if (!id) {
-          const refs = await api<any[]>(`/pieces/${pieceId}/references`);
-          id = refs.find(
-            (r) => r.quality !== "rejected" && r.filename.endsWith(".musicxml"),
-          )?.id;
+          const refs = await api<
+            { id: string; quality: string; filename: string }[]
+          >(`/pieces/${pieceId}/references`);
+          const scores = refs.filter((ref) => ref.filename.endsWith(".musicxml"));
+          const score =
+            scores.find((ref) => ref.quality === "verified") ??
+            scores.find((ref) => ref.quality === "provisional");
+          id = score?.id;
+          quality = score?.quality;
         }
         if (!id) {
           setMessage("No MusicXML source is available for this piece.");
@@ -45,7 +54,7 @@ export function SymbolicPreview({
         if (!cancelled) {
           display.render();
           setMessage(
-            "Provisional symbolic edition — compare with your printed score. Source rendering does not include JSON analysis corrections.",
+            `${referenceLabel(quality)}. Preview shows the source MusicXML. Analysis can include saved note corrections.`,
           );
         }
       } catch (e) {
@@ -60,7 +69,7 @@ export function SymbolicPreview({
       cancelled = true;
       display?.clear();
     };
-  }, [pieceId, referenceId, zoom]);
+  }, [pieceId, referenceId, referenceQuality, zoom]);
   return (
     <div className="symbolic-preview">
       <div className="symbolic-toolbar">

@@ -5,10 +5,10 @@ import { api, clock, type Piece, type Session } from "./api";
 import { activityLabel } from "./activityTypes";
 import { TouchButton as Button } from "./TouchButton";
 import {
-  PRACTICE_GRADE_NOTE,
+  UNREVIEWED_SCORE_NOTE,
   referenceEdition,
-  referenceGrade,
-} from "./referenceGrade";
+  referenceLabel,
+} from "./referenceLabels";
 import { SavedAudioPlayer, type AudioEnhancement } from "./SavedAudioPlayer";
 
 type AudioSource = AudioEnhancement & { label: string; url: string };
@@ -370,10 +370,10 @@ function RecordingPitchScore({ segment }: { segment?: Segment }) {
       </p>
       {reference && (
         <p>
-          {referenceGrade(reference.quality)}
+          {referenceLabel(reference.quality)}
           {reference.edition &&
             ` · ${referenceEdition(reference.edition)}`}.{" "}
-          {reference.quality === "provisional" && PRACTICE_GRADE_NOTE}
+          {reference.quality === "provisional" && UNREVIEWED_SCORE_NOTE}
         </p>
       )}
       {source && (

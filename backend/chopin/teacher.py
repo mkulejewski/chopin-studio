@@ -14,7 +14,7 @@ def evidence_for(store,session_id,analyses_limit=20):
     from .assessment import piece_assessment
     assessments={s['piece_id']:piece_assessment(store,s['piece_id']) for s in segments if s['piece_id']}
     return {'piece_assessments':assessments,'session_id':session_id,'prior_reports':store.query('SELECT id,provider,text FROM reports WHERE session_id=? ORDER BY created DESC LIMIT 3',(session_id,)),'segments':segments,'analyses':[{**row,'result':json.loads(row['result'])} for row in analyses],
-            'limits':['MIDI velocity is not acoustic loudness','Ornament/repeat handling and recognition are experimental','A Practice-grade first-edition copy may differ from the printed edition','Similarity values are not calibrated probabilities']}
+            'limits':['MIDI velocity is not acoustic loudness','Ornament/repeat handling and recognition are experimental','An unreviewed digital score may differ from the printed edition','Similarity values are not calibrated probabilities']}
 
 
 def local_report(evidence,question):

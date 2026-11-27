@@ -1,4 +1,4 @@
-import { PRACTICE_GRADE_NOTE, referenceGrade } from "./referenceGrade";
+import { UNREVIEWED_SCORE_NOTE, referenceLabel } from "./referenceLabels";
 import { useState } from "react";
 import { AudioEvidence } from "./analysis/AudioEvidence";
 import { PieceOverview } from "./analysis/PieceOverview";
@@ -157,9 +157,9 @@ export function AnalysisEvidence({
         </p>
       )}
       <p className="muted">
-        {referenceGrade(result.reference_quality)}.{" "}
+        {referenceLabel(result.reference_quality)}.{" "}
         {result.reference_quality === "provisional" &&
-          `${PRACTICE_GRADE_NOTE} `}
+          `${UNREVIEWED_SCORE_NOTE} `}
         Repeats, ornaments and edition differences can affect alignment. The
         pitch score is a technical estimate. Your personal notes and learning
         level stay separate.

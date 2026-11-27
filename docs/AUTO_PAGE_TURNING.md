@@ -1,5 +1,10 @@
 # Automatic page turning: readiness review, 2026-11-03
 
+Linux follows only reviewed references for a piece whenever one is available.
+The opt-in for following unreviewed digital scores applies to pieces where
+there is no reviewed reference. Automatic turns still require a stable match
+and usable page links for the selected reference.
+
 The MIDI-to-page pipeline exists and can be exercised with simulated MIDI. The ordinary library is not yet configured for dependable automatic turns through complete works. A PDF image cannot supply playable note/measure information by itself.
 
 The page-map snapshot below was superseded later on 2026-11-03: the [visual page-link review](REVIEWED_PAGE_LINKS.md) recorded 193 installed links across the 41 available works, including three range corrections. Eleven boundaries were withheld because of incompatible reference structure/numbering. Reference quality and live settings were not changed. The 2026-11-12 documentation review checked the current code and manifest, not the ordinary library or its saved settings.

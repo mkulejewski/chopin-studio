@@ -1,5 +1,19 @@
 # Validation history
 
+## 2026-11-27 — Reviewed digital score priority on Linux
+
+- 98 capped backend tests passed. The reference-selection tests cover a legacy
+  backup that matches better than the reviewed score, failure to align against
+  a reviewed score, and the unreviewed fallback after the last reviewed score
+  is rejected.
+- The isolated production build and 49 frontend tests passed. All 24 selected
+  headless Chrome checks passed across Full HD, landscape touch and compact
+  touch, including reviewed score preview, legacy labels, recorded provenance
+  and simulated MIDI following. The preview checks passed on rerun with an XML
+  declaration in the test fixture.
+- Rebuilt the three standalone Nocturne exports with updated review labels.
+  Their full Paderewski transcription audits remain outstanding.
+
 ## 2026-11-24 — Schott Raindrop score
 
 - Visually counted 89 measures across all four music pages. Confirmed the

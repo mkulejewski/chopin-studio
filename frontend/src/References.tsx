@@ -2,7 +2,7 @@ import { SymbolicPreview } from "./SymbolicPreview";
 import { useEffect, useRef, useState } from "react";
 import { api, json, upload, type Piece } from "./api";
 import { TouchButton as Button } from "./TouchButton";
-import { referenceEdition, referenceGrade } from "./referenceGrade";
+import { referenceEdition, referenceLabel } from "./referenceLabels";
 export function References({
   pieces,
   onError,
@@ -22,6 +22,7 @@ export function References({
     [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState(false);
+  const hasReviewed = refs.some((ref) => ref.quality === "verified");
   const load = async () => {
     setRefs(await api(`/pieces/${piece}/references`));
     setMapping(await api(`/pieces/${piece}/pages`));
@@ -53,9 +54,10 @@ export function References({
     <div className="chart-panel reference-manager">
       <h2>Machine references & page maps</h2>
       <p>
-        MusicXML supports analysis and live recognition. Practice-grade digital
-        copies may differ from your printed score. Check every note, ornament,
-        repeat and measure before marking a copy Learning-grade.
+        Reviewed digital scores take priority in analysis and live recognition.
+        For pieces with a reviewed score, older unreviewed scores are kept as
+        legacy backups. Check every note, ornament, repeat and measure against
+        the printed edition before marking a score reviewed.
       </p>
       <label>
         Reference piece
@@ -109,7 +111,10 @@ export function References({
         <div className="reference-row" key={r.id}>
           <div>
             <strong>
-              {referenceGrade(r.quality)} · {referenceEdition(r.edition)}
+              {referenceLabel(r.quality)}
+              {hasReviewed && r.quality === "provisional" && " · Legacy backup"}
+              {" · "}
+              {referenceEdition(r.edition)}
             </strong>
             <p>{r.licence}</p>
             <a
@@ -171,7 +176,11 @@ export function References({
             </Button>
           )}
           {preview && (
-            <SymbolicPreview referenceId={current.id} onError={onError} />
+            <SymbolicPreview
+              referenceId={current.id}
+              referenceQuality={current.quality}
+              onError={onError}
+            />
           )}
           <label>
             Edition and review note
@@ -263,16 +272,16 @@ export function References({
               ))}
           </div>
           <label>
-            Digital copy grade
+            Digital score review
             <select
               value={current.quality}
               onChange={(e) =>
                 setCurrent({ ...current, quality: e.target.value })
               }
             >
-              <option value="provisional">Practice-grade digital copy</option>
+              <option value="provisional">Unreviewed digital score</option>
               <option value="verified">
-                Learning-grade digital copy — checked against my edition
+                Reviewed digital score — checked against my edition
               </option>
               <option value="rejected">
                 Rejected — exclude from recognition

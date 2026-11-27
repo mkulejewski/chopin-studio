@@ -89,7 +89,7 @@ class ScoreCertification:
 
     def bundle(self, piece):
         if piece not in BUNDLES or not reviewed_reference(lesson(piece)):
-            raise CertificationNotFound('This piece has no Learning-grade pitch reference.')
+            raise CertificationNotFound('This piece has no reviewed pitch reference.')
         return lesson(piece)
 
     def state(self, piece):

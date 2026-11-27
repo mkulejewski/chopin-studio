@@ -5,9 +5,9 @@ import statistics
 from collections import Counter, defaultdict
 from .midi_files import journal_events
 from .performance import ANALYSIS_SCORE_GROUP_TOLERANCE, performance_notes, groups
-from .recognition import Recognizer
+from .recognition import Recognizer, preferred_references
 
-VERSION = "symbolic-edit-v10-offline-score-onsets"
+VERSION = "symbolic-edit-v11-reviewed-score-priority"
 
 
 def analyse_segment(store, segment):
@@ -19,10 +19,9 @@ def analyse_segment(store, segment):
         diagnostics,
     )
     observed = [n for n in observed if segment["start"] <= n["onset"] < segment["end"]]
-    reference = (
-        store.query(
-            "SELECT * FROM symbolic_scores WHERE piece_id=? ORDER BY quality DESC",
-            (segment["piece_id"],),
+    references = (
+        preferred_references(
+            store.query("SELECT * FROM symbolic_scores WHERE piece_id=?", (segment["piece_id"],))
         )
         if segment["piece_id"]
         else []
@@ -71,9 +70,9 @@ def analyse_segment(store, segment):
                 auto_discard=False,
                 notice="Capture integrity needs review; microphone audio retained.",
             )
-    if not reference:
+    if not references:
         return result
-    recognizer = Recognizer(reference, score_group_tolerance=ANALYSIS_SCORE_GROUP_TOLERANCE)
+    recognizer = Recognizer(references, score_group_tolerance=ANALYSIS_SCORE_GROUP_TOLERANCE)
     match = recognizer.match(observed)
     match["score_group_tolerance"] = ANALYSIS_SCORE_GROUP_TOLERANCE
     result["match"] = match

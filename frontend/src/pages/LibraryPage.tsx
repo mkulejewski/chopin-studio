@@ -11,7 +11,7 @@ import React from "react";
 import { PieceSessions } from "../PieceSessions";
 import { RecordingsLibrary } from "../RecordingsLibrary";
 import { References } from "../References";
-import { referenceGrade } from "../referenceGrade";
+import { referenceLabel } from "../referenceLabels";
 import { TouchButton } from "../TouchButton";
 import { api, json, type Piece, type Session, type Volume } from "../api";
 
@@ -99,7 +99,7 @@ function PerformanceSummary({ performance }: { performance: Performance }) {
           </dd>
         </div>
       </dl>
-      <small>{referenceGrade(performance.reference_quality)}</small>
+      <small>{referenceLabel(performance.reference_quality)}</small>
     </div>
   );
 }
@@ -110,20 +110,20 @@ function isLearnt(piece: Piece) {
 
 function referenceCounts(piece: Piece) {
   const total = piece.reference_count ?? 0;
-  if (!total) return "No digital copies";
-  const learning = piece.verified_reference_count;
-  if (learning == null)
-    return `${total} digital ${total === 1 ? "copy" : "copies"}`;
-  const practice = piece.provisional_reference_count ?? 0;
+  if (!total) return "No digital scores";
+  const reviewed = piece.verified_reference_count;
+  if (reviewed == null)
+    return `${total} digital ${total === 1 ? "score" : "scores"}`;
+  const unreviewed = piece.provisional_reference_count ?? 0;
   return (
     [
-      ["verified", learning],
-      ["provisional", practice],
-      ["rejected", total - learning - practice],
+      ["verified", reviewed],
+      [reviewed ? "legacy" : "provisional", unreviewed],
+      ["rejected", total - reviewed - unreviewed],
     ] as const
   )
     .filter(([, count]) => count > 0)
-    .map(([quality, count]) => `${count} ${referenceGrade(quality, count)}`)
+    .map(([quality, count]) => `${count} ${referenceLabel(quality, count)}`)
     .join(" · ");
 }
 

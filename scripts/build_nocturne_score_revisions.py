@@ -1,7 +1,7 @@
 """Export three full MusicXML scores with selected Paderewski corrections.
 
 Requires the exact cached first-edition MusicXML and Paderewski PDF. Writes
-standalone Practice-grade exports and provenance, without opening a database.
+standalone unreviewed MusicXML and provenance, without opening a database.
 """
 import argparse
 import hashlib
@@ -258,7 +258,7 @@ def rebuild(data_dir, output):
         tree.find("movement-title").text = label
         metadata = tree.find("identification/miscellaneous")
         field = ET.SubElement(metadata, "miscellaneous-field", name="revision-scope")
-        field.text = ("Practice-grade with selected corrections against the Paderewski scan. "
+        field.text = ("Unreviewed digital score with selected corrections against the Paderewski scan. "
                       "Other measures retain NIFC first-edition conversion data.")
         ET.indent(tree, space="  ")
         score = ET.tostring(tree, encoding="utf-8", xml_declaration=True)
@@ -266,7 +266,7 @@ def rebuild(data_dir, output):
         exports[piece] = {
             "file": name,
             "score_sha256": sha256(score),
-            "grade": "Practice-grade",
+            "grade": "Unreviewed digital score",
             "base_reference": source,
             "paderewski_comparison": {"filename": VOLUME, "sha256": pdf_sha,
                                      "pdf_pages": work["reviewed_range"]},

@@ -108,7 +108,7 @@ def test_live_explains_provisional_block_then_allows_opt_in(tmp_path,monkeypatch
             recorder.live_queue.put({'t':now[0],'message':{'type':'note_on','note':n['pitch'],'velocity':80}})
             live.tick()
         assert not live.state.get('page_request')
-        assert 'Provisional reference' in live.state['turn_status']
+        assert 'Unreviewed digital score' in live.state['turn_status']
         store.set_setting('live_allow_provisional',True)
         live.signature=None
         for n in row['notes']:
@@ -119,6 +119,38 @@ def test_live_explains_provisional_block_then_allows_opt_in(tmp_path,monkeypatch
         assert 'Only the opening page' in live.state['turn_status']
         assert store.query('SELECT quality FROM symbolic_scores')[0]['quality']=='provisional'
     finally:store.db.close()
+
+
+def test_live_prefers_reviewed_score_even_with_unreviewed_following_enabled(tmp_path, monkeypatch):
+    store = Store(tmp_path)
+    notes = score()['notes']
+    reviewed_notes = [{**n, 'pitch': n['pitch'] + (i == 5)} for i, n in enumerate(notes)]
+    for ident, quality, data in (
+        ('backup', 'provisional', notes),
+        ('reviewed', 'verified', reviewed_notes),
+    ):
+        store.execute('INSERT INTO symbolic_scores VALUES(?,?,?,?,?,?,?,?,?)',
+                      (ident, 'n9-1', ident + '.musicxml', 'test', 'test', 'test',
+                       quality, json.dumps(data), 'today'))
+    store.set_setting('live_enabled', True)
+    store.set_setting('live_allow_provisional', True)
+    store.set_setting('live_piece_id', 'n9-1')
+    recorder = SimpleNamespace(live_queue=queue.Queue(), live_overflow=False)
+    live = LiveFollowing(store, recorder)
+    live.close()
+    now = [100.0]
+    monkeypatch.setattr('chopin.live.time.monotonic', lambda: now[0])
+    try:
+        for note in notes:
+            now[0] += 1
+            recorder.live_queue.put({
+                't': now[0],
+                'message': {'type': 'note_on', 'note': note['pitch'], 'velocity': 80},
+            })
+            live.tick()
+        assert live.state['reference_id'] == 'reviewed'
+    finally:
+        store.db.close()
 
 
 def test_saved_analysis_includes_inferred_tempo(tmp_path):

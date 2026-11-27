@@ -72,6 +72,33 @@ def test_subsequence_recognition_tempo_invariant_wrong_notes_and_unknown(tmp_pat
     assert r.match(excerpt[:3])['label']=='Unknown piece'
 
 
+def test_fresh_practice_uses_reviewed_score_even_when_backup_matches_exactly(tmp_path):
+    from chopin.segment_analysis import analyse_segment
+
+    store = Store(tmp_path)
+    backup, _ = reference(store, quality='provisional')
+    reviewed_pitches = PITCHES.copy()
+    reviewed_pitches[8] += 1
+    reviewed, reviewed_notes = reference(store, pitches=reviewed_pitches)
+    session = make_session(store)
+
+    segment = organise(store, session)[0]
+    assert json.loads(segment['details'])['match']['reference_id'] == reviewed
+    assert analyse_segment(store, segment)['reference_id'] == reviewed
+    assert store.query('SELECT quality FROM symbolic_scores WHERE id=?', (backup,)) == [
+        {'quality': 'provisional'}
+    ]
+
+    different_passage = [{**note, 'pitch': note['pitch'] - 36} for note in reviewed_notes]
+    store.execute('UPDATE symbolic_scores SET notes=? WHERE id=?',
+                  (json.dumps(different_passage), reviewed))
+    assert analyse_segment(store, segment).get('reference_id') is None
+
+    store.execute("UPDATE symbolic_scores SET quality='rejected' WHERE id=?", (reviewed,))
+    assert analyse_segment(store, segment)['reference_id'] == backup
+    store.db.close()
+
+
 def test_multi_attempt_segmentation_and_repeat_grouping(tmp_path):
     s=Store(tmp_path);reference(s);ident=make_session(s,repeats=3,gap=25)
     segments=organise(s,ident)
@@ -435,7 +462,7 @@ def test_automatic_scoring_notes_production_flag_and_preanalysis(tmp_path):
         assert client.get('/api/library/performance').json() == {}
         assert s.query('SELECT analysis_id FROM library_benchmarks') == []
 
-        # A Practice-grade source can produce a visible score without an
+        # An unreviewed source can produce a visible score without an
         # automatic whole-piece level or a persisted Score Library benchmark.
         reference(s, quality='provisional')
         candidate = make_session(s)

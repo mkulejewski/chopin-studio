@@ -10,6 +10,16 @@ from .performance import LEGACY_SCORE_GROUP_TOLERANCE, groups, melody, grams
 VERSION = "symbolic-edit-v9-chord-supported-restarts-experimental"
 
 
+def preferred_references(references):
+    """Select the active Linux Practice references for each piece."""
+    reviewed_pieces = {row["piece_id"] for row in references if row["quality"] == "verified"}
+    return [
+        row for row in references
+        if row["quality"] == "verified"
+        or (row["quality"] == "provisional" and row["piece_id"] not in reviewed_pieces)
+    ]
+
+
 class Recognizer:
     def __init__(self, references, navigation=False, *,
                  score_group_tolerance=LEGACY_SCORE_GROUP_TOLERANCE):

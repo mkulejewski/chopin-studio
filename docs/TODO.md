@@ -213,7 +213,8 @@ Learning queue above remains unchanged.
 - [x] Show saved pitch scores in the Linux Recordings Library for both digital copy grades, with coverage, source and a Practice-grade caveat. Rank audio recordings by descending score within each piece.
 - [ ] Extend the Score Library to **All / Whitelisted / Learnt**. **All** should cover every Chopin work and all other works in the library. **Whitelisted** should be the personal learning wishlist, initially the pieces currently listed. **Learnt** should show pieces flagged as learnt, including forgotten ones.
 - [ ] Integrate a reviewed local OMR/scan-to-MusicXML workflow, retaining sources, corrections and unresolved notation. Importing externally prepared MusicXML already works.
-- [ ] Extend the Nocturne Op. 9 No. 1 Paderewski pilot beyond pickup/measures 1–4 and review the remaining work. Its standalone selectable demo is not live app integration.
+- [x] Export standalone MusicXML for Nocturnes Op. 9 Nos. 1–2 and Op. 72 No. 1 with selected Paderewski corrections and a measure-specific change manifest.
+- [ ] Complete the both-staff Paderewski audits for Op. 9 Nos. 1–2 and Op. 72 No. 1 before promoting the revised scores to Learning-grade. The scope is digital score references.
 - [ ] Support faithful source-notation comparison/annotation, including exceptional tuplets, voices and expressive/editorial detail. Current comparison notation regenerates voices/durations and is not a facsimile edition.
 - [ ] Map page/system/measure/note coordinates for highlights on the original scan; provide finer than integer-measure page anchors where a measure crosses a page.
 - [ ] Expand catalogue coverage beyond the 44-work repertoire, complete volume/supplement indexing and provide a full bibliographic/edition editor. Preferred-edition text and reference-edition text are already editable.

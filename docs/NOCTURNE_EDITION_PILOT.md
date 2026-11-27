@@ -90,3 +90,33 @@ preserving original source files, recording corrections and unresolved passages,
 and checking expressive/editorial notation if that fidelity is required. Digital
 note IDs make highlights straightforward on the re-engraved staves; overlaying
 the original scan additionally requires page/system/measure coordinates.
+
+## Full-score revisions
+
+The separate revision builder produces importable MusicXML for all three Nocturnes.
+Each export retains all source measure entries on both staves, including the Op. 9
+pickups. The comparison used the Paderewski / Bronarski / Turczyński PWM scan of
+the Nocturnes. The manifest lists individual corrections by printed measure and
+records the exact PDF, original MusicXML and generated MusicXML fingerprints.
+
+| Piece | PDF pages | Measure entries | Selected corrections |
+| --- | --- | ---: | --- |
+| Op. 9 No. 1 | 4–9 | 86 | Pickup rest, written tuplets in 2, 3, 10 and 73, sustained upper voice in 5 |
+| Op. 9 No. 2 | 10–12 | 35 | Turn accidentals, pitches in the varied returns, run timing in 16, accompaniment in 26, and cadenza pitches in 32 |
+| Op. 72 No. 1 | 99–102 | 57 | Sustained pitches in 3 and 53, divisions of the runs in 35 and 37, rest in 52, and the repeated attack in 55 |
+
+```sh
+.venv/bin/python scripts/build_nocturne_score_revisions.py \
+  --data-dir /path/to/chopin-studio-data
+```
+
+The command reads the pinned source files and writes the three scores and
+`revision_manifest.json` to `output/nocturne-score-revisions/`. The MusicXML
+retains the NIFC attribution and CC BY 4.0 licence. Each export is **Practice-grade**
+because the other measures still require a full both-staff note and notation
+audit. These are digital copy exports for use with the existing MusicXML import.
+
+When multiple references for a piece compete in Practice recognition or fresh
+recording analysis, the closest identity match wins. Learning-grade takes
+precedence at equal identity similarity. Existing recording analyses retain
+their saved reference until reanalysis.

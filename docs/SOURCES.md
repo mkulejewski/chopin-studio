@@ -71,6 +71,11 @@ MusicXML fingerprints, preserves ties and source problem markers, and makes no
 library/database writes. These are Practice-grade first-edition exports; no
 full Paderewski pitch audit or new Learning lesson is implied.
 
+The [Nocturne score revision builder](NOCTURNE_EDITION_PILOT.md#full-score-revisions)
+exports separate Practice-grade MusicXML for those three works. It records the
+specific printed measures corrected from the pinned Paderewski scan and
+preserves the first-edition attribution.
+
 The same native sources now also supply a packaged, fingerprinted written-dynamics
 supplement for these three Nocturnes. The older MusicXML conversions omitted those
 directions. Audio ranking can combine the recovered markings with existing

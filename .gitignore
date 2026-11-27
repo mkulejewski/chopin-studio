@@ -21,6 +21,7 @@ playwright-report/
 *.mxl
 *.krn
 output/edition-pilot/
+output/nocturne-score-revisions/
 output/verified-counterparts/
 android/.gradle/
 android/local.properties

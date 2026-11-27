@@ -25,8 +25,28 @@ The full checklist lives in [TODO](TODO.md). Its main themes are:
 4. Establish edition-specific references and scan coordinates, with a reviewed OMR workflow rather than unattended conversion.
 5. Evaluate specialist repeat/restart following, finer page anchors and more robust ambiguity handling.
 6. Add alternative renderer/provider adapters and benchmark offline processing at larger scales.
+7. Explore optional piano LED lighting for Practice and Learning.
 
 Missing PDFs/XML and unresolved page boundaries are **content/review work**. AP-470, touchscreen, audio-routing, soak and real-cloud checks are **acceptance work**. They are listed separately from absent software features.
+
+## Optional piano LED lighting
+
+The proposed Linux integration has two modes:
+
+- **Practice (reactive).** Light the corresponding keys as the pianist plays,
+  using live MIDI note events. The lighting follows the performance without
+  needing a score or sending cues for upcoming notes.
+- **Learning (predictive).** Cue upcoming keys for the selected passage and
+  hand mode using the reviewed reference. Offer selectable levels such as full
+  next-note or chord cues, hints after a hesitation or repeated difficulty, and
+  lights off. Within the selected level, adjust the timing and frequency of
+  cues as the learner progresses. Keep lights dark during unassisted recall
+  and record any take that receives a cue as assisted.
+
+Leave controller selection and the exact assistance settings open for future
+design. Keep lighting independent of authoritative MIDI capture so a slow or
+disconnected controller cannot interrupt recording. See the [implementation
+checklist](TODO.md#piano-led-lighting).
 
 ## Historical plan
 

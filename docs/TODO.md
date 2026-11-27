@@ -12,6 +12,16 @@ Reviewed against the working tree on **2026-11-20**. Unchecked items below are d
 - [x] Put local validation in a single resource-capped systemd scope with CPU,
   memory, swap and process limits and lower scheduling priority.
 
+## Piano LED lighting
+
+- [ ] Add optional reactive lighting in Linux Practice so key LEDs follow the
+  pianist's live MIDI performance.
+- [ ] Add optional predictive lighting in Linux Learning using the reviewed
+  passage and selected hand mode. Support different levels of adaptive help,
+  keep unassisted recall cue-free and record cued attempts as assisted.
+
+See the [LED lighting roadmap](ROADMAP.md#optional-piano-led-lighting).
+
 ## Multiplatform and standalone Android
 
 - [x] Keep the musical engine and SQLite services shared. Inject device,

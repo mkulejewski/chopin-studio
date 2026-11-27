@@ -8,6 +8,8 @@ Future repertoire expansion includes Bach's *Well-Tempered Clavier*, Rachmaninof
 
 Chopin's Nocturne in C minor, Op. 48 No. 1 is also planned for future Learning implementation; see the [Learning content to-do list](docs/TODO.md#next-pieces-to-implement).
 
+Deferred Linux work includes optional LED key lighting that reacts to played notes in Practice and cues upcoming notes in Learning with adjustable, adaptive assistance. [LED lighting roadmap](docs/ROADMAP.md#optional-piano-led-lighting)
+
 Recording, score reading, session review, progress tracking and a dedicated Learning workspace are implemented. Project progress is measured by implemented features and their validation. Live recognition and score following provide similarity and position estimates; performance analysis remains experimental. Physical piano, microphone and touchscreen acceptance is still incomplete; see [current limitations](docs/LIMITATIONS.md).
 
 ## What you can do

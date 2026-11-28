@@ -242,13 +242,20 @@ The AP-470's published [MIDI implementation](https://www.casio.com/content/dam/c
 does not document a jack-status message, so the application does not infer a
 physical plug from MIDI volume, pedal controllers, or the computer's audio jack.
 
-The first detector requires at least eight reasonably played MIDI onset groups
-spanning four seconds, at least 95% microphone coverage, no capture fault, and
-no tonal evidence across a range of plausible MIDI/audio offsets. Quiet audio
-or steady moderate background noise is discarded only after those checks.
-Even very quiet tonal sound protects a take. Short/sparse MIDI, missing coverage,
-loud/variable background sound and capture errors remain for review. Synthetic
-fixtures validate the policy; actual piano/microphone acceptance remains pending.
+The detector checks up to 64 MIDI onset groups across a take. It requires at
+least eight reasonably played groups spanning four seconds and 95% microphone
+coverage. It looks for changing energy at the played pitches and their first
+four harmonics across several possible microphone delays. Audible classification
+requires evidence for at least two different played pitches across at least 15%
+of the sampled groups. The saved assessment records the matched pitches, group
+counts and number of windows dominated by low hum.
+
+When low-frequency noise dominates below the lowest played note, the detector
+checks the remaining spectrum for quiet piano. Quiet or steady moderate audio
+with no remaining tonal evidence can qualify for microphone cleanup. Complete
+microphone-only takes with inconclusive tones or variable background noise go
+to manual review outside the two-take ranking. Synthetic tests cover these
+decisions. Physical piano/microphone acceptance remains open.
 
 **Keep this audio** overrides automatic deletion; a detected inaudible microphone
 take still does not consume a shortlist slot. Overlapping intervals are left

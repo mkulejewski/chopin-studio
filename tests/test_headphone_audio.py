@@ -276,3 +276,28 @@ def test_soft_notes_protect_an_otherwise_silent_take(tmp_path):
     presence = analyse_audio(folder,row,notes)['piano_presence']
     assert not presence['auto_discard'], presence
     assert presence['tonal_groups'] > 0
+
+@pytest.mark.parametrize('sound,frequency,expected', [
+    ('silence', 50, 'inaudible'),
+    ('quiet_piano', 50, 'audible'),
+    ('silence', 173, 'uncertain'),
+    ('silence', 784, 'uncertain'),  # Harmonic of multiple notes in the MIDI.
+])
+def test_background_tone_during_headphone_play(tmp_path, sound, frequency, expected):
+    store, _, folder, row, notes = fixture(tmp_path, sound)
+    path = folder/'microphone.flac'
+    samples, rate = sf.read(path)
+    samples += .004*np.sin(2*np.pi*frequency*np.arange(len(samples))/rate)
+    sf.write(path, samples, rate, subtype='PCM_16')
+    presence = analyse_audio(folder,row,notes)['piano_presence']
+    assert presence['status'] == expected, presence
+    assert presence['auto_discard'] == (expected == 'inaudible')
+    if expected == 'uncertain':
+        jobs = Jobs(store)
+        try:
+            jobs.save_analysis(row, uuid.uuid4().hex)
+            take = catalogue(store)[0]
+            assert take['action'] == 'review' and not take['eligible']
+            assert 'pitches' in take['reason']
+        finally:
+            jobs.pool.shutdown()

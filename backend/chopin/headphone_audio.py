@@ -10,7 +10,7 @@ import soundfile as sf
 
 from .platform.files import LOCAL_FILES
 
-VERSION = 'inaudible-piano-v1'
+VERSION = 'inaudible-piano-v2'
 
 
 def assess_piano_presence(folder, segment, notes, env):
@@ -49,7 +49,11 @@ def assess_piano_presence(folder, segment, notes, env):
     result.update(quiet_fraction=float(np.mean(db < -40)), level_spread_db=float(np.percentile(db, 95)-np.percentile(db, 10)), rms_p90_dbfs=float(np.percentile(db, 90)),
                   rms_p95_dbfs=float(np.percentile(db, 95)))
     selected = np.unique(np.linspace(0, len(groups)-1, min(64, len(groups))).astype(int))
-    checked, tonal = 0, 0
+    checked, tonal, matched_groups, hum_windows = 0, 0, 0, 0
+    matched_pitches = set()
+    lowest_frequency = 440 * 2 ** ((min(n['pitch'] for n in usable) - 69) / 12)
+    # Leave a margin for tuning and spectral leakage below the lowest played note.
+    hum_ceiling = min(80, lowest_frequency * .75)
     with sf.SoundFile(path) as source:
         rate = source.samplerate
         def window(at, duration=.18):
@@ -70,23 +74,44 @@ def assess_piano_presence(folder, segment, notes, env):
             if frames < .98*(stop-at)*rate:
                 return None
             return np.concatenate(chunks)
+        # A stationary electrical tone can coincide with a played note or
+        # several of its harmonics. Estimate its usual power at each frequency.
+        fft_size = round(.18 * rate) + 2
+        def spectrum_of(samples):
+            taper = np.hanning(len(samples))
+            centered = (samples - np.mean(samples)) * taper
+            return np.abs(np.fft.rfft(centered, n=fft_size))**2 * ((fft_size-1)/(len(samples)-1))**2
+
+        reference_spectra = []
+        for index in selected:
+            samples = window(groups[index]['time'])
+            if samples is not None:
+                reference_spectra.append(spectrum_of(samples))
+        typical = np.median(reference_spectra, axis=0) if reference_spectra else np.zeros(fft_size//2+1)
+        frequencies = np.fft.rfftfreq(fft_size, 1/rate)
         for index in selected:
             group = groups[index]
             valid, heard = False, False
+            matches = set()
             for delay in (-.5, -.25, 0, .15, .35, .55):
                 samples = window(group['time']+delay)
                 if samples is None:
                     continue
                 valid = True
-                samples = samples-np.mean(samples)
-                power = np.abs(np.fft.rfft(samples*np.hanning(len(samples))))**2
-                frequencies = np.fft.rfftfreq(len(samples), 1/rate)
+                power = spectrum_of(samples)
                 band = (frequencies >= 25) & (frequencies <= min(8000, rate*.45))
                 total = float(np.sum(power[band]))
                 if total <= 1e-15:
                     continue
-                # Any strong narrow-band tone protects a quiet recording, even
-                # when pitch, latency or tuning differs from the MIDI estimate.
+                # Examine the remaining spectrum even when low-frequency hum
+                # dominates it, so a quiet piano over that hum still registers.
+                hum = band & (frequencies < hum_ceiling)
+                if np.sum(power[hum]) > .95 * total:
+                    hum_windows += 1
+                    band &= ~hum
+                    total = float(np.sum(power[band]))
+                    if total <= 1e-15:
+                        continue
                 spectrum = power[band]
                 if spectrum.max()/total > .06 and spectrum.max() > 20*max(float(np.median(spectrum)), 1e-20):
                     heard = True
@@ -97,6 +122,7 @@ def assess_piano_presence(folder, segment, notes, env):
                         if frequency > min(8000, rate*.45):
                             break
                         near = np.abs(frequencies-frequency) <= max(7, frequency*.015)
+                        near &= band
                         surroundings = (np.abs(frequencies-frequency) < 70) & ~near & band
                         if not np.any(near) or not np.any(surroundings):
                             continue
@@ -104,21 +130,29 @@ def assess_piano_presence(folder, segment, notes, env):
                         floor = max(float(np.median(power[surroundings])), 1e-20)
                         if peak/total > .01 and peak > 12*floor:
                             heard = True
-                if heard:
+                            if peak > 2 * typical[near].max():
+                                matches.add(pitch)
+                if matches:
                     break
+            matched_groups += bool(matches)
+            matched_pitches.update(matches)
             checked += int(valid)
             tonal += int(heard)
-    result.update(checked_groups=checked, tonal_groups=tonal)
+    result.update(checked_groups=checked, tonal_groups=tonal, matched_midi_pitches=sorted(matched_pitches),
+                  matched_groups=matched_groups, low_hum_windows=hum_windows)
     if checked < 8 or checked < .95*len(selected):
         result['notice'] = 'Incomplete MIDI/audio comparison; audio kept for review.'
+    elif matched_groups >= max(2, math.ceil(.15 * checked)) and len(matched_pitches) >= 2:
+        result.update(status='audible', notice='Microphone tones match multiple played MIDI pitches.')
     elif tonal:
-        result.update(status='audible', notice='Tonal sound is discernible during MIDI playing; microphone audio kept.')
+        result.update(shortlist_review=True,
+                      notice='Tones detected, but played piano pitches could not be confirmed. Review microphone audio.')
     elif ((result['rms_p90_dbfs'] < -50 and result['rms_p95_dbfs'] < -44 and result['quiet_fraction'] >= .95)
           or (result['rms_p95_dbfs'] < -32 and result['level_spread_db'] < 3)):
         result.update(status='inaudible', auto_discard=True,
             notice='MIDI playing without discernible piano audio: likely headphones or muted speakers. Microphone audio is excluded from the retention limit.')
     else:
-        result['notice'] = 'Piano audibility is uncertain in the background sound; audio kept for review.'
+        result.update(shortlist_review=True, notice='Piano audibility is uncertain in the background sound; audio kept for review.')
     return result
 
 

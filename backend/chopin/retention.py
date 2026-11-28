@@ -125,6 +125,10 @@ def catalogue(store, piece_id=None):
         evidence = ((result.get('audio') or {}).get('piano_presence') or
                     (saved.get('assessment') if all(saved.get(k) == row.get(k) for k in ('start', 'end', 'revision')) else None) or {})
         row['headphone_audio_excluded'] = bool(evidence.get('auto_discard')) and not files
+        presence_review = row['complete'] and bool(evidence.get('shortlist_review')) and not files
+        if presence_review:
+            row['eligible'] = False
+            row['eligibility_reason'] = evidence['notice']
         if row['headphone_audio_excluded']:
             row['eligible'] = False
             row['eligibility_reason'] = 'No discernible piano audio; excluded from the two-take limit.'
@@ -166,6 +170,8 @@ def catalogue(store, piece_id=None):
         if row['headphone_audio_excluded']:
             row['action'] = 'keep' if row['choice'] == 'keep' else 'remove'
             row['reason'] = 'Manually protected; no audible piano, so excluded from the two-take limit.' if row['choice'] == 'keep' else 'No audible piano detected; microphone-only cleanup pending.'
+        elif presence_review and row['choice'] == 'auto' and not row['discarded']:
+            row.update(action='review', reason=evidence['notice'])
         elif row['eligible'] and row['quality_score'] is None and row['choice']=='auto' and not row['discarded']:
             row['action'] = 'review'
             row['reason'] = 'Complete audio retained until a musical comparison is available.'

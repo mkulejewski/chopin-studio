@@ -439,6 +439,7 @@ chunks. The opening and return use four full measures per chunk, with a short
 cadence at 69–70. The Con fuoco uses two-measure chunks, and 71–74 is studied
 early as one unit. To adopt the new ranges in a saved plan, choose
 **Edit routine & chunks**, **Load default chunk ranges**, then **Save routine**.
+The load button is disabled when the editor already shows the default ranges.
 Saving changed ranges restarts staged progression and preserves attempt history.
 Open the course from the Library card or the
 Learning piece selector. Its complete 1,801-attack counterpart has been visually model-reviewed against

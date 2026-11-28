@@ -140,16 +140,23 @@ test("Nocturne's revised defaults can be loaded into a saved chunk map", async (
     name: "Chunk ranges (printed measures)",
   });
   await expect(ranges).toHaveValue(/^0-2, 3-4,/);
-  await page.getByRole("button", { name: "Load default chunk ranges" }).click();
+  const loadDefaults = page.getByRole("button", {
+    name: "Load default chunk ranges",
+  });
+  await loadDefaults.click();
   await expect(ranges).toHaveValue(/^0-4, 5-8,/);
+  await expect(loadDefaults).toBeDisabled();
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await editor.click();
   await expect(ranges).toHaveValue(/^0-2, 3-4,/);
-  await page.getByRole("button", { name: "Load default chunk ranges" }).click();
+  await loadDefaults.click();
   await page.getByRole("button", { name: "Save routine" }).click();
   await expect(
     page.getByRole("button", { name: "Mark as learnt for measures 0–4" }),
   ).toBeVisible();
+  await editor.click();
+  await expect(loadDefaults).toBeVisible();
+  await expect(loadDefaults).toBeDisabled();
 });
 
 test("Heroic restores its separate routine, hand and startup selection", async ({

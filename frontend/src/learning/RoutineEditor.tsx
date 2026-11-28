@@ -161,8 +161,12 @@ export function RoutineEditor({
           onChange={(e) => setChunkText(e.target.value)}
         />
       </label>
-      {defaultRanges && chunkText !== defaultRanges && (
-        <Button type="button" onClick={() => setChunkText(defaultRanges)}>
+      {defaultRanges && (
+        <Button
+          type="button"
+          disabled={chunkText === defaultRanges}
+          onClick={() => setChunkText(defaultRanges)}
+        >
           Load default chunk ranges
         </Button>
       )}

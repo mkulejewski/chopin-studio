@@ -82,7 +82,8 @@ short cadence at 69–70. The Con fuoco uses two-measure chunks.
 
 An existing profile keeps its saved chunks and stage position. To adopt the
 revised ranges, choose **Edit routine & chunks**, **Load default chunk ranges**,
-then **Save routine**. Saving changed ranges restarts staged progression and
+then **Save routine**. The load button is disabled when the default ranges are
+already in the editor. Saving changed ranges restarts staged progression and
 preserves attempt history. Manual learnt marks remain attached to their
 original ranges.
 

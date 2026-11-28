@@ -434,9 +434,13 @@ unsupported or denied.
 
 ### Nocturne Op. 15 No. 1
 
-[The Paderewski scan-study course](nocturne_op15_no1_learning.md) adds 37 editable
-chunks, a proposed section progression, early backwards acquisition of the ending,
-return comparisons and transition drills. Open it from the Library card or the
+[The Paderewski course](nocturne_op15_no1_learning.md) has 25 editable default Linux
+chunks. The opening and return use four full measures per chunk, with a short
+cadence at 69–70. The Con fuoco uses two-measure chunks, and 71–74 is studied
+early as one unit. To adopt the new ranges in a saved plan, choose
+**Edit routine & chunks**, **Load default chunk ranges**, then **Save routine**.
+Saving changed ranges restarts staged progression and preserves attempt history.
+Open the course from the Library card or the
 Learning piece selector. Its complete 1,801-attack counterpart has been visually model-reviewed against
 all four scan pages; automatic pitch checks, finish, optional mismatch restart
 and staff comparison are available with the exact reviewed PDF.

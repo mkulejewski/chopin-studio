@@ -5,7 +5,8 @@ from datetime import datetime, timezone
 from html import escape
 
 from .assessment import piece_assessment
-from .learning_definition import BUNDLES, HAND_LABELS, HANDS, lesson, stages
+from .learning import desktop_lesson
+from .learning_definition import BUNDLES, HAND_LABELS, HANDS, stages
 from .learning_profiles import load_profile
 from .learning_transfer import chunk_flags
 from .platform.files import staging_path
@@ -22,7 +23,7 @@ def _text(value):
 def _learning_evidence(store, piece_id):
     if piece_id not in BUNDLES:
         return []
-    bundle = lesson(piece_id)
+    bundle = desktop_lesson(piece_id)
     profile = load_profile(store, bundle)
     chunks = profile['chunks']
     sequence = stages(chunks, bundle)

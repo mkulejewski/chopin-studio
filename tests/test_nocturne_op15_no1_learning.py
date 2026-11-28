@@ -11,30 +11,57 @@ from fastapi.testclient import TestClient
 import mido
 
 from chopin.app import create_app
-from chopin.learning import Learning, evaluate, lesson, reference_groups, stages
+from chopin.learning import Learning, desktop_lesson, evaluate, lesson, reference_groups, stages
+from chopin.learning_profiles import load_profile, save_profile
 from chopin.store import Store
 from chopin.learning_score import attack_score_xml
 
 
 def test_nocturne_form_pages_and_section_connections():
-    b=lesson('n15-1')
+    b=desktop_lesson('n15-1')
+    shared=lesson('n15-1')
     assert b['source']['volume_id']=='nocturnes'
     assert b['source']['pdf_pages']==[22,25]
     assert [m['number'] for m in b['measures']]==list(range(75))
     assert [n for c in b['chunks'] for n in range(c['start'],c['end']+1)]==list(range(75))
-    assert len(b['chunks'])==37
+    assert [(c['start'],c['end']) for c in b['chunks']] == [
+        (0,4), (5,8), (9,12), (13,16), (17,20), (21,24),
+        *((n,n+1) for n in range(25,49,2)),
+        (49,52), (53,56), (57,60), (61,64), (65,68), (69,70), (71,74),
+    ]
+    assert b['chunks'][0]['label']=='pickup + 1–4'
+    assert b['measures']==shared['measures']
+    assert b['revision']==shared['revision']
+    assert len(shared['chunks'])==37
+    assert [c for c in b['chunks'] if 25<=c['start']<=48] == [
+        c for c in shared['chunks'] if 25<=c['start']<=48
+    ]
     assert [b['measures'][n]['pdf_page'] for n in (0,24,25,36,37,49,50,74)]==[22,22,23,23,24,24,25,25]
     assert b['measures'][36]['time_signature']==b['measures'][48]['time_signature']==[6,8]
     plan=stages(b['chunks'],b)
-    assert plan[0]['start']==0 and plan[0]['end']==2
-    assert [t['start'] for t in plan if t['kind']=='visible' and t['start']>=71]==[73,71]
-    assert any(t['kind']=='connection' and (t['start'],t['end'])==(71,74) for t in plan)
+    assert plan[0]['start']==0 and plan[0]['end']==4
+    assert [t['start'] for t in plan if t['kind']=='visible'][:8]==[0,5,9,13,17,21,71,49]
+    assert len(plan)==78
     for t in plan:
         if t['kind']=='connection':
             section=b['sections'][b['chunks'][t['chunk']]['section']]
             assert section['start']<=t['start']<=t['end']<=section['end']
     assert len([t for t in plan if t['kind']=='transition'])==11
     assert (plan[-1]['start'],plan[-1]['end'])==(0,74)
+
+
+def test_desktop_defaults_preserve_saved_map_and_stages(tmp_path):
+    store=Store(tmp_path)
+    shared=lesson('n15-1')
+    old=load_profile(store,shared)
+    old.update(stage_index=1, completed=[stages(old['chunks'],shared)[0]['id']])
+    save_profile(store,shared,old)
+    learning=Learning(store,None,'n15-1',desktop_plan=True)
+    snap=learning.snapshot()
+    assert snap['profile']==old
+    assert (snap['target']['start'],snap['target']['end'])==(0,2)
+    assert (snap['default_chunks'][0]['start'],snap['default_chunks'][0]['end'])==(0,4)
+    store.db.close()
 
 
 def test_reviewed_export_and_scan_landmarks():
@@ -161,7 +188,7 @@ def test_authoritative_capture_grants_reviewed_pass(tmp_path,monkeypatch):
         config={**snap['profile']['config'],'visible':1,'hidden':1,'auto_continue':False,'auto_finish':False}
         client.put('/api/learning/n15-1',json={'config':config})
         client.post('/api/learning/n15-1/start')
-        for pitch in observed(lesson('n15-1'),0,2):
+        for pitch in observed(lesson('n15-1'),0,4):
             app.state.recorder.receive(mido.Message('note_on',note=pitch,velocity=64))
             app.state.recorder.receive(mido.Message('note_off',note=pitch))
         finished=client.post('/api/learning/n15-1/finish').json()

@@ -30,6 +30,9 @@ export function RoutineEditor({
   setChunkText,
   busy,
 }: Props) {
+  const defaultRanges = data.default_chunks
+    ?.map((chunk) => `${chunk.start}-${chunk.end}`)
+    .join(", ");
   return (
     <form
       onSubmit={async (e) => {
@@ -46,8 +49,14 @@ export function RoutineEditor({
               end,
               focus:
                 data.profile.chunks.find(
+                  (c) => c.start === start && c.end === end,
+                )?.focus ??
+                data.default_chunks?.find(
+                  (c) => c.start === start && c.end === end,
+                )?.focus ??
+                data.profile.chunks.find(
                   (c) => c.start <= start && c.end >= start,
-                )?.focus ||
+                )?.focus ??
                 "Study this passage and connect it to the preceding material.",
             };
           });
@@ -152,6 +161,11 @@ export function RoutineEditor({
           onChange={(e) => setChunkText(e.target.value)}
         />
       </label>
+      {defaultRanges && chunkText !== defaultRanges && (
+        <Button type="button" onClick={() => setChunkText(defaultRanges)}>
+          Load default chunk ranges
+        </Button>
+      )}
       <p>
         Cover every measure once, in order. Keep boundaries within these
         sections:{" "}

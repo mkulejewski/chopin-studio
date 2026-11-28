@@ -79,6 +79,7 @@ export type Snapshot = {
     sections: { start: number; end: number; title: string }[];
   };
   ready: boolean;
+  default_chunks?: Chunk[];
   automatic_ready: boolean;
   source_notice: string;
   controller_error: string | null;

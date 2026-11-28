@@ -162,7 +162,7 @@ def validate(doc):
         seen[change['id']] = target
 
 
-def merge_progress(store, doc, *, pieces=BUNDLES, token=None, decisions=None):
+def merge_progress(store, doc, *, pieces=BUNDLES, token=None, decisions=None, load_lesson=lesson):
     """Preview without writes, then atomically apply only compatible changes."""
     validate(doc)
     with store.transaction():
@@ -170,7 +170,7 @@ def merge_progress(store, doc, *, pieces=BUNDLES, token=None, decisions=None):
         known = {c['id']: c for c in existing}
         identities = set()
         for piece in pieces:
-            bundle = lesson(piece)
+            bundle = load_lesson(piece)
             profile = load_profile(store, bundle)
             fingerprint = reference_fingerprint(bundle, profile['corrections'])
             identities.update(digest(identity(bundle, profile, chunk, hand, fingerprint))

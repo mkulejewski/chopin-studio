@@ -55,6 +55,12 @@ test("Library links open the matching Learning lesson", async ({ page }) => {
     ).toBeNull();
     if (pieceId === "n15-1") {
       await expect(
+        page.getByRole("button", { name: "Mark as learnt for measures 0–4" }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Mark as learnt for measures 71–74" }),
+      ).toBeVisible();
+      await expect(
         page.getByText("Proposed section progression", { exact: true }),
       ).toBeVisible();
       await page
@@ -105,6 +111,45 @@ test("a failed Library lesson selection keeps Library open", async ({
       exact: true,
     }),
   ).toBeEnabled();
+});
+
+test("Nocturne's revised defaults can be loaded into a saved chunk map", async ({
+  page,
+}) => {
+  const path = "/api/learning/n15-1";
+  await page.request.post("/api/learning/selection", {
+    data: { piece_id: "n15-1" },
+  });
+  const { profile } = await (await page.request.get(path)).json();
+  const [first, ...rest] = profile.chunks;
+  const saved = await page.request.put(path, {
+    data: {
+      config: profile.config,
+      chunks: [{ ...first, end: 2 }, { ...first, start: 3 }, ...rest],
+    },
+  });
+  expect(saved.ok()).toBe(true);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Learning", exact: true }).click();
+  await page
+    .getByRole("combobox", { name: "Learning piece" })
+    .selectOption("n15-1");
+  const editor = page.getByRole("button", { name: "Edit routine & chunks" });
+  await editor.click();
+  const ranges = page.getByRole("textbox", {
+    name: "Chunk ranges (printed measures)",
+  });
+  await expect(ranges).toHaveValue(/^0-2, 3-4,/);
+  await page.getByRole("button", { name: "Load default chunk ranges" }).click();
+  await expect(ranges).toHaveValue(/^0-4, 5-8,/);
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await editor.click();
+  await expect(ranges).toHaveValue(/^0-2, 3-4,/);
+  await page.getByRole("button", { name: "Load default chunk ranges" }).click();
+  await page.getByRole("button", { name: "Save routine" }).click();
+  await expect(
+    page.getByRole("button", { name: "Mark as learnt for measures 0–4" }),
+  ).toBeVisible();
 });
 
 test("Heroic restores its separate routine, hand and startup selection", async ({

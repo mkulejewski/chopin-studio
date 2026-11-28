@@ -30,13 +30,21 @@ from .learning_profiles import inherit_both_hands_progress, load_profile, save_p
 from .learning_source import LearningSource, reviewed_reference
 
 
+def desktop_lesson(piece_id='e25-1'):
+    if piece_id == 'n15-1':
+        from .learning_desktop import nocturne_four_measure_plan
+        return nocturne_four_measure_plan(lesson)
+    return lesson() if piece_id == 'e25-1' else lesson(piece_id)
+
+
 class Learning:
     def __init__(self, store, recorder, piece_id='e25-1', *, profile_store=None, source=None,
-                 config_defaults=DEFAULTS, auto_continue_reviews_and_peeks=False):
+                 config_defaults=DEFAULTS, auto_continue_reviews_and_peeks=False, desktop_plan=False):
         self.piece_id = piece_id
         self.store, self.recorder = store, recorder
         self.profile_store = profile_store or store
         self.config_defaults = config_defaults
+        self.desktop_plan = desktop_plan
         self.auto_continue_reviews_and_peeks = auto_continue_reviews_and_peeks
         self.lock = threading.RLock()
         self.active = None
@@ -55,6 +63,8 @@ class Learning:
         store.execute("UPDATE learning_attempts SET status='interrupted' WHERE status='recording' AND piece_id=?", (piece_id,))
 
     def lesson(self):
+        if self.desktop_plan:
+            return desktop_lesson(self.piece_id)
         return lesson() if self.piece_id == 'e25-1' else lesson(self.piece_id)
 
     def automatic_ready(self):
@@ -108,6 +118,7 @@ class Learning:
                 row['target'] = json.loads(row['target'])
                 row['result'] = json.loads(row['result']) if row['result'] else None
             return {'lesson': {k: v for k, v in bundle.items() if k not in ('measures', 'chunks')},
+                    **({'default_chunks': bundle['chunks']} if self.desktop_plan and self.piece_id == 'n15-1' else {}),
                     'profile': profile, 'manual_chunks': chunk_flags(self.profile_store, bundle, profile), 'stages': sequence, 'automatic_ready': self.automatic_ready(), 'target': target, 'learning_target': learning_target, 'ready': ready,
                     'review': {'active': self.review_target is not None, 'learned_start': learned_start, 'learned_end': learned_end,
                                'current_start': (min(learning_target['start'], learned_start if learned_start is not None else learning_target['start']) if learning_target else learned_start) if independent else bundle['measures'][0]['number'],
@@ -753,10 +764,11 @@ class LearningSelection:
     """One active lesson per application, with independent saved profiles."""
 
     def __init__(self, store, recorder, *, profile_store=None, source=None, pieces=BUNDLES,
-                 config_defaults=DEFAULTS, auto_continue_reviews_and_peeks=False):
+                 config_defaults=DEFAULTS, auto_continue_reviews_and_peeks=False, desktop_plan=False):
         self.store, self.recorder = store, recorder
         self.profile_store = profile_store or store
         self.config_defaults = config_defaults
+        self.desktop_plan = desktop_plan
         self.auto_continue_reviews_and_peeks = auto_continue_reviews_and_peeks
         self.source = source
         self.pieces = pieces
@@ -770,7 +782,8 @@ class LearningSelection:
     def controller(self, piece):
         return Learning(self.store, self.recorder, piece, profile_store=self.profile_store,
                         source=self.source, config_defaults=self.config_defaults,
-                        auto_continue_reviews_and_peeks=self.auto_continue_reviews_and_peeks)
+                        auto_continue_reviews_and_peeks=self.auto_continue_reviews_and_peeks,
+                        desktop_plan=self.desktop_plan)
 
     def select(self, piece):
         if piece not in self.pieces:

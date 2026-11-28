@@ -76,24 +76,30 @@ Inputs are hash-pinned; changed inputs are rejected rather than silently accepte
 
 ## Chunk division
 
-There are **37 editable chunks**, generally two measures each. The first includes
-the pickup plus 1–2. These subdivisions are practice units, not claims of unique
-formal boundaries. Shorten dense chunks if recall or physical ease deteriorates.
+The default Linux plan has **25 editable chunks**. The opening and return use
+four full measures per chunk, with the pickup attached to measures 1–4 and a
+short cadence at 69–70. The Con fuoco uses two-measure chunks.
+
+An existing profile keeps its saved chunks and stage position. To adopt the
+revised ranges, choose **Edit routine & chunks**, **Load default chunk ranges**,
+then **Save routine**. Saving changed ranges restarts staged progression and
+preserves attempt history. Manual learnt marks remain attached to their
+original ranges.
 
 | Part | Measures | Chunks | Main work |
 | --- | --- | --- | --- |
-| A: opening sentence | pickup–8 | pickup + 1–2; 3–4; 5–6; 7–8 | Singing line over independent triplets; first harmonic route |
-| A: decorated answer | 9–16 | 9–10; 11–12; 13–14; 15–16 | Small-note lead-ins, chromatic bass and destinations |
-| A: close and stillness | 17–24 | 17–18; 19–20; 21–22; 23–24 | Related endings, cadence, fermata and preparation |
+| A: opening sentence | pickup–8 | pickup + 1–4; 5–8 | Singing line over independent triplets; first harmonic route |
+| A: decorated answer | 9–16 | 9–12; 13–16 | Small-note lead-ins, chromatic bass and destinations |
+| A: close and stillness | 17–24 | 17–20; 21–24 | Related endings, cadence, fermata and preparation |
 | B: Con fuoco launch | 25–28 | 25–26; 27–28 | Bass sweeps, alternating intervals, relaxed coordination |
 | B: expansion and withdrawal | 29–36 | 29–30; 31–32; 33–34; 35–36 | Melody within figuration, chromatic changes, first 6/8 exit |
 | B: relaunch | 37–40 | 37–38; 39–40 | Compare with 25–28; learn its different continuation |
 | B: sequential climb | 41–44 | 41–42; 43–44 | Harmonic blocks, bass destinations and naturals |
 | B: dissolve and return | 45–48 | 45–46; 47–48 | Tied melody, moving bass, 6/8 and release into Tempo I |
-| A′: varied return | 49–56 | 49–50; 51–52; 53–54; 55–56 | New entry, seven-note run and rewritten answer |
-| A′: decorated answer | 57–64 | 57–58; 59–60; 61–62; 63–64 | Compare with 9–16; distinguish the entrance |
-| A′: final closing sentence | 65–70 | 65–66; 67–68; 69–70 | Nested small-note lead-in and G-sharp at 68; final destination |
-| Ending | 71–74 | 71–72; 73–74 | Quiet release and the two different final arpeggios |
+| A′: varied return | 49–56 | 49–52; 53–56 | New entry, seven-note run and rewritten answer |
+| A′: decorated answer | 57–64 | 57–60; 61–64 | Compare with 9–16; distinguish the entrance |
+| A′: final closing sentence | 65–70 | 65–68; 69–70 | Nested small-note lead-in and G-sharp at 68; final destination |
+| Ending | 71–74 | 71–74 | Quiet release and the two different final arpeggios |
 
 ## Proposed acquisition order
 
@@ -101,9 +107,9 @@ formal boundaries. Shorten dense chunks if recall or physical ease deteriorates.
    and accompaniment separately. Coordinate slowly, listening for a sustained
    melody above even, quiet triplets. For ornaments, learn the landing note,
    then the lead-in, then reconnect the phrase.
-2. **73–74 → 71–72.** Secure the ending early. After learning 71–72, connect
-   **71–74 in printed order**. Name the two final harmonies and their different
-   arpeggio notes; a relaxed ending is more useful than a rushed full run.
+2. **71–74.** Secure the ending early as one four-measure chunk. Isolate the
+   arpeggios in 73–74, then recall 71–74 in printed order. Name the two final
+   harmonies and their different arpeggio notes.
 3. **49–56 → 57–64 → 65–70.** Compare each return against its opening partner.
    Explicitly learn changed notes at 49, 54–56 and 68. Recall a return from its
    own starting point before trying to reach it through the storm.
@@ -121,7 +127,7 @@ Every chunk gets visible study and hidden recall, default **three repetitions
 of each**, followed by **two section connections** once a previous chunk exists.
 Connections grow only within the current section. The course does not demand a
 run from the opening for each new storm chunk. The full proposed schedule has
-**114 assignments**. Repetitions are editable. They can be earned from recorded pitch checks or
+**78 assignments**. Repetitions are editable. They can be earned from recorded pitch checks or
 explicit self-assessment; musical interpretation remains a separate judgement.
 
 Boundary drills: **7–10, 15–18, 23–26, 27–30, 35–38, 39–42, 43–46, 47–50,
@@ -129,7 +135,7 @@ Boundary drills: **7–10, 15–18, 23–26, 27–30, 35–38, 39–42, 43–46,
 (withdrawal to relaunch), and **47–50** (storm to Tempo I). Name the next entry,
 key and character before starting; do not bridge these by reflex alone.
 
-Use independent starts at **pickup, 9, 17, 25, 29, 37, 41, 45, 49, 57, 65 and 73**.
+Use independent starts at **pickup, 9, 17, 25, 29, 37, 41, 45, 49, 57, 65 and 71**.
 A suggested review sequence is to revisit these later in the same session, on the
 next day, and after several days, mixing quiet and storm material. This is practice
 guidance; randomized starts and spaced-review scheduling are not implemented.

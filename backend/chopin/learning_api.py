@@ -6,7 +6,7 @@ import json
 from fastapi import HTTPException, Depends, Request
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
-from .learning import BUNDLES, DEFAULTS, Learning, LearningSelection
+from .learning import BUNDLES, DEFAULTS, Learning, LearningSelection, desktop_lesson
 from .learning_source import reviewed_reference
 from .learning_transfer import MAX_BYTES, export_progress, merge_progress
 
@@ -154,7 +154,7 @@ def attach_learning_routes(app, selection: LearningSelection):
         def merge():
             with selection_lock:
                 return merge_progress(selection.profile_store, doc, token=body.get('token'),
-                                      decisions=body.get('decisions'))
+                                      decisions=body.get('decisions'), load_lesson=desktop_lesson)
         return await run_in_threadpool(merge)
 
     @app.get('/api/learning/{piece}')

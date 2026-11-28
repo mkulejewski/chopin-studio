@@ -30,6 +30,10 @@ exposed by each host.
 | Progress and sharing | Tracks piece and measure time, recurring differences, recall history, technical objectives and attributed problem time. Saves the [repertoire summary](PROGRESS.md#my-repertoire-export) at shutdown. Also exports recordings, comparisons, reports and manual Learning progress. | Persists Learning profiles, manual flags, device preferences and a short per-piece objective in app-private storage. Compatible manual learnt flags can be imported or exported through Android's document picker and share sheet. It has no shutdown repertoire summary or Practice history export. |
 | Optional integrations and backup | Core workflows are local. Optional browser speech and user-requested cloud reports have separate disclosures. The local data directory can be backed up. | The app runs offline and excludes its app data from Android system backup and device transfer. Use the manual Learning progress exchange to move compatible flags. |
 
+The Linux Nocturne Op. 15 No. 1 course uses four-measure chunks in its opening
+and return. Android uses its bundled 37-chunk plan. Manual flags transfer only
+between matching ranges. See the [Linux Nocturne plan](nocturne_op15_no1_learning.md#chunk-division).
+
 The [Learning progress format](LEARNING_PROGRESS_FORMAT.md) describes what the
 two platforms can exchange today. It does not synchronize recordings, automatic
 stages, notes or technical objectives. See [remaining acceptance](#packaging-scope-and-remaining-acceptance)

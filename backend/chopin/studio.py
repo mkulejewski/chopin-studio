@@ -39,7 +39,8 @@ class Studio:
         self.recorder = Recorder(self.store, platform.microphone)
         self.jobs = Jobs(self.store, renderer=platform.renderer,
                          hardware_audio=platform.hardware_audio, midi_output=platform.midi_output)
-        self.learning = LearningSelection(self.store, self.recorder, auto_continue_reviews_and_peeks=True)
+        self.learning = LearningSelection(self.store, self.recorder, auto_continue_reviews_and_peeks=True,
+                                          desktop_plan=True)
         self.certification = ScoreCertification(self.store, self.recorder, self.learning.lock)
         self.live = LiveFollowing(self.store, self.recorder)
         self.midi = MidiInput(self.recorder, platform.midi_input) if platform.midi_input else None

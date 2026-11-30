@@ -30,3 +30,5 @@ android/**/build/
 *.keystore
 *.apk
 frontend/dist-mobile/
+
+output/digital-studio*/

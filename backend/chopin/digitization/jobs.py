@@ -1,0 +1,102 @@
+"""Resumable, edition-bound jobs. Raw engine outputs are never reused for writes."""
+import fcntl
+import hashlib
+import json
+import shutil
+import uuid
+from pathlib import Path
+
+from .engines import digest, render, save_json, transcribe
+
+
+def prepare(root, source, piece, edition, first, last, settings):
+    if not edition.strip():
+        raise ValueError("Identify the source edition before processing")
+    if not source.is_file() or not 1 <= first <= last or last - first >= 64:
+        raise ValueError("Select a mapped source PDF and 1–64 pages")
+    root.mkdir(parents=True, exist_ok=True, mode=0o700)
+    sha = digest(source)
+    identity = dict(piece_id=piece["id"], composer=piece["composer"], volume_id=piece["volume_id"],
+                    edition=edition, pdf_sha256=sha, first=first, last=last, settings=settings,
+                    pipeline=1)
+    key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+    folder = root / key
+    folder.mkdir(exist_ok=True)
+    sources = root / "sources"
+    sources.mkdir(exist_ok=True)
+    pdf = sources / (sha + ".pdf")
+    if not pdf.exists():
+        temp = sources / uuid.uuid4().hex
+        try:
+            shutil.copyfile(source, temp)
+            if digest(temp) != sha:
+                raise ValueError("Source changed during acquisition")
+            temp.replace(pdf)
+        finally:
+            temp.unlink(missing_ok=True)
+    with (folder / "prepare.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if not (folder / "job.json").exists():
+            save_json(folder / "job.json", {**identity, "id": key, "status": "queued", "engines": {}})
+    return folder
+
+
+def execute(folder):
+    folder = Path(folder).resolve()
+    with (folder / "worker.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        job = json.loads((folder / "job.json").read_text())
+        cancelled = (folder / "cancel").exists
+
+        def status(value):
+            job["status"] = value
+            save_json(folder / "job.json", job)
+
+        try:
+            if shutil.disk_usage(folder).free < (512 + 48 * (job["last"] - job["first"] + 1)) << 20:
+                raise ValueError("Insufficient free disk space")
+            if "geometry" not in job:
+                status("rendering")
+                source = folder.parent / "sources" / (job["pdf_sha256"] + ".pdf")
+                if digest(source) != job["pdf_sha256"]:
+                    raise ValueError("Source snapshot fingerprint changed")
+                job["geometry"] = render(source, job["first"], job["last"], folder, job["settings"], cancelled)
+            pages = [folder / f"page-{p['page']:04d}.png" for p in job["geometry"]]
+            for engine in ("audiveris", "homr"):
+                if job["engines"].get(engine, {}).get("raw_sha256"):
+                    continue
+                status(engine)
+                attempt = folder / (engine + "-" + uuid.uuid4().hex)
+                attempt.mkdir()
+                try:
+                    result = transcribe(engine, pages, attempt, cancelled)
+                except InterruptedError:
+                    raise
+                except Exception as exc:
+                    result = {"error": str(exc) if isinstance(exc, (ValueError, TimeoutError)) else type(exc).__name__}
+                job["engines"][engine] = {"attempt": attempt.name, **result}
+                save_json(folder / "job.json", job)
+            if all(job["engines"][k].get("xml_sha256") for k in ("audiveris", "homr")):
+                from .comparison import compare
+                files = [folder / job["engines"][k]["attempt"] / "normalized.xml" for k in ("audiveris", "homr")]
+                issues = compare(*files)
+                save_json(folder / "issues.json", issues)
+                if not (folder / "candidate.musicxml").exists():
+                    shutil.copyfile(files[0], folder / "candidate.musicxml")
+                job["issue_count"] = len(issues)
+                status("needs review")
+            else:
+                status("failed")
+        except (KeyboardInterrupt, InterruptedError):
+            status("cancelled")
+            if not cancelled():
+                raise
+        except Exception as exc:
+            job["error"] = str(exc) if isinstance(exc, ValueError) else type(exc).__name__
+            status("failed")
+        return job
+
+
+if __name__ == "__main__":
+    import sys
+    execute(Path(sys.argv[1]))

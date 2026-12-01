@@ -108,9 +108,7 @@ test("touch library filtering, favourites, learning and diagnostics", async ({
 }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Library", exact: true }).tap();
-  await page
-    .getByRole("combobox", { name: "Filter library" })
-    .selectOption("Waltzes");
+  await page.getByRole("button", { name: "Waltzes", exact: true }).tap();
   await expect(
     page.getByRole("heading", { name: "Waltz", exact: true }).first(),
   ).toBeVisible();
@@ -207,9 +205,7 @@ test("PDF import, touch pages, pinch, pan, opening page and fullscreen", async (
       "PDF imported. Set the piece page ranges using its edit button.",
     ),
   ).toBeVisible();
-  await page
-    .getByRole("combobox", { name: "Filter library" })
-    .selectOption("Nocturnes");
+  await page.getByRole("button", { name: "Nocturnes", exact: true }).tap();
   await page
     .getByRole("button", { name: "Edit Nocturne Op. 9 · No. 1", exact: true })
     .tap();

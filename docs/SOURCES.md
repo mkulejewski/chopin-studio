@@ -98,3 +98,5 @@ reproduction. Reviewed Learning/pilot builders and page-link application instead
 require their recorded source fingerprints. To review/apply the later page-map
 manifest, follow [Reviewed page links](REVIEWED_PAGE_LINKS.md); basic indexing
 alone installs opening links.
+
+Library supports additional named editions, provenance, PDF volumes and single-work sources. The local OMR inventory resolves the actual file and edition for each mapped work. [Catalogue audit](DIGITAL_SCORE_AUDIT.md)

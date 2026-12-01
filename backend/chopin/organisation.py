@@ -53,7 +53,7 @@ def organise(store,session_id,force=False,*,cancel=None):
             if event.get('kind')=='piece_context':contexts.append((event['t'],event.get('piece_id')))
             yield event
     notes=performance_notes(contextual_events())
-    recognizer=Recognizer(preferred_references(store.query('SELECT * FROM symbolic_scores')))
+    recognizer=Recognizer(preferred_references(store.query('SELECT * FROM practice_scores')))
     segments=[]
     cooldown=store.setting('separation_cooldown',20)
     ranges = candidate_ranges(notes,session[0]['duration'],cooldown,recognizer)

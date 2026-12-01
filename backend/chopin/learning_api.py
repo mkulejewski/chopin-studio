@@ -92,7 +92,7 @@ def attach_learning_routes(app, selection: LearningSelection):
     app.state.learning = selection.current
 
     def check(piece):
-        if piece not in BUNDLES:
+        if piece not in selection.pieces:
             raise HTTPException(404, 'This piece needs in-depth model lesson analysis and edition review before proper Learning. No approved lesson exists yet.')
 
     # Resolve, then serialize and recheck selection in the endpoint itself.
@@ -119,10 +119,11 @@ def attach_learning_routes(app, selection: LearningSelection):
     def catalogue():
         with selection_lock:
             from .learning import lesson
+            bundles = [selection.store.setting("studio_lesson_"+p) or lesson(p) for p in selection.pieces]
             return {'selected_piece': selection.current.piece_id,
                     'pieces': [{'piece_id': bundle['piece_id'], 'title': bundle['title'],
-                                'certification_available': reviewed_reference(bundle)}
-                               for bundle in map(lesson, BUNDLES)]}
+                                'certification_available': reviewed_reference(bundle) and bundle['piece_id'] in BUNDLES, 'reviewed_lesson': reviewed_reference(bundle)}
+                               for bundle in bundles]}
 
     @app.post('/api/learning/selection')
     def select_piece(choice: PieceChoice):
@@ -154,7 +155,7 @@ def attach_learning_routes(app, selection: LearningSelection):
         def merge():
             with selection_lock:
                 return merge_progress(selection.profile_store, doc, token=body.get('token'),
-                                      decisions=body.get('decisions'), load_lesson=desktop_lesson)
+                                      decisions=body.get('decisions'), pieces=selection.pieces, load_lesson=lambda p: selection.store.setting("studio_lesson_"+p) or desktop_lesson(p))
         return await run_in_threadpool(merge)
 
     @app.get('/api/learning/{piece}')
@@ -171,7 +172,9 @@ def attach_learning_routes(app, selection: LearningSelection):
         if format == 'musicxml':
             from .learning_score import attack_score_xml
             return Response(attack_score_xml(learning.lesson()), media_type='application/vnd.recordare.musicxml+xml',
-                            headers={'Content-Disposition': f'attachment; filename="{BUNDLES[piece].stem}_paderewski_attacks.musicxml"'})
+                            headers={'Content-Disposition': f'attachment; filename="{(BUNDLES[piece].stem + "_paderewski") if piece in BUNDLES else piece}_attacks.musicxml"'})
+        if learning.studio_bundle:
+            return learning.lesson()
         return FileResponse(BUNDLES[piece], media_type='application/json', filename=f'{BUNDLES[piece].stem}_paderewski_learning.json')
 
     @app.put('/api/learning/{piece}')

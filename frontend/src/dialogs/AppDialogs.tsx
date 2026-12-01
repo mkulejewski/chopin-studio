@@ -21,6 +21,7 @@ type Props = {
   run: (action: () => Promise<unknown>) => Promise<void>;
   refresh: () => Promise<void>;
   setEdit: React.Dispatch<React.SetStateAction<Piece | null>>;
+  pieces: Piece[];
   volumes: Volume[];
   settings: Settings;
   setSettings: React.Dispatch<React.SetStateAction<Settings>>;
@@ -42,6 +43,7 @@ export function AppDialogs({
   run,
   refresh,
   setEdit,
+  pieces,
   volumes,
   settings,
   setSettings,
@@ -73,7 +75,9 @@ export function AppDialogs({
               : modal === "stop"
                 ? "Finish this session?"
                 : modal === "edit"
-                  ? "Your piece, your notes"
+                  ? edit?.id
+                    ? "Your piece, your notes"
+                    : "Add piece"
                   : "Settings & piano diagnostics"}
           </h2>
           <TouchButton
@@ -149,6 +153,7 @@ export function AppDialogs({
             refresh={refresh}
             setModal={setModal}
             setEdit={setEdit}
+            pieces={pieces}
             volumes={volumes}
             busy={busy}
           />

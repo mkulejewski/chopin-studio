@@ -31,7 +31,7 @@ export function LearningWorkspace({
   settings,
   onError,
   onLibrary,
-  onCertification,
+  ruleFocus,
   pieceId,
   choices,
   switching,
@@ -50,6 +50,24 @@ export function LearningWorkspace({
   const [scoreControlsHost, setScoreControlsHost] =
     useState<HTMLDivElement | null>(null);
   const [data, setData] = useState<Snapshot | null>(null);
+  const viewedRule = useRef<typeof ruleFocus>(null);
+  useEffect(() => {
+    if (
+      !data ||
+      ruleFocus?.pieceId !== pieceId ||
+      viewedRule.current === ruleFocus
+    )
+      return;
+    const row = workspace.current?.querySelector<HTMLElement>(
+      `[data-rule-id="${CSS.escape(ruleFocus.noteId)}"][data-correction="${ruleFocus.correction}"]`,
+    );
+    if (!row) return;
+    const details = row.closest("details");
+    if (details) details.open = true;
+    row.focus();
+    row.scrollIntoView({ block: "center" });
+    viewedRule.current = ruleFocus;
+  }, [data, pieceId, ruleFocus]);
   useReviewMistakeSound(data);
   const [busy, setBusy] = useState(false);
   const [peek, setPeek] = useState(false);
@@ -588,7 +606,13 @@ export function LearningWorkspace({
               original reference.
             </p>
             {(data.profile.corrections || []).map((correction) => (
-              <div className="learning-rule" key={correction.note_id}>
+              <div
+                className="learning-rule"
+                key={correction.note_id}
+                tabIndex={-1}
+                data-rule-id={correction.note_id}
+                data-correction="true"
+              >
                 <span>
                   Measure {correction.measure}:{" "}
                   {noteName(correction.original_pitch)} →{" "}
@@ -622,7 +646,13 @@ export function LearningWorkspace({
               time.
             </p>
             {data.profile.variants.map((v) => (
-              <div className="learning-rule" key={v.note_id}>
+              <div
+                className="learning-rule"
+                key={v.note_id}
+                tabIndex={-1}
+                data-rule-id={v.note_id}
+                data-correction="false"
+              >
                 <span>
                   Measure {v.measure}: {noteName(v.original_pitch)} →{" "}
                   {v.action === "omit" ? "omitted" : noteName(v.pitch)}.{" "}
@@ -704,18 +734,6 @@ export function LearningWorkspace({
               </a>
             </p>
           </details>
-          {data.automatic_ready && (
-            <details className="learning-card">
-              <summary>Score tools</summary>
-              <Button
-                className="secondary"
-                disabled={busy || !!data.active}
-                onClick={() => onCertification(pieceId)}
-              >
-                Score certification
-              </Button>
-            </details>
-          )}
           <details className="learning-card">
             <summary>Recent attempts</summary>
             {data.history.map((h) => (

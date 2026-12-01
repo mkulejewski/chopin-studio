@@ -121,7 +121,10 @@ class PieceUpdate(BaseModel):
     genre: str = Field(min_length=1, max_length=80)
     opus: str = Field(max_length=80)
     musical_key: str = Field(max_length=80)
-    volume_id: str
+    volume_id: str | None = None
+    composer: str = Field(default="Frédéric Chopin", min_length=1, max_length=160)
+    collection: str = Field(default="", max_length=200)
+    parent_id: str | None = Field(default=None, max_length=100)
     start_page: int | None = Field(default=None, ge=1)
     end_page: int | None = Field(default=None, ge=1)
     printed_page: str = Field(default="", max_length=40)

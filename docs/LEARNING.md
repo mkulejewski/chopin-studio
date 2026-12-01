@@ -176,7 +176,8 @@ progress; old evidence remains historical.
 - [ ] Adaptive chunk splitting and workload suggestions.
 - [ ] Harmonic annotations, fingering notes and silent study tasks.
 - [ ] Optional MIDI demonstration, with playback excluded from evaluated input.
-- [ ] A lesson authoring/review interface and explicitly provisional algorithmic plans.
+- [x] Library-based authoring and explicit review of proposed chunks for supported piano notation.
+- [ ] Authoring special evaluation rules for grace notes, ornaments and repeated sections.
 - [ ] Automatic failed-attempt segmentation, richer substitution explanations and
       evidence playback directly from each discrepancy.
 - [ ] Optional elementary rhythmic-order checks; no rhythm grading in this version.
@@ -472,8 +473,7 @@ In Linux build-backward review, a correct unassisted recall from the rewind poin
 
 ## Score certification
 
-Use **Score certification** on an eligible piece in Score Library or
-under **Score tools** below the main Learning controls. The exact reviewed
+Use **MIDI read-through** on an eligible piece in Score Library. The exact reviewed
 Paderewski PDF is required to begin. Set **From** and **Through** to select any
 inclusive measure range. **Use learned range** fills the contiguous prefix
 covered by completed both-hands hidden stages, including the pickup where
@@ -553,3 +553,5 @@ Score certification page offers **Approve full score for Android**. Select
 **Export approved Android content** to use that revision when packaging the
 phone app. Changes to the effective corrections require another compatible
 approval. See [Android content preparation](ANDROID_PORT.md#approve-and-prepare-a-fixed-musical-snapshot).
+
+Linux score certification starts in the Library. MIDI read-throughs supply supplementary performance evidence. Studio visual decisions and personal note adaptations have separate records. A reviewed Library score can supply a new lesson after explicit approval of the teaching sections and chunks. For a supported revision of an existing lesson, the migration preview shows changed measures per staff and asks what to do with each personal rule before accepting. Affected automatic passes require reassessment. Compatible passes, manual learnt marks and historical attempts are preserved. [Studio guide](DIGITAL_SCORE_STUDIO.md)

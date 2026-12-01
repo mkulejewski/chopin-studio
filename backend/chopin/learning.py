@@ -41,6 +41,7 @@ class Learning:
     def __init__(self, store, recorder, piece_id='e25-1', *, profile_store=None, source=None,
                  config_defaults=DEFAULTS, auto_continue_reviews_and_peeks=False, desktop_plan=False):
         self.piece_id = piece_id
+        self.studio_bundle = store.setting("studio_lesson_"+piece_id) if desktop_plan else None
         self.store, self.recorder = store, recorder
         self.profile_store = profile_store or store
         self.config_defaults = config_defaults
@@ -63,6 +64,8 @@ class Learning:
         store.execute("UPDATE learning_attempts SET status='interrupted' WHERE status='recording' AND piece_id=?", (piece_id,))
 
     def lesson(self):
+        if self.studio_bundle:
+            return self.studio_bundle
         if self.desktop_plan:
             return desktop_lesson(self.piece_id)
         return lesson() if self.piece_id == 'e25-1' else lesson(self.piece_id)
@@ -71,7 +74,12 @@ class Learning:
         return reviewed_reference(self.lesson()) and self.source.automatic_ready(self.lesson())
 
     def profile(self):
-        return load_profile(self.profile_store, self.lesson(), config_defaults=self.config_defaults)
+        profile=load_profile(self.profile_store, self.lesson(), config_defaults=self.config_defaults)
+        if self.studio_bundle:
+            sequence=stages(profile["chunks"],self.studio_bundle)
+            while profile["stage_index"]<len(sequence) and sequence[profile["stage_index"]]["id"] in profile["completed"]:
+                profile["stage_index"]+=1
+        return profile
 
     def save(self, profile):
         save_profile(self.profile_store, self.lesson(), profile)
@@ -841,10 +849,12 @@ class LearningSelection:
         self.desktop_plan = desktop_plan
         self.auto_continue_reviews_and_peeks = auto_continue_reviews_and_peeks
         self.source = source
-        self.pieces = pieces
+        self.pieces = dict(pieces) if isinstance(pieces, dict) else pieces
+        if desktop_plan and isinstance(self.pieces,dict):
+            self.pieces.update(dict.fromkeys(store.setting("studio_lesson_ids", [])))
         self.lock = threading.RLock()
         selected = self.profile_store.setting('learning_piece', 'e25-1')
-        if selected not in pieces:
+        if selected not in self.pieces:
             selected = next(iter(pieces))
         self.current = self.controller(selected)
         self.controllers = {selected: self.current}

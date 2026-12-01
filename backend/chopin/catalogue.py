@@ -79,8 +79,11 @@ def seed_catalogue(store):
                           (ident, title, genre, opus, key, VOLUME_IDS[genre]))
     seed_repertoire(store)
 
-def catalogue_path(genre, opus):
-    return 'Chopin/' + genre + '/' + ('Op ' if opus[0].isdigit() else '') + opus.replace(' · ', ' ').replace('.', '').strip()
+def catalogue_path(genre, opus, composer='Frédéric Chopin', title=''):
+    name = 'Chopin' if composer == 'Frédéric Chopin' else composer
+    if not opus:
+        return '/'.join((name, genre, title))
+    return name + '/' + genre + '/' + ('Op ' if opus[0].isdigit() else '') + opus.replace(' · ', ' ').replace('.', '').strip()
 
 
 def seed_repertoire(store):

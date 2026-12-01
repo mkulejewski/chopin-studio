@@ -28,6 +28,18 @@ def navigation_map(store, reference):
     """Use the matched edition's map; keep subsequent manual calibration effective."""
     pid=reference['piece_id']
     saved=store.query('SELECT measure,pdf_page FROM page_maps WHERE piece_id=? ORDER BY measure',(pid,))
+    approval = store.query(
+        "SELECT active,evidence FROM studio_approvals WHERE reference_id=?",
+        (reference.get("id"),),
+    )
+    if approval:
+        if not approval[0]["active"]:
+            return []
+        evidence = json.loads(approval[0]["evidence"])
+        baseline = evidence.get("legacy_page_map")
+        if baseline is not None and saved != baseline:
+            return saved
+        return evidence.get("reviewed_page_map", [])
     if not reference.get('id','').startswith('scan-reviewed-'):
         return saved
     review=reviewed_metadata(store.root/'references'/reference.get('filename',''))

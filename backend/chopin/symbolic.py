@@ -100,7 +100,7 @@ def import_reference(store,piece_id,data,suffix,source='User supplied',licence='
 
 
 def reference_info(store,piece_id=None):
-    return store.query('SELECT id,piece_id,filename,source,licence,edition,quality,created FROM symbolic_scores'+(' WHERE piece_id=?' if piece_id else ''),(piece_id,) if piece_id else ())
+    return store.query('SELECT id,piece_id,filename,source,licence,edition,quality,created, EXISTS(SELECT 1 FROM practice_scores ps WHERE ps.id=symbolic_scores.id) AS active_practice FROM symbolic_scores'+(' WHERE piece_id=?' if piece_id else ''),(piece_id,) if piece_id else ())
 
 
 def annotate_reference_staves(notes, path):

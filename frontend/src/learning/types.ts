@@ -131,11 +131,12 @@ export type LearningProps = {
   settings: Settings;
   onError: (error: unknown) => void;
   onLibrary: () => void;
-  onCertification: (pieceId: string) => void;
   onPieceChange: (pieceId: string) => void;
+  ruleFocus?: { pieceId: string; noteId: string; correction: boolean } | null;
 };
 export type LessonChoice = {
   piece_id: string;
   title: string;
+  reviewed_lesson?: boolean;
   certification_available: boolean;
 };

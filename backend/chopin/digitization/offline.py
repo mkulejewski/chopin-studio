@@ -1,4 +1,5 @@
 """Linux worker entry point. Forbid socket creation, then replace this process."""
+
 import ctypes
 import errno
 import os
@@ -9,7 +10,7 @@ import sys
 def main():
     lib = ctypes.CDLL("libseccomp.so.2")
     lib.seccomp_init.restype = ctypes.c_void_p
-    ctx = ctypes.c_void_p(lib.seccomp_init(0x7fff0000))  # SCMP_ACT_ALLOW
+    ctx = ctypes.c_void_p(lib.seccomp_init(0x7FFF0000))  # SCMP_ACT_ALLOW
     if not ctx:
         raise RuntimeError("Cannot initialize offline engine policy")
     # Deny new network connections, including through a proxy. Local file IO is sufficient.

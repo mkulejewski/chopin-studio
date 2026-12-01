@@ -149,7 +149,7 @@ test("choose a certification range, inspect live MIDI and review a paused take",
   ).toHaveCount(0);
   await page
     .locator(`[data-piece-id="${piece}"]`)
-    .getByRole("button", { name: "Score certification", exact: true })
+    .getByRole("button", { name: "MIDI read-through", exact: true })
     .click();
   await expect(
     page.getByRole("heading", { name: "Score certification" }),
@@ -216,8 +216,12 @@ test("choose a certification range, inspect live MIDI and review a paused take",
     exact: true,
   });
   await expect(link).toBeHidden();
-  await page.getByText("Score tools", { exact: true }).click();
-  await link.click();
+  await page.getByRole("button", { name: "Library", exact: true }).click();
+  await page.getByRole("button", { name: "All", exact: true }).click();
+  await page
+    .locator(`[data-piece-id="${piece}"]`)
+    .getByRole("button", { name: "MIDI read-through", exact: true })
+    .click();
   await expect(
     page.getByRole("heading", { name: "Certification review" }),
   ).toBeVisible();
@@ -314,7 +318,7 @@ test("show all hand-entered corrections together and navigate by measure", async
   await page.getByRole("button", { name: "All", exact: true }).click();
   await page
     .locator('[data-piece-id="e25-1"]')
-    .getByRole("button", { name: "Score certification", exact: true })
+    .getByRole("button", { name: "MIDI read-through", exact: true })
     .click();
   const review = page.getByRole("region", { name: "Certification review" });
   await expect(review.getByText("Lower staff · E4 → E♭4")).toBeVisible();

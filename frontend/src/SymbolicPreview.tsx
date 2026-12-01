@@ -25,9 +25,17 @@ export function SymbolicPreview({
         let quality = referenceQuality;
         if (!id) {
           const refs = await api<
-            { id: string; quality: string; filename: string }[]
+            {
+              id: string;
+              quality: string;
+              active_practice?: number;
+              filename: string;
+            }[]
           >(`/pieces/${pieceId}/references`);
-          const scores = refs.filter((ref) => ref.filename.endsWith(".musicxml"));
+          const scores = refs.filter(
+            (ref) =>
+              ref.active_practice !== 0 && ref.filename.endsWith(".musicxml"),
+          );
           const score =
             scores.find((ref) => ref.quality === "verified") ??
             scores.find((ref) => ref.quality === "provisional");

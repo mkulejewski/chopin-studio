@@ -252,3 +252,5 @@ extra and runs independent backend/frontend/browser jobs; no hardware, private
 fixtures or cloud credentials are required.
 
 Scan-reviewed Practice references carry fingerprint-bound review sidecars beside their derived MusicXML. For corrected bar layouts, `reference_review.navigation_map` resolves the matched edition's page boundaries for both direct and tempo-estimated live turns. The pre-installation global map is retained as a baseline, not overwritten; subsequent explicit calibration takes precedence. A missing/invalid review or a different selected score volume withholds automatic turns for that derived reference. Review descriptors and the narrowed completed batch are documented in [the counterpart audit](LIBRARY_COUNTERPART_AUDIT.md).
+
+Linux Digital Score Studio stores content-addressed source snapshots and independent engine attempts on disk. SQLite migration 009 adds work hierarchy, revision history and explicit Practice approvals. [Processing and review](DIGITAL_SCORE_STUDIO.md)

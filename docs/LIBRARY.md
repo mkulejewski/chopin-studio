@@ -1,12 +1,12 @@
 # Scores, repertoire and digital references
 
-Reviewed against the working tree on 2026-11-12. The catalogue contains **44 Chopin works**, grouped by composer, genre and opus/catalogue number. It is a personal starter repertoire, not a complete catalogue of Chopin or of every work in the source volumes.
+The starter catalogue contains **44 Chopin works**. Add any composer, genre or collection. You can link a movement to its parent work while keeping its own recordings, score and Learning progress.
 
 ## Learnt repertoire
 
 On Linux, a **Learnt** bookmark appears on cards with a saved personal learning level or the **Largely forgotten** flag. You can edit either in the piece editor. Learning lesson progress is tracked separately.
 
-The Library starts in **Score Library** with **Learnt** selected. Choose **All** to show the current catalogue. Both views also apply the search and the selected Library filter. A complete Chopin catalogue and a separate **Whitelisted** view are [planned](TODO.md#scores-editions-and-comparison).
+Score Library initially selects **Chopin** and **Learnt**. Composer choice persists. Choose **All** in the status row to see every status for the selected composer or **Clear all** for the whole catalogue. Search, composer, genre, status and score tags work together. Multiple tags match any selected tag.
 
 ## Performance summary
 
@@ -24,7 +24,7 @@ Obtain a PDF through permitted access or use your own copy. Library → the rele
 
 For each piece, use its edit button to set the first and last **PDF page, counted from 1**, inclusive. Include covers in this count. The printed first-page label is separate text and is never a PDF index. Both range endpoints must be supplied together. Without a range, the viewer exposes the whole volume. Replacing a PDF may change pagination: recheck linked pieces and page maps.
 
-Title, genre, opus, key, linked volume, notes, favourite, learning status, personal mastery, liking, forgotten flag, intention and preferred-edition text are editable. Preferred-edition text does not edit a volume's bibliographic metadata or establish edition equivalence. Practice opens at the piece’s first configured PDF page, or page 1 without a range, whenever the score is opened, Practice is re-entered or the browser is reloaded. The last viewed page does not choose the opening page. Zoom, crop and one/two-page reading preferences remain saved independently per piece. Learning retains its lesson-controlled navigation. A full bibliographic/edition editor and comprehensive volume indexing remain future work.
+Title, composer, genre, opus, key, collection, parent work, linked volume, notes, favourite, learning status, personal mastery, liking, forgotten flag, intention and preferred-edition text are editable. Use Score editions & volumes to add a named source with provenance. Practice opens at the piece's first configured PDF page or page 1 without a range. Zoom, crop and page layout are saved per piece. Learning uses lesson-controlled navigation.
 
 ## Digital references
 
@@ -53,15 +53,15 @@ comes from the Learning catalogue, independently of the Library's editable learn
 status or personal mastery. Every new Learning piece must use its Library piece ID
 so this link appears automatically; see [Adding another piece](LEARNING.md#adding-another-piece).
 
-Eligible cards also offer **Score certification**. It opens a separate
+Eligible cards also offer **MIDI read-through**. It opens a separate
 MIDI read-through and note review to check the digital counterpart against a
 verbatim reading from your Paderewski copy. Opening it leaves the selected
 Learning lesson in place. [Score certification guide](LEARNING.md#score-certification)
 
 Measure-to-PDF-page links support experimental automatic turning. Use **Calibrate page** beside the PDF or the page-map editor under Machine references. The reviewed link manifest covers exact source fingerprints and deliberately withholds incompatible boundaries. [Following guide](AUTO_PAGE_TURNING.md) · [Reviewed links](REVIEWED_PAGE_LINKS.md)
 
-Learning uses a separate packaged, model-reviewed Aeolian Harp pitch/attack counterpart and requires the exact reviewed Paderewski PDF. It does not verify or replace the unreviewed reference used for general Practice. [Learning guide](LEARNING.md)
+Learning uses separately reviewed lesson plans and edition-bound pitch/attack counterparts. The packaged Aeolian Harp, Heroic and Nocturne plans remain available. [Learning guide](LEARNING.md)
 
-## Future score work
+## Digitize and review a score
 
-Automatic scan-to-MusicXML/OMR integration, complete edition-faithful transcription, coordinates for overlays on the original scan, missing-source acquisition and broader catalogue/bibliographic coverage remain deferred. Existing MusicXML import, reference-quality editing, page calibration and labelled MIDI references are implemented. See the consolidated [future-work checklist](TODO.md).
+Choose composer, repertoire status and genre independently. Multiple selected score tags match any selected tag. Clear all restores the whole catalogue. Add a piece before acquiring its PDF, or create a named edition and link the work to its volume. [Digital Score Studio](DIGITAL_SCORE_STUDIO.md)

@@ -8,6 +8,17 @@ import {
   Upload,
 } from "lucide-react";
 import React from "react";
+import { DigitalStudio } from "../digitization/DigitalStudio";
+import { FilterChips } from "../FilterChips";
+import {
+  chopin,
+  knownComposers,
+  libraryMatches,
+  newPiece,
+  tags,
+  learnt as isLearnt,
+  type Tag,
+} from "../libraryFilters";
 import { PieceSessions } from "../PieceSessions";
 import { RecordingsLibrary } from "../RecordingsLibrary";
 import { References } from "../References";
@@ -32,10 +43,6 @@ type Props = {
   setReviewSegment: React.Dispatch<React.SetStateAction<string | null>>;
   search: string;
   setSearch: React.Dispatch<React.SetStateAction<string>>;
-  filter: string;
-  setFilter: React.Dispatch<React.SetStateAction<string>>;
-  learntOnly: boolean;
-  setLearntOnly: (learntOnly: boolean) => void;
   volumes: Volume[];
   run: (action: () => Promise<unknown>) => Promise<void>;
   refresh: () => Promise<void>;
@@ -44,6 +51,11 @@ type Props = {
   learningPieceIds: string[];
   certificationPieceIds: string[];
   onCertification: (pieceId: string) => void;
+  onLearningRule: (
+    pieceId: string,
+    noteId: string,
+    correction: boolean,
+  ) => void;
   busy: boolean;
   setLearningPieceId: React.Dispatch<React.SetStateAction<string>>;
   setTab: (next: string) => void;
@@ -104,10 +116,6 @@ function PerformanceSummary({ performance }: { performance: Performance }) {
   );
 }
 
-function isLearnt(piece: Piece) {
-  return piece.mastery != null || Boolean(piece.forgotten);
-}
-
 function referenceCounts(piece: Piece) {
   const total = piece.reference_count ?? 0;
   if (!total) return "No digital scores";
@@ -140,10 +148,6 @@ export function LibraryPage({
   setReviewSegment,
   search,
   setSearch,
-  filter,
-  setFilter,
-  learntOnly,
-  setLearntOnly,
   volumes,
   run,
   refresh,
@@ -152,6 +156,7 @@ export function LibraryPage({
   learningPieceIds,
   certificationPieceIds,
   onCertification,
+  onLearningRule,
   busy,
   setLearningPieceId,
   setTab,
@@ -178,23 +183,97 @@ export function LibraryPage({
       });
     return () => controller.abort();
   }, [showCards, pieces]);
-  const filtered = pieces.filter(
-    (p) =>
-      (!learntOnly || isLearnt(p)) &&
-      (filter === "All pieces" ||
-        p.genre === filter ||
-        p.intent === filter ||
-        (filter === "Favourites" && p.favourite) ||
-        (filter === "Learning" && p.practice_status === "Learning")) &&
-      `${p.title} ${p.opus} ${p.musical_key}`
-        .toLowerCase()
-        .includes(search.toLowerCase()),
+  const [studioPiece, setStudioPiece] = React.useState<Piece | null>(null);
+  const [composer, setComposer] = React.useState(
+    () => localStorage.getItem("library-composer") ?? chopin,
   );
+  const [genre, setGenre] = React.useState("");
+  const [scope, writeScope] = React.useState(
+    () => sessionStorage.getItem("library-scope") ?? "Learnt",
+  );
+  function setScope(value: string) {
+    writeScope(value);
+    sessionStorage.setItem("library-scope", value);
+  }
+  const [selected, setSelected] = React.useState<Tag[]>([]);
+  const [editionForm, setEditionForm] = React.useState(false);
+  const [recordings, setRecordings] = React.useState(new Set<string>());
+  React.useEffect(() => {
+    if (!selected.includes("Recordings available")) return;
+    const controller = new AbortController();
+    void api("/recordings/library", { signal: controller.signal })
+      .then((data) => {
+        const ids = new Set<string>();
+        const sessionPiece = new Map<string, string>(
+          data.sessions.map((s: any) => [s.id, s.learning_piece_id]),
+        );
+        for (const s of data.sessions)
+          if (s.audio_sources?.length && s.learning_piece_id)
+            ids.add(s.learning_piece_id);
+        for (const seg of data.segments)
+          if (seg.audio_sources?.length)
+            ids.add(seg.piece_id ?? sessionPiece.get(seg.session_id));
+        if (!controller.signal.aborted) setRecordings(ids);
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted) fail(e);
+      });
+    return () => controller.abort();
+  }, [selected]);
+  function selectComposer(value: string) {
+    setComposer(value);
+    localStorage.setItem("library-composer", value);
+    setGenre("");
+  }
+  function clear() {
+    selectComposer("");
+    setScope("All");
+    setSelected([]);
+    setSearch("");
+  }
+  const composers = [
+    ...new Set([...knownComposers, ...pieces.map((p) => p.composer)]),
+  ];
+  const genres = [
+    ...new Set(
+      pieces
+        .filter((p) => !composer || p.composer === composer)
+        .map((p) => p.genre),
+    ),
+  ].sort();
+  const filtered = pieces.filter((p) =>
+    libraryMatches(
+      p,
+      composer,
+      genre,
+      scope,
+      search,
+      selected,
+      volumes.find((v) => v.id === p.volume_id),
+      learningPieceIds,
+      recordings,
+    ),
+  );
+  if (studioPiece)
+    return (
+      <DigitalStudio
+        piece={studioPiece}
+        openRule={(id, correction) =>
+          onLearningRule(studioPiece.id, id, correction)
+        }
+        volumes={volumes}
+        back={() => {
+          setStudioPiece(null);
+          void refresh().catch(fail);
+        }}
+        fail={fail}
+      />
+    );
   return (
     <section className="content">
       <div className="page-heading">
         <div>
-          <span className="eyebrow">A LIFETIME OF CHOPIN</span>
+          <span className="eyebrow">My repertoire</span>
           <h1>
             {libraryView === "scores"
               ? "Your score library."
@@ -207,17 +286,31 @@ export function LibraryPage({
           </p>
         </div>
         {libraryView === "scores" && (
-          <TouchButton
-            className="secondary"
-            onClick={() =>
-              document
-                .getElementById("volume-imports")
-                ?.scrollIntoView({ behavior: "smooth" })
-            }
-          >
-            <Upload size={19} />
-            Import a score
-          </TouchButton>
+          <div className="button-row">
+            <TouchButton
+              className="primary"
+              onClick={() => {
+                setScope("All");
+                setGenre("");
+                setSelected([]);
+                setSearch("");
+                openEdit(newPiece(composer));
+              }}
+            >
+              Add piece
+            </TouchButton>
+            <TouchButton
+              className="secondary"
+              onClick={() =>
+                document
+                  .getElementById("volume-imports")
+                  ?.scrollIntoView({ behavior: "smooth" })
+              }
+            >
+              <Upload size={19} />
+              Import a score
+            </TouchButton>
+          </div>
         )}
       </div>
       <div
@@ -274,53 +367,99 @@ export function LibraryPage({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
-            <select
-              aria-label="Filter library"
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-            >
-              {[
-                "All pieces",
-                "Favourites",
-                "Learning",
-                "Nocturnes",
-                "Études",
-                "Preludes",
-                "Waltzes",
-                "Polonaises",
-                "Mazurkas",
-                "Impromptus",
-                "Sonatas",
-                "Ballades",
-                "Review",
-                "Next",
-                "Planned",
-                "Dream",
-              ].map((f) => (
-                <option key={f}>{f}</option>
-              ))}
-            </select>
-            <div
-              className="button-row"
-              role="group"
-              aria-label="Repertoire scope"
-            >
-              <TouchButton
-                className={learntOnly ? "secondary" : "primary"}
-                aria-pressed={!learntOnly}
-                onClick={() => setLearntOnly(false)}
-              >
-                All
-              </TouchButton>
-              <TouchButton
-                className={learntOnly ? "primary" : "secondary"}
-                aria-pressed={learntOnly}
-                onClick={() => setLearntOnly(true)}
-              >
-                Learnt
-              </TouchButton>
-            </div>
+            <TouchButton className="secondary" onClick={clear}>
+              Clear all
+            </TouchButton>
           </div>
+          <FilterChips
+            label="Composers"
+            values={[...composers, ""]}
+            active={[composer]}
+            select={selectComposer}
+            display={(v) =>
+              v
+                ? knownComposers.includes(v)
+                  ? v.split(" ").at(-1)!
+                  : v
+                : "All composers"
+            }
+          />
+          <FilterChips
+            label="Repertoire scope"
+            values={[
+              "All",
+              "Learnt",
+              "Learning",
+              "Maintaining",
+              "Review",
+              "Next",
+              "Planned",
+              "Dream",
+            ]}
+            active={[scope]}
+            select={(v) => setScope(v === scope ? "All" : v)}
+          />
+          <FilterChips
+            label="Genres"
+            values={["", ...genres]}
+            active={[genre]}
+            select={(v) => setGenre(v === genre ? "" : v)}
+            display={(v) => v || "All genres"}
+          />
+          <FilterChips
+            label="Score tags"
+            values={[...tags]}
+            active={selected}
+            select={(v) => {
+              const tag = v as Tag;
+              setSelected((prev) =>
+                prev.includes(tag)
+                  ? prev.filter((x) => x !== tag)
+                  : [...prev, tag],
+              );
+            }}
+          />
+          <p role="status">
+            {filtered.length} of {pieces.length} works
+          </p>
+          <details>
+            <summary>Batch digitization</summary>
+            <p>
+              Queue the visible works with mapped PDF pages. Each work keeps its
+              own job and review queue.
+            </p>
+            <TouchButton
+              className="secondary"
+              disabled={
+                busy || !filtered.some((p) => p.start_page && p.end_page)
+              }
+              onClick={() =>
+                void run(async () => {
+                  const errors: string[] = [];
+                  for (const p of filtered.filter(
+                    (p) => p.start_page && p.end_page,
+                  )) {
+                    try {
+                      await api(
+                        "/digital-studio/pieces/" + p.id,
+                        json("POST", {
+                          first: p.start_page,
+                          last: p.end_page,
+                          volume_id: p.volume_id,
+                        }),
+                      );
+                    } catch (e) {
+                      errors.push(p.title + " " + p.opus + " · " + String(e));
+                    }
+                  }
+                  await refresh();
+                  if (errors.length) throw Error(errors.join("\n"));
+                })
+              }
+            >
+              Digitize mapped results
+            </TouchButton>
+          </details>
           {performance === "unavailable" && (
             <p role="status" className="empty-message">
               Performance scores are unavailable.
@@ -333,12 +472,17 @@ export function LibraryPage({
                 performance !== "unavailable" ? performance?.[p.id] : undefined;
               return (
                 <React.Fragment key={p.id}>
-                  {filtered.findIndex((x) => x.genre === p.genre) ===
-                    filtered.indexOf(p) && (
-                    <h2 className="genre-heading">Chopin / {p.genre}</h2>
+                  {filtered.findIndex(
+                    (x) => x.genre === p.genre && x.composer === p.composer,
+                  ) === filtered.indexOf(p) && (
+                    <h2 className="genre-heading">
+                      {p.composer} / {p.genre}
+                    </h2>
                   )}
                   <article className="piece-card" data-piece-id={p.id}>
-                    <span className="eyebrow">{p.genre}</span>
+                    <span className="eyebrow">
+                      {p.composer} · {p.genre}
+                    </span>
                     <h2>{p.title}</h2>
                     {isLearnt(p) && (
                       <span className="learnt-badge">
@@ -347,6 +491,25 @@ export function LibraryPage({
                     )}
                     <p className="piece-key">{p.musical_key}</p>
                     <p>{p.catalogue_path}</p>
+                    {(p.collection || p.parent_id) && (
+                      <p>
+                        {[
+                          p.collection,
+                          pieces.find((x) => x.id === p.parent_id)?.title,
+                        ]
+                          .filter(Boolean)
+                          .join(" / ")}
+                      </p>
+                    )}
+                    <p>
+                      {[
+                        p.practice_status,
+                        p.mastery != null && `Level ${p.mastery}`,
+                        p.favourite ? "Favourite" : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
                     {score ? (
                       <PerformanceSummary performance={score} />
                     ) : performance && performance !== "unavailable" ? (
@@ -362,6 +525,12 @@ export function LibraryPage({
                         {referenceCounts(p)}
                       </span>
                     </div>
+                    {Boolean(p.omr_jobs) && (
+                      <p>
+                        {p.omr_jobs} digitization jobs · {p.omr_issues ?? 0}{" "}
+                        reported discrepancies
+                      </p>
+                    )}
                     <div className="card-buttons">
                       <TouchButton
                         className="primary"
@@ -403,13 +572,23 @@ export function LibraryPage({
                           Open in Learning
                         </TouchButton>
                       )}
+                      {(v?.filename || p.omr_jobs) && (
+                        <TouchButton
+                          className="secondary"
+                          onClick={() => setStudioPiece(p)}
+                        >
+                          {p.omr_jobs
+                            ? "Review digital score"
+                            : "Digitize score"}
+                        </TouchButton>
+                      )}
                       {certificationPieceIds.includes(p.id) && (
                         <TouchButton
                           className="secondary piece-learning-button"
                           onClick={() => onCertification(p.id)}
                         >
                           <ClipboardCheck size={18} />
-                          Score certification
+                          MIDI read-through
                         </TouchButton>
                       )}
                     </div>
@@ -422,7 +601,42 @@ export function LibraryPage({
             <p className="empty-message">No pieces match this filter.</p>
           )}
           <div className="section-heading" id="volume-imports">
-            <h2>The Paderewski collection</h2>
+            <h2>Score editions &amp; volumes</h2>
+            <TouchButton
+              className="secondary"
+              onClick={() => setEditionForm(!editionForm)}
+            >
+              Add edition
+            </TouchButton>
+            {editionForm && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const body = Object.fromEntries(
+                    new FormData(e.currentTarget),
+                  );
+                  void run(async () => {
+                    await api("/volumes", json("POST", body));
+                    await refresh();
+                    setEditionForm(false);
+                  });
+                }}
+              >
+                <label>
+                  Volume or work title
+                  <input name="title" required />
+                </label>
+                <label>
+                  Edition and publisher
+                  <input name="edition" required />
+                </label>
+                <label>
+                  Source URL or provenance
+                  <input name="source" />
+                </label>
+                <TouchButton disabled={busy}>Save edition</TouchButton>
+              </form>
+            )}
             <p>
               Import a legally obtained PDF, then set each piece’s PDF page
               range. No scans are bundled.
@@ -441,9 +655,13 @@ export function LibraryPage({
                       ? `${v.pages} PDF pages · Stored locally`
                       : "Awaiting your PDF"}{" "}
                     ·{" "}
-                    <a href={v.source} target="_blank" rel="noreferrer">
-                      Source & attribution ↗
-                    </a>
+                    {/^https?:\/\//i.test(v.source) ? (
+                      <a href={v.source} target="_blank" rel="noreferrer">
+                        Source & attribution ↗
+                      </a>
+                    ) : (
+                      v.source || v.edition
+                    )}
                   </p>
                 </div>
                 <TouchButton

@@ -43,9 +43,7 @@ test("Library opens to learnt scores, including forgotten pieces", async ({
   await expect(learnt).toHaveAttribute("aria-pressed", "true");
   await expect(planned).toHaveCount(0);
 
-  await page
-    .getByRole("combobox", { name: "Filter library" })
-    .selectOption("Waltzes");
+  await page.getByRole("button", { name: "Waltzes", exact: true }).tap();
   await page.getByRole("textbox", { name: "Search pieces" }).fill("64");
   await expect(maintained).toBeVisible();
   await expect(forgotten).toHaveCount(0);
@@ -86,7 +84,7 @@ test("Score Library shows saved machine evidence and keeps personal fields in Ed
     card.getByText("Reviewed digital score", { exact: true }),
   ).toBeVisible();
   await expect(card).not.toContainText(
-    /Maintaining|your learning|Schott Music edition exclusively/,
+    /your learning|Schott Music edition exclusively/,
   );
   await expect(
     page
@@ -133,16 +131,12 @@ test("Library labels reviewed digital scores and legacy backups", async ({
   await page.getByRole("textbox", { name: "Search pieces" }).fill("28");
   const card = page.locator('[data-piece-id="p28-4"]');
   await expect(
-    card.getByText(
-      "1 Reviewed digital score · 1 legacy backup",
-      { exact: true },
-    ),
+    card.getByText("1 Reviewed digital score · 1 legacy backup", {
+      exact: true,
+    }),
   ).toBeVisible();
   const label = await card
-    .getByText(
-      "1 Reviewed digital score · 1 legacy backup",
-      { exact: true },
-    )
+    .getByText("1 Reviewed digital score · 1 legacy backup", { exact: true })
     .boundingBox();
   const bounds = await card.boundingBox();
   expect(label!.x).toBeGreaterThanOrEqual(bounds!.x);
@@ -186,12 +180,17 @@ test("Read digital score opens the reviewed MusicXML ahead of the legacy backup"
     .locator(`[data-piece-id="${piece}"]`)
     .getByRole("button", { name: "Open score", exact: true })
     .tap();
-  const reviewedScore = page.waitForResponse("**/api/references/reviewed/musicxml");
+  const reviewedScore = page.waitForResponse(
+    "**/api/references/reviewed/musicxml",
+  );
   await page.getByRole("button", { name: "Read digital score" }).tap();
   expect((await reviewedScore).ok()).toBeTruthy();
   await expect(
-    page.getByText("Reviewed digital score. Preview shows the source MusicXML.", {
-      exact: false,
-    }),
+    page.getByText(
+      "Reviewed digital score. Preview shows the source MusicXML.",
+      {
+        exact: false,
+      },
+    ),
   ).toBeVisible();
 });

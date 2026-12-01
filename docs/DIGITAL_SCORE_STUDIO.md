@@ -1,0 +1,26 @@
+# Digital Score Studio
+
+Choose **Digitize score** on a Library card, select the imported edition and inclusive PDF pages, then choose **Generate digital score**. A normalized crop applies to every selected page. Use the rotation, resolution, deskew, border trimming and noise controls to retry with different inputs. Batch digitization queues the currently filtered, mapped works. The engine jobs run sequentially with a one-core CPU quota, a 3 GiB memory limit and a 256-task limit. Each export has an independent timeout. Files and model weights stay local.
+
+**Review digital score** opens a candidate built from the Audiveris reading. Compare it with the original PDF and use the discrepancy queue to inspect homr's alternative. Uncertain alignment requires passage-level inspection. Matching readings still require review. Use the independent zoom controls and pan either panel. Selecting a measure follows its recorded page when available. The candidate's page breaks can suggest a source page when their count matches the selected range. Exact PDF note positions require separate evidence.
+
+Tap a rendered notehead or select its event from the measure editor. The controls edit pitch, spelling, chord membership, attack position, voice, staff, duration, grace notes, ties and common ornament marks. The measure MusicXML editor supports additional notation and adjacent measure splits or merges. Each saved revision keeps its MusicXML, parent, fingerprint and reason. Undo and redo operate on saved revisions. The local MusicXML 4.0 schema checks structural validity.
+
+Record a decision for each discrepancy and check every musical dimension against its printed page. Explicit Practice approval checks the revision, coverage, edition and source fingerprint. It imports a distinct reference through the regular Practice pipeline and makes it preferred for the same piece and edition. Unambiguous reviewed page starts feed score following. Previous references and MIDI read-throughs remain available. To approve a different edition or page range, first link that edition and range to the work.
+
+Choose **Create or revise Learning lesson** after Practice approval. Review the proposed teaching sections, order, chunks and focus before accepting the plan. Learning uses its usual per-hand visible study, hidden recall and connection stages. The current authoring converter supports single-part piano notation with consecutive measure numbers. Grace notes, ornaments, repeats and transposition require a separately reviewed special evaluation plan. The packaged lessons remain available.
+
+For a supported same-edition revision, inspect the measure changes for each staff. The migration preview maps note occurrences by measure, staff, attack and pitch. Choose whether to retain, retire or remap each personal rule before accepting. Affected automatic passes require reassessment. Compatible passes, manual learnt marks and attempts carry over or remain in history with their original evidence. Related Learning rules are accessible from the review workspace.
+
+## Resuming the isolated catalogue audit
+
+Run the following from the checkout with the engine paths configured. Choose a separate private workspace outside the application data directory. Omitting `--run` inventories and reports. Use `--piece ID` to process or retry a specific work or `--retry-failed` to retry failed jobs in bulk. The snapshot copies source scores and available baseline MusicXMLs. Completed engine attempts survive a retry.
+
+```bash
+scripts/test-capped .venv/bin/python scripts/digital_score_audit.py \
+  --source ~/.local/share/chopin-studio --workspace output/digital-studio-audit --run
+```
+
+The workspace contains `manifest.json`, `audit.md` and jobs indexed by source identity and settings. Each successful engine retains its raw export and sanitized MusicXML. A finished job contains a candidate, engine discrepancy queue and any available Practice and Learning baselines. Choose a separate workspace for resolution experiments with `--pixels`. Aligned-measure and attack counts quantify agreement and inspection workload. Unmatched spans remain visible and accuracy over the entire printed edition requires visual verification.
+
+Set `CHOPIN_SCORE_STUDIO_DIR` to the absolute workspace `jobs` directory before launching a Linux Library instance that has the matching work IDs and source editions. Use a single application instance per job workspace when reviewing or rerunning the audit. Ordinary startup performs no model acquisition or OMR.

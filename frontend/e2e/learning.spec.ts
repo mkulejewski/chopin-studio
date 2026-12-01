@@ -280,7 +280,9 @@ for (const initialKind of ["hidden", "review"] as const) {
     await expect(
       page.getByRole("button", { name: "Finish & evaluate", exact: true }),
     ).toBeVisible();
-    await expect(page.getByLabel("Score hidden", { exact: true })).toBeVisible();
+    await expect(
+      page.getByLabel("Score hidden", { exact: true }),
+    ).toBeVisible();
     await expect(score).toHaveCount(0);
     if (initialKind === "review") {
       await page
@@ -1230,7 +1232,11 @@ test("peek page turning defaults on and can be disabled persistently", async ({
   let followPage: number | null = null;
   let polls = 0;
   await page.route("**" + base + "{,/**}", (route) => {
-    if (new URL(route.request().url()).pathname.endsWith("/staves")) {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/peek") && route.request().method() === "POST") {
+      state.active.assisted = true;
+    }
+    if (path.endsWith("/staves")) {
       polls++;
       return route.fulfill({
         json: {

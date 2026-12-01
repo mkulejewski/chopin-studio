@@ -15,11 +15,10 @@ function trim() {
     void old.task.destroy().catch(() => {});
   }
 }
-function acquire(id: string, filename: string, retain: boolean) {
-  const key = `${id}:${filename}`;
+function acquire(url: string, key: string, retain: boolean) {
   let entry = documents.get(key);
   if (!entry) {
-    entry = { task: pdfjs.getDocument(`/api/volumes/${id}/pdf`), users: 0 };
+    entry = { task: pdfjs.getDocument(url), users: 0 };
     const owned = entry;
     void entry.task.promise.catch(() => {
       if (documents.get(key) === owned) documents.delete(key);
@@ -33,10 +32,14 @@ function acquire(id: string, filename: string, retain: boolean) {
   return entry;
 }
 export function preloadScore(id: string, filename: string) {
-  return acquire(id, filename, false).task.promise;
+  return acquire(`/api/volumes/${id}/pdf`, `${id}:${filename}`, false).task
+    .promise;
 }
 export function retainScore(id: string, filename: string) {
-  const entry = acquire(id, filename, true);
+  return retainPdf(`/api/volumes/${id}/pdf`, `${id}:${filename}`);
+}
+export function retainPdf(url: string, key = url) {
+  const entry = acquire(url, key, true);
   let released = false;
   return {
     promise: entry.task.promise,

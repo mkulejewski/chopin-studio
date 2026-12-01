@@ -38,6 +38,11 @@ def create_app(root=None, hardware=True, shutdown=None, *, platform: StudioPlatf
     store, recorder, jobs, live = studio.store, studio.recorder, studio.jobs, studio.live
     midi, simulation = studio.midi, studio.simulation
 
+    digital = None
+    if linux_host:
+        from .api import digital_studio
+        digital = digital_studio.DigitalStudio(store)
+
     @asynccontextmanager
     async def lifespan(app):
         stop = asyncio.Event()
@@ -110,6 +115,8 @@ def create_app(root=None, hardware=True, shutdown=None, *, platform: StudioPlatf
             try:
                 await asyncio.gather(*watchers)
             finally:
+                if digital:
+                    await asyncio.to_thread(digital.close)
                 await asyncio.to_thread(studio.close, export_repertoire=linux_host)
 
     app = FastAPI(title='Chopin Studio', lifespan=lifespan)
@@ -181,7 +188,9 @@ def create_app(root=None, hardware=True, shutdown=None, *, platform: StudioPlatf
     from .api import capture, library, settings
     stage_upload = partial(save_upload, files=store.files)
     app.include_router(capture.router(studio, session_folder, stage_upload, enhancement=linux_host))
-    app.include_router(library.router(store, stage_upload))
+    app.include_router(library.router(store, stage_upload, digital))
+    if digital:
+        app.include_router(digital_studio.router(digital,studio.learning))
     app.include_router(settings.router(store, recorder, midi, simulation, session_folder))
     attach_practice_routes(app, store, recorder, jobs, live, stage_upload, enhancement=linux_host)
     from .learning_api import attach_learning_routes
@@ -189,6 +198,8 @@ def create_app(root=None, hardware=True, shutdown=None, *, platform: StudioPlatf
     app.include_router(certification_router(studio))
 
     dist = Path(__file__).resolve().parents[2] / 'frontend' / 'dist'
+    if os.environ.get("CHOPIN_NO_HARDWARE") == "1" and os.environ.get("CHOPIN_TEST_FRONTEND_DIST"):
+        dist = Path(os.environ["CHOPIN_TEST_FRONTEND_DIST"])
     if dist.exists():
         app.mount('/', StaticFiles(directory=dist, html=True), name='frontend')
     return app

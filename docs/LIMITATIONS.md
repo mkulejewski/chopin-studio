@@ -41,7 +41,7 @@ Partitura ingests safe MusicXML/MXL, preserving note pitches, ties, grace flags,
 
 Activity analysis stores versioned evidence for matched pitch discrepancies, unpaired expected groups, score-relative local tempo estimates, reference staff/voice velocity summaries, pedal thresholds/partial values and reference grace-note counts. Discrepancies retain caveats and evidence IDs. Strict pitch precision/recall/F1 percentages are implemented as technical alignment proxies; the separate general `accuracy` field remains unset. Technical practice/good/concert levels require a verified reference, similarity at least 0.85 and no reference grace notes. Whole-piece levels and audio-production suggestions also require at least 95% group coverage, alignment reaching both ends and healthy capture. These labels do not certify interpretation or concert readiness; [definitions](VALIDATION.md#todo-implementation--2026-10-30) describe the gates. General ornament-specific evaluation and acoustic diagnosis are not implemented.
 
-Conservative musical-context comparison, staff/piano-roll review and full-activity comparison PDF export are implemented. Possible octave redistribution or chord reduction remains visible as uncertainty rather than assumed intent. Comparison notation uses reference positions and regenerated durations/voices; it does not transcribe played rhythm or faithfully re-engrave exceptional tuplets. OMR/automatic scan conversion and note-coordinate overlays on the original PDF remain future work. See [musical comparison](MUSICAL_COMPARISON.md).
+Conservative musical-context comparison, staff/piano-roll review and full-activity comparison PDF export are implemented. Possible octave redistribution or chord reduction remains visible as uncertainty. Performance comparison notation uses reference positions and regenerated durations and voices. Digital Score Studio supports a separate OMR and visual review workflow. Exact PDF note-coordinate overlays and automatic resolution of weak alignments remain open. [Musical comparison](MUSICAL_COMPARISON.md) · [Digital Score Studio](DIGITAL_SCORE_STUDIO.md)
 
 ## Milestone 4 — audio and reports
 
@@ -99,3 +99,5 @@ wall-clock soak/power-loss and real-cloud acceptance remain open. Nine Learning
 browser cases across three viewports require an unbundled reviewed scan and are
 reported as skips; backend edition/hash and authoritative-capture cases use
 synthetic fixtures. Authored CI has not yet run on GitHub.
+
+Studio currently uses a shared crop per job, manual rotation and score-content alignment. Optional projection-based deskew and estimated staff regions are available. Source-note overlays and per-page crop editing remain open. Changed Learning counterparts require separate review and migration. [Studio guide](DIGITAL_SCORE_STUDIO.md)

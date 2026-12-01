@@ -11,6 +11,7 @@ type Props = {
     React.SetStateAction<"edit" | "settings" | "stop" | "shutdown" | null>
   >;
   setEdit: React.Dispatch<React.SetStateAction<Piece | null>>;
+  pieces: Piece[];
   volumes: Volume[];
   busy: boolean;
 };
@@ -21,6 +22,7 @@ export function PieceEditor({
   refresh,
   setModal,
   setEdit,
+  pieces,
   volumes,
   busy,
 }: Props) {
@@ -29,17 +31,31 @@ export function PieceEditor({
       onSubmit={(e) => {
         e.preventDefault();
         void run(async () => {
-          await api(`/pieces/${edit.id}`, json("PUT", edit));
+          await api(
+            edit.id ? `/pieces/${edit.id}` : "/pieces",
+            json(edit.id ? "PUT" : "POST", edit),
+          );
           await refresh();
           setModal(null);
         });
       }}
     >
       <div className="form-grid">
-        {(["title", "genre", "opus", "musical_key"] as const).map((key) => (
+        {(
+          [
+            "composer",
+            "title",
+            "genre",
+            "opus",
+            "musical_key",
+            "collection",
+          ] as const
+        ).map((key) => (
           <label key={key}>
             {
               {
+                composer: "Composer",
+                collection: "Collection / opus group",
                 title: "Title",
                 genre: "Genre",
                 opus: "Opus and number",
@@ -47,25 +63,44 @@ export function PieceEditor({
               }[key]
             }
             <input
-              required={key === "title" || key === "genre"}
-              value={edit[key]}
+              required={["title", "genre", "composer"].includes(key)}
+              value={edit[key] ?? ""}
               onChange={(e) => setEdit({ ...edit, [key]: e.target.value })}
             />
           </label>
         ))}
         <label>
+          Parent work
+          <select
+            value={edit.parent_id ?? ""}
+            onChange={(e) =>
+              setEdit({ ...edit, parent_id: e.target.value || null })
+            }
+          >
+            <option value="">Independent work</option>
+            {pieces
+              .filter((p) => p.id !== edit.id && p.composer === edit.composer)
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.title} {p.opus}
+                </option>
+              ))}
+          </select>
+        </label>
+        <label>
           PDF volume
           <select
-            value={edit.volume_id}
+            value={edit.volume_id ?? ""}
             onChange={(e) =>
               setEdit({
                 ...edit,
-                volume_id: e.target.value,
+                volume_id: e.target.value || null,
                 start_page: null,
                 end_page: null,
               })
             }
           >
+            <option value="">No PDF source selected</option>
             {volumes.map((v) => (
               <option key={v.id} value={v.id}>
                 {v.title}

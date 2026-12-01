@@ -1,0 +1,203 @@
+import json
+import shutil
+from xml.etree import ElementTree as ET
+
+from fastapi.testclient import TestClient
+from pypdf import PdfWriter
+import pytest
+
+from chopin.app import create_app
+from chopin.digitization.comparison import compare
+from chopin.digitization.jobs import prepare
+from chopin.digitization.engines import save_json
+
+XML = """<score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions></attributes><note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note></measure></part></score-partwise>"""
+
+
+def test_independent_work_movement_and_visual_approval(tmp_path):
+    app = create_app(tmp_path, hardware=False)
+    with TestClient(app) as client:
+        body = dict(
+            composer="Ludwig van Beethoven",
+            title="Sonata",
+            genre="Sonatas",
+            opus="27/2",
+            musical_key="",
+        )
+        parent = client.post("/api/pieces", json=body).json()["id"]
+        piece = client.post(
+            "/api/pieces", json={**body, "title": "Adagio", "parent_id": parent}
+        ).json()["id"]
+        assert (
+            client.put(
+                "/api/pieces/" + parent, json={**body, "parent_id": piece}
+            ).status_code
+            >= 400
+        )
+        volume = client.post(
+            "/api/volumes", json={"title": "Local edition", "edition": "Test edition"}
+        ).json()["id"]
+        source = tmp_path / "scores" / "fixture.pdf"
+        writer = PdfWriter()
+        writer.add_blank_page(width=300, height=400)
+        writer.write(source)
+        store = app.state.store
+        store.execute(
+            "UPDATE volumes SET filename=?,pages=1 WHERE id=?", (source.name, volume)
+        )
+        store.execute(
+            "UPDATE pieces SET volume_id=?,start_page=1,end_page=1 WHERE id=?",
+            (volume, piece),
+        )
+        folder = prepare(
+            tmp_path / "digital-studio",
+            source,
+            {"id": piece, "volume_id": volume, "composer": body["composer"]},
+            "Test edition",
+            1,
+            1,
+            {},
+        )
+        job = json.loads((folder / "job.json").read_text())
+        save_json(folder / "job.json", {**job, "status": "needs review"})
+        (folder / "candidate.musicxml").write_text(XML)
+        save_json(folder / "issues.json", [])
+        path = "/api/digital-studio/" + folder.name + "/review"
+        review = client.get(path).json()
+
+        def change(kind, **kwargs):
+            return client.post(
+                path, json=dict(version=review["version"], kind=kind, **kwargs)
+            )
+
+        assert change("approve", reason="test reviewer").status_code >= 400
+        bar = ET.fromstring(review["xml"]).find(".//measure")
+        note_id = bar.find("note").get("id")
+        bar.find(".//step").text = "D"
+        review = change(
+            "edit", fragment=ET.tostring(bar, encoding="unicode"), reason="Printed D"
+        ).json()
+        assert note_id in review["xml"] and "<step>D</step>" in review["xml"]
+        review = change("undo").json()
+        assert "<step>C</step>" in review["xml"]
+        review = change("redo").json()
+        for dimension in review["dimensions"]:
+            review = change("coverage", dimension=dimension, page=1).json()
+        assert change("approve", reason="fixture reviewer").is_success
+        assert store.query(
+            "SELECT quality FROM practice_scores WHERE piece_id=?", (piece,)
+        ) == [{"quality": "verified"}]
+        from chopin.reference_review import navigation_map
+
+        approved = store.query(
+            "SELECT * FROM practice_scores WHERE piece_id=?", (piece,)
+        )[0]
+        assert navigation_map(store, approved) == [{"measure": 1, "pdf_page": 1}]
+        plan_url = path.removesuffix("/review") + "/lesson"
+        plan = client.get(plan_url).json()
+        assert client.post(
+            plan_url, json={**plan, "reviewer": "fixture reviewer"}
+        ).is_success
+        assert client.post(
+            "/api/learning/selection", json={"piece_id": piece}
+        ).is_success
+        assert (
+            client.get("/api/learning/" + piece).json()["lesson"]["piece_id"] == piece
+        )
+        from chopin.learning_profiles import load_profile, save_profile
+        from chopin.learning_transfer import chunk_flags, mark
+
+        old = store.setting("studio_lesson_" + piece)
+        profile = load_profile(store, old)
+        first_stage = "0:visible:1:1"
+        profile.update(completed=[first_stage], stage_index=1)
+        profile["hand_progress"]["left"] = {
+            "completed": [first_stage],
+            "stage_index": 1,
+            "streak": 0,
+        }
+        save_profile(store, old, profile)
+        mark(store, old, profile, 0, True)
+
+        review = client.get(path).json()
+        bar = ET.fromstring(review["xml"]).find(".//measure")
+        bar.find(".//step").text = "E"
+        review = change(
+            "edit", fragment=ET.tostring(bar, encoding="unicode"), reason="Printed E"
+        ).json()
+        for dimension in review["dimensions"]:
+            review = change("coverage", dimension=dimension, page=1).json()
+        assert change("approve", reason="fixture reviewer").is_success
+        revised = client.get(plan_url).json()
+        assert revised["migration"]["changed_measures"] == {"1": [1], "2": []}
+        assert not client.post(
+            plan_url, json={**revised, "reviewer": "fixture reviewer"}
+        ).is_success
+        assert client.post(
+            plan_url,
+            json={
+                **revised,
+                "reviewer": "fixture reviewer",
+                "migration_token": revised["migration"]["token"],
+            },
+        ).is_success
+        new = store.setting("studio_lesson_" + piece)
+        migrated = load_profile(store, new)
+        assert migrated["completed"] == []
+        assert migrated["hand_progress"]["left"]["completed"] == [first_stage]
+        assert chunk_flags(store, new, migrated)[0]["learnt"]
+        assert store.setting("studio_lesson_archive_" + piece + "_" + old["revision"])
+        store.execute("UPDATE volumes SET edition='Other' WHERE id=?", (volume,))
+        assert not store.query(
+            "SELECT id FROM practice_scores WHERE piece_id=?", (piece,)
+        )
+        assert store.query("SELECT id FROM symbolic_scores WHERE piece_id=?", (piece,))
+
+
+def test_written_notation_comparison(tmp_path):
+    a, b = tmp_path / "a.xml", tmp_path / "b.xml"
+    a.write_text(XML)
+    b.write_text(XML)
+    assert compare(a, b) == []
+    b.write_text(XML.replace("</duration>", "</duration><voice>2</voice>"))
+    assert [i["reason"] for i in compare(a, b)] == ["voice"]
+
+
+@pytest.mark.skipif(shutil.which("pdftoppm") is None, reason="Poppler is unavailable")
+def test_job_resumes_and_preserves_successful_engine_attempt(tmp_path, monkeypatch):
+    from chopin.digitization import jobs
+
+    writer = PdfWriter()
+    writer.add_blank_page(width=200, height=300)
+    writer.add_blank_page(width=200, height=300)
+    source = tmp_path / "source.pdf"
+    writer.write(source)
+    folder = prepare(
+        tmp_path / "jobs",
+        source,
+        {"id": "test", "volume_id": "test", "composer": "Test"},
+        "Fixture edition",
+        1,
+        2,
+        {"pixels": 1000},
+    )
+    calls = []
+
+    def transcribe(engine, pages, attempt, cancelled):
+        assert len(pages) == 2 and all(path.is_file() for path in pages)
+        calls.append(engine)
+        if calls == ["audiveris", "homr"]:
+            raise ValueError("Malformed engine export")
+        (attempt / "normalized.xml").write_text(XML)
+        return {"xml_sha256": "fixture", "raw_sha256": "fixture"}
+
+    monkeypatch.setattr(jobs, "transcribe", transcribe)
+    partial = jobs.execute(folder)
+    assert partial["status"] == "failed"
+    assert partial["engines"]["homr"]["error"] == "Malformed engine export"
+    audited = jobs.execute(folder)
+    assert audited["status"] == "needs review"
+    assert audited["issue_count"] == 0
+    assert audited["engines"]["audiveris"] == partial["engines"]["audiveris"]
+    assert jobs.execute(folder) == audited
+    assert calls == ["audiveris", "homr", "homr"]

@@ -237,6 +237,65 @@
         "title": "Chunk",
         "type": "object"
       },
+      "Decision": {
+        "properties": {
+          "dimension": {
+            "default": "",
+            "title": "Dimension",
+            "type": "string"
+          },
+          "fragment": {
+            "default": "",
+            "maxLength": 500000,
+            "title": "Fragment",
+            "type": "string"
+          },
+          "issue": {
+            "default": 0,
+            "title": "Issue",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "edit",
+              "undo",
+              "redo",
+              "resolve",
+              "coverage",
+              "approve"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "measure": {
+            "default": 1,
+            "title": "Measure",
+            "type": "integer"
+          },
+          "page": {
+            "default": 1,
+            "title": "Page",
+            "type": "integer"
+          },
+          "reason": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Reason",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "kind"
+        ],
+        "title": "Decision",
+        "type": "object"
+      },
       "DeleteRecording": {
         "properties": {
           "confirmation": {
@@ -260,6 +319,119 @@
           "confirmation"
         ],
         "title": "DeleteRecording",
+        "type": "object"
+      },
+      "Edition": {
+        "properties": {
+          "edition": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Edition",
+            "type": "string"
+          },
+          "source": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Source",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "edition"
+        ],
+        "title": "Edition",
+        "type": "object"
+      },
+      "Generate": {
+        "properties": {
+          "crop": {
+            "default": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "maxItems": 4,
+            "minItems": 4,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Crop",
+            "type": "array"
+          },
+          "denoise": {
+            "default": false,
+            "title": "Denoise",
+            "type": "boolean"
+          },
+          "deskew": {
+            "default": false,
+            "title": "Deskew",
+            "type": "boolean"
+          },
+          "first": {
+            "minimum": 1.0,
+            "title": "First",
+            "type": "integer"
+          },
+          "last": {
+            "minimum": 1.0,
+            "title": "Last",
+            "type": "integer"
+          },
+          "pixels": {
+            "default": 2400,
+            "maximum": 3600.0,
+            "minimum": 1000.0,
+            "title": "Pixels",
+            "type": "integer"
+          },
+          "rotate": {
+            "default": 0,
+            "enum": [
+              0,
+              90,
+              180,
+              270
+            ],
+            "title": "Rotate",
+            "type": "integer"
+          },
+          "trim": {
+            "default": false,
+            "title": "Trim",
+            "type": "boolean"
+          },
+          "volume_id": {
+            "maxLength": 100,
+            "title": "Volume Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "volume_id",
+          "first",
+          "last"
+        ],
+        "title": "Generate",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -550,6 +722,19 @@
       },
       "PieceUpdate": {
         "properties": {
+          "collection": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Collection",
+            "type": "string"
+          },
+          "composer": {
+            "default": "Fr\u00e9d\u00e9ric Chopin",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Composer",
+            "type": "string"
+          },
           "end_page": {
             "anyOf": [
               {
@@ -620,6 +805,18 @@
             "title": "Opus",
             "type": "string"
           },
+          "parent_id": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
           "practice_status": {
             "default": "To explore",
             "maxLength": 80,
@@ -657,16 +854,22 @@
             "type": "string"
           },
           "volume_id": {
-            "title": "Volume Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume Id"
           }
         },
         "required": [
           "title",
           "genre",
           "opus",
-          "musical_key",
-          "volume_id"
+          "musical_key"
         ],
         "title": "PieceUpdate",
         "type": "object"
@@ -1226,6 +1429,124 @@
         "title": "TeacherRequest",
         "type": "object"
       },
+      "TeachingChunk": {
+        "properties": {
+          "end": {
+            "minimum": 0.0,
+            "title": "End",
+            "type": "integer"
+          },
+          "focus": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Focus",
+            "type": "string"
+          },
+          "section": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Section",
+            "type": "integer"
+          },
+          "start": {
+            "minimum": 0.0,
+            "title": "Start",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "focus"
+        ],
+        "title": "TeachingChunk",
+        "type": "object"
+      },
+      "TeachingPlan": {
+        "properties": {
+          "chunks": {
+            "items": {
+              "$ref": "#/components/schemas/TeachingChunk"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Chunks",
+            "type": "array"
+          },
+          "migration_token": {
+            "default": "",
+            "title": "Migration Token",
+            "type": "string"
+          },
+          "reviewer": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reviewer",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "string"
+          },
+          "rule_decisions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Rule Decisions",
+            "type": "object"
+          },
+          "section_order": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 100,
+            "title": "Section Order",
+            "type": "array"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/TeachingSection"
+            },
+            "maxItems": 100,
+            "title": "Sections",
+            "type": "array"
+          }
+        },
+        "required": [
+          "revision",
+          "reviewer",
+          "chunks"
+        ],
+        "title": "TeachingPlan",
+        "type": "object"
+      },
+      "TeachingSection": {
+        "properties": {
+          "end": {
+            "minimum": 0.0,
+            "title": "End",
+            "type": "integer"
+          },
+          "start": {
+            "minimum": 0.0,
+            "title": "Start",
+            "type": "integer"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "title"
+        ],
+        "title": "TeachingSection",
+        "type": "object"
+      },
       "TimelineEdit": {
         "properties": {
           "expected_revision": {
@@ -1733,6 +2054,409 @@
           }
         },
         "summary": "Reconnect"
+      }
+    },
+    "/api/digital-studio/pieces/{piece}": {
+      "get": {
+        "operationId": "jobs_api_digital_studio_pieces__piece__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "piece",
+            "required": true,
+            "schema": {
+              "title": "Piece",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Jobs"
+      },
+      "post": {
+        "operationId": "generate_api_digital_studio_pieces__piece__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "piece",
+            "required": true,
+            "schema": {
+              "title": "Piece",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Generate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Generate"
+      }
+    },
+    "/api/digital-studio/{ident}/cancel": {
+      "post": {
+        "operationId": "cancel_api_digital_studio__ident__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ident",
+            "required": true,
+            "schema": {
+              "title": "Ident",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel"
+      }
+    },
+    "/api/digital-studio/{ident}/lesson": {
+      "get": {
+        "operationId": "lesson_plan_api_digital_studio__ident__lesson_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ident",
+            "required": true,
+            "schema": {
+              "title": "Ident",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lesson Plan"
+      },
+      "post": {
+        "operationId": "accept_lesson_api_digital_studio__ident__lesson_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ident",
+            "required": true,
+            "schema": {
+              "title": "Ident",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeachingPlan"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Accept Lesson"
+      }
+    },
+    "/api/digital-studio/{ident}/pdf": {
+      "get": {
+        "operationId": "pdf_api_digital_studio__ident__pdf_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ident",
+            "required": true,
+            "schema": {
+              "title": "Ident",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pdf"
+      }
+    },
+    "/api/digital-studio/{ident}/retry": {
+      "post": {
+        "operationId": "retry_api_digital_studio__ident__retry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ident",
+            "required": true,
+            "schema": {
+              "title": "Ident",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retry"
+      }
+    },
+    "/api/digital-studio/{ident}/review": {
+      "get": {
+        "operationId": "workspace_api_digital_studio__ident__review_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ident",
+            "required": true,
+            "schema": {
+              "title": "Ident",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Workspace"
+      },
+      "post": {
+        "operationId": "decision_api_digital_studio__ident__review_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ident",
+            "required": true,
+            "schema": {
+              "title": "Ident",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Decision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decision"
+      }
+    },
+    "/api/digital-studio/{ident}/revision/{revision_id}": {
+      "get": {
+        "operationId": "export_api_digital_studio__ident__revision__revision_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ident",
+            "required": true,
+            "schema": {
+              "title": "Ident",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "revision_id",
+            "required": true,
+            "schema": {
+              "title": "Revision Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export"
       }
     },
     "/api/import/midi": {
@@ -3170,6 +3894,42 @@
           }
         },
         "summary": "Performances"
+      }
+    },
+    "/api/pieces": {
+      "post": {
+        "operationId": "create_piece_api_pieces_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PieceUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Piece"
       }
     },
     "/api/pieces/{ident}": {
@@ -5622,6 +6382,42 @@
           }
         },
         "summary": "Status"
+      }
+    },
+    "/api/volumes": {
+      "post": {
+        "operationId": "new_edition_api_volumes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Edition"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "New Edition"
       }
     },
     "/api/volumes/{ident}/pdf": {

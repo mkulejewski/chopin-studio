@@ -158,7 +158,8 @@ order above is unchanged):
 - [x] Offer an immediate review after hidden recall in the Linux Nocturne and keep manual review available across section changes, with a review of learned passages at startup.
 - [x] Use four-measure default chunks in the opening and return of Nocturne Op. 15 No. 1 on Linux, with a short cadence at 69–70 and a single 71–74 ending chunk. The routine editor shows the default-ranges button even when those ranges are already loaded.
 - [ ] Add further lessons beyond the three registered pieces, with separate musical-content and lesson-plan review for each exact edition; the requested queue above remains open.
-- [ ] Provide a lesson authoring/review interface. Editing the existing lesson's routine/chunks is already available; authoring another piece is not.
+- [x] Create and review a Linux teaching plan from supported, visually approved single-part piano scores in the Library.
+- [ ] Add review controls for special hand mappings, grace notes, ornaments and other evaluation exceptions in new plans.
 - [ ] Generate explicitly provisional algorithmic lesson/chunk proposals, with trusted advancement withheld until edition review.
 
 ## Learning: display and acquisition
@@ -313,3 +314,5 @@ See [Refactoring](REFACTORING.md) for current evidence and remaining work.
 - [x] Allow explicit manual correctness for finished build-backward review takes, including score peeks, while preserving assistance and original pitch evidence.
 
 - [x] Add default-on, browser-persisted automatic Learning page turns during active score peeks, using reviewed lesson alignment and preserving manual navigation.
+
+Digital Score Studio supports versioned measure edits, adjacent measure splits and merges, Practice approval and explicit same-edition Learning migration for supported notation. Open work includes special-notation lesson authoring and exact PDF region mappings where engine coordinates are available. [Implementation](DIGITAL_SCORE_STUDIO.md)

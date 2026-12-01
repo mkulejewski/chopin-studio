@@ -1,4 +1,5 @@
 """Run homr's CLI with one ONNX worker thread in its isolated interpreter."""
+
 import cv2
 import onnxruntime as ort
 

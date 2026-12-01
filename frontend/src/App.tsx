@@ -82,6 +82,11 @@ export function App() {
   const [learningPieceId, setLearningPieceId] = useState(
     localStorage.getItem("chopin-learning-piece") || "e25-1",
   );
+  const [learningRule, setLearningRule] = useState<{
+    pieceId: string;
+    noteId: string;
+    correction: boolean;
+  } | null>(null);
   const [tab, setTabState] = useState(
       localStorage.getItem("chopin-learning-piece") ? "Learning" : "Practice",
     ),
@@ -103,9 +108,7 @@ export function App() {
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
-  const [filter, setFilter] = useState("All pieces"),
-    [learntOnly, setLearntOnly] = useState(true),
-    [search, setSearch] = useState(""),
+  const [search, setSearch] = useState(""),
     [edit, setEdit] = useState<Piece | null>(null),
     [selectedSession, setSelectedSession] = useState<Session | null>(null),
     [summary, setSummary] = useState<SessionSummary | null>(null),
@@ -189,6 +192,12 @@ export function App() {
       ),
     ]).catch(fail);
   }, [service]);
+  useEffect(() => {
+    if (tab === "Library")
+      void api<{ pieces: LessonChoice[] }>("/learning")
+        .then((c) => setLessons(c.pieces))
+        .catch(fail);
+  }, [tab, pieces]);
   useEffect(() => {
     if (service !== "stopping") return;
     let live = true;
@@ -652,12 +661,12 @@ export function App() {
         ) : tab === "Learning" ? (
           <Learning
             onPieceChange={setLearningPieceId}
+            ruleFocus={learningRule}
             pieces={pieces}
             volumes={volumes}
             settings={settings}
             onError={fail}
             onLibrary={showScoreLibrary}
-            onCertification={openCertification}
           />
         ) : tab === "Library" ? (
           <LibraryPage
@@ -673,20 +682,32 @@ export function App() {
             setReviewSegment={setReviewSegment}
             search={search}
             setSearch={setSearch}
-            filter={filter}
-            setFilter={setFilter}
-            learntOnly={learntOnly}
-            setLearntOnly={setLearntOnly}
             volumes={volumes}
             run={run}
             refresh={refresh}
             choose={choose}
             openEdit={openEdit}
-            learningPieceIds={lessons.map((lesson) => lesson.piece_id)}
+            learningPieceIds={lessons
+              .filter(
+                (lesson) =>
+                  lesson.reviewed_lesson ?? lesson.certification_available,
+              )
+              .map((lesson) => lesson.piece_id)}
             certificationPieceIds={lessons
               .filter((lesson) => lesson.certification_available)
               .map((lesson) => lesson.piece_id)}
             onCertification={openCertification}
+            onLearningRule={(piece, noteId, correction) =>
+              void run(async () => {
+                await api(
+                  "/learning/selection",
+                  json("POST", { piece_id: piece }),
+                );
+                setLearningPieceId(piece);
+                setLearningRule({ pieceId: piece, noteId, correction });
+                setTab("Learning");
+              })
+            }
             busy={busy}
             setLearningPieceId={setLearningPieceId}
             setTab={setTab}
@@ -910,6 +931,7 @@ export function App() {
           run={run}
           refresh={refresh}
           setEdit={setEdit}
+          pieces={pieces}
           volumes={volumes}
           settings={settings}
           setSettings={setSettings}

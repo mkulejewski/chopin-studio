@@ -620,3 +620,38 @@ summary {
   z-index: 70;
   font-size: 12px;
 }
+.library-chips {
+  display: flex;
+  gap: 0.45rem;
+  overflow-x: auto;
+  padding: 0.25rem 0;
+}
+.library-chips button {
+  flex: none;
+  border-radius: 2rem;
+  min-height: 44px;
+}
+.studio-panels {
+  display: grid;
+  gap: 10px;
+  margin: 1rem 0;
+}
+.studio-panels > * {
+  width: 100%;
+  height: 65vh;
+  overflow: auto;
+  border: 1px solid #d5d8ce;
+  background: white;
+}
+.studio-review button,
+.studio-job button {
+  min-height: 44px;
+}
+.studio-review dd {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.studio-job {
+  padding: 1rem 0;
+  border-bottom: 1px solid #d5d8ce;
+}

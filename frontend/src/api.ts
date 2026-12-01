@@ -38,7 +38,12 @@ export type Piece = {
   genre: string;
   opus: string;
   musical_key: string;
-  volume_id: string;
+  volume_id: string | null;
+  collection?: string;
+  parent_id?: string | null;
+  omr_jobs?: number;
+  omr_issues?: number;
+  omr_pending?: number;
   start_page: number | null;
   end_page: number | null;
   printed_page: string;

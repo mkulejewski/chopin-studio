@@ -1,0 +1,678 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { api, json } from "../api";
+import { Engraving } from "./Engraving";
+import { NoteEditor } from "./NoteEditor";
+import { SourcePage } from "./SourcePage";
+import { FilterChips } from "../FilterChips";
+
+type Issue = {
+  id: number;
+  measure: number;
+  part: number;
+  severity: string;
+  reason: string;
+  audiveris: unknown;
+  homr: unknown;
+  staff?: string;
+  voice?: string;
+  onset?: string;
+};
+type Review = {
+  approval?: { reviewer: string; approved: string; active: number } | null;
+  rules?: {
+    kind: string;
+    note_id: string;
+    event_id: string | null;
+    relation: string;
+    reason: string;
+  }[];
+  version: number;
+  head: string;
+  xml: string;
+  sha256: string;
+  issues: Issue[];
+  dimensions: string[];
+  coverage: Record<string, Record<string, { page: number }>>;
+  decisions: Record<string, { reason: string }>;
+  history: { id: string; reason: string; parent: string | null }[];
+  redo: string[];
+};
+type LessonPlan = {
+  revision: string;
+  sections: { title: string; start: number; end: number }[];
+  chunks: unknown[];
+  section_order: number[];
+  migration?: {
+    token: string;
+    changed_measures: Record<string, number[]>;
+    rules: Record<string, string>;
+    targets: Record<string, [number, number, string, number]>;
+  };
+};
+function notesAtIssue(measure: Element, issue: Issue) {
+  const [whole, denominator = "1"] = (issue.onset ?? "").split("/");
+  if (!whole || !issue.audiveris) return "";
+  const onset = Number(whole) / Number(denominator);
+  const pitch =
+    issue.reason === "pitch"
+      ? issue.audiveris
+      : typeof issue.audiveris === "object" && "pitch" in issue.audiveris
+        ? issue.audiveris.pitch
+        : null;
+  let divisions = 1;
+  for (const preceding of measure.parentElement!.children) {
+    if (preceding === measure) break;
+    for (const d of preceding.querySelectorAll("attributes > divisions")) {
+      divisions = Number(d.textContent);
+    }
+  }
+  let position = 0;
+  let previous = 0;
+  const ids = [];
+  for (const el of measure.children) {
+    if (el.tagName === "attributes") {
+      const d = el.querySelector("divisions");
+      if (d) divisions = Number(d.textContent);
+    }
+    const duration =
+      Number(el.querySelector(":scope > duration")?.textContent ?? 0) /
+      divisions;
+    if (el.tagName === "backup") position -= duration;
+    if (el.tagName === "forward") position += duration;
+    if (el.tagName !== "note") continue;
+    const chord = !!el.querySelector(":scope > chord");
+    const beat = chord ? previous : position;
+    if (!chord) {
+      previous = beat;
+      if (!el.querySelector(":scope > grace")) position += duration;
+    }
+    const step = el.querySelector("pitch > step")?.textContent ?? "";
+    const midi =
+      12 * (Number(el.querySelector("pitch > octave")?.textContent) + 1) +
+      "C D EF G A B".indexOf(step) +
+      Number(el.querySelector("pitch > alter")?.textContent ?? 0);
+    if (
+      step &&
+      Math.abs(beat - onset) < 1e-6 &&
+      (!issue.staff ||
+        issue.staff === (el.querySelector("staff")?.textContent ?? "1")) &&
+      (!issue.voice ||
+        issue.voice === (el.querySelector("voice")?.textContent ?? "1")) &&
+      (pitch == null || Number(pitch) === midi)
+    )
+      ids.push(el.id);
+  }
+  return ids.join(" ");
+}
+export function StudioReview({
+  job,
+  openRule,
+  fail,
+}: {
+  job: { id: string; first: number; last: number };
+  openRule: (noteId: string, correction: boolean) => void;
+  fail: (e: unknown) => void;
+}) {
+  const base = "/digital-studio/" + job.id;
+  const [r, setR] = useState<Review | null>(null),
+    [bar, setBar] = useState(1),
+    [page, setPage] = useState(job.first);
+  const [note, setNote] = useState(""),
+    [zoom, setZoom] = useState(0.9),
+    [sourceZoom, setSourceZoom] = useState(1),
+    [split, setSplit] = useState(50),
+    [busy, setBusy] = useState(false);
+  const [filter, setFilter] = useState("Unresolved"),
+    [sort, setSort] = useState("Score position"),
+    [idx, setIdx] = useState(0),
+    [reason, setReason] = useState(""),
+    [reviewer, setReviewer] = useState("");
+  const [preview, setPreview] = useState("");
+  const [message, setMessage] = useState("");
+  const [plan, setPlan] = useState(""),
+    [lesson, setLesson] = useState<LessonPlan | null>(null),
+    [ruleDecisions, setRuleDecisions] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let live = true;
+    api<Review>(base + "/review")
+      .then((x) => {
+        if (live) setR(x);
+      })
+      .catch(fail);
+    return () => {
+      live = false;
+    };
+  }, [base]);
+  const measures = useMemo(
+    () =>
+      r
+        ? [
+            ...new DOMParser()
+              .parseFromString(r.xml, "text/xml")
+              .querySelectorAll("part > measure"),
+          ]
+        : [],
+    [r?.xml],
+  );
+  const select = useCallback((id: string) => setNote(id), []);
+  const printedPages = useMemo(() => {
+    const pages = new Map<number, number>();
+    let page = job.first;
+    for (const [index, measure] of measures.entries()) {
+      if (measure.parentElement !== measures[0]?.parentElement) break;
+      if (index && measure.querySelector(':scope > print[new-page="yes"]'))
+        page++;
+      pages.set(index + 1, page);
+    }
+    return page === job.last ? pages : new Map<number, number>();
+  }, [measures, job.first, job.last]);
+  function go(n: number) {
+    if (n < 1 || n > measures.length) return;
+    setBar(n);
+    setNote("");
+    setPreview("");
+    const mappedPage =
+      Object.values(r?.coverage[n] ?? {})[0]?.page ?? printedPages.get(n);
+    if (mappedPage !== undefined) setPage(mappedPage);
+  }
+  async function act(kind: string, fields: Record<string, unknown> = {}) {
+    if (!r || busy) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      await api<Review>(
+        base + "/review",
+        json("POST", {
+          version: r.version,
+          kind,
+          measure: bar,
+          page,
+          ...fields,
+        }),
+      );
+      setPreview("");
+      const state = await api<Review>(base + "/review");
+      const count = new DOMParser()
+        .parseFromString(state.xml, "text/xml")
+        .querySelectorAll("part > measure").length;
+      setBar((current) => Math.min(current, count));
+      setR(state);
+      if (kind === "approve") setMessage("Approved for Practice");
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (!r || !measures[bar - 1]) return <p>Opening digital score…</p>;
+  const visible = r.issues.filter(
+    (i) =>
+      filter === "All issues" ||
+      (filter === "Unresolved"
+        ? !r.decisions[i.id]
+        : filter === "Reviewed"
+          ? !!r.decisions[i.id]
+          : filter === "Pitch"
+            ? [
+                "pitch",
+                "spelling",
+                "accidental",
+                "missing event",
+                "extra event",
+              ].includes(i.reason)
+            : filter === "Rhythm"
+              ? ["duration", "tuplet", "dots", "chord"].includes(i.reason)
+              : filter === "Ornaments"
+                ? i.reason === "ornaments"
+                : i.severity === filter.toLowerCase()),
+  );
+  if (sort === "Severity")
+    visible.sort(
+      (a, b) =>
+        ["critical", "uncertain", "important", "presentation"].indexOf(
+          a.severity,
+        ) -
+        ["critical", "uncertain", "important", "presentation"].indexOf(
+          b.severity,
+        ),
+    );
+  const issue = visible[Math.min(idx, visible.length - 1)];
+  function issueAt(i: number) {
+    const item = visible[i];
+    if (!item) return;
+    setIdx(i);
+    const groups = [...new Set(measures.map((m) => m.parentElement))];
+    const target =
+      groups[item.part - 1]?.querySelectorAll(":scope > measure")[
+        item.measure - 1
+      ];
+    if (target) go(measures.indexOf(target) + 1);
+    setReason("");
+  }
+  const current = measures[bar - 1];
+  const ordinal =
+    [...current.parentElement!.querySelectorAll(":scope > measure")].indexOf(
+      current,
+    ) + 1;
+  const currentPart =
+    [
+      ...current.parentElement!.parentElement!.querySelectorAll(
+        ":scope > part",
+      ),
+    ].indexOf(current.parentElement!) + 1;
+  const discrepancyNotes =
+    issue?.part === currentPart && issue.measure === ordinal
+      ? notesAtIssue(current, issue)
+      : "";
+  let displayXml = r.xml;
+  if (preview) {
+    const doc = new DOMParser().parseFromString(r.xml, "text/xml");
+    const changed = new DOMParser().parseFromString(
+      preview,
+      "text/xml",
+    ).documentElement;
+    if (changed.tagName === "measure") {
+      doc
+        .querySelectorAll("part > measure")
+        [bar - 1].replaceWith(doc.importNode(changed, true));
+      displayXml = new XMLSerializer().serializeToString(doc);
+    }
+  }
+  return (
+    <div className="studio-review">
+      <h2>Review &amp; certify digital score</h2>
+      <div className="button-row">
+        <label>
+          Source zoom
+          <input
+            type="range"
+            min={0.75}
+            max={3}
+            step={0.25}
+            value={sourceZoom}
+            onChange={(e) => setSourceZoom(Number(e.target.value))}
+          />
+        </label>
+        <label>
+          Measure
+          <select value={bar} onChange={(e) => go(Number(e.target.value))}>
+            {measures.map((m, i) => (
+              <option key={i} value={i + 1}>
+                {m.parentElement?.id} · {m.getAttribute("number")}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Source page
+          <input
+            type="number"
+            value={page}
+            min={job.first}
+            max={job.last}
+            onChange={(e) =>
+              setPage(
+                Math.min(job.last, Math.max(job.first, Number(e.target.value))),
+              )
+            }
+          />
+        </label>
+        <label>
+          Panel split
+          <input
+            type="range"
+            min={25}
+            max={75}
+            value={split}
+            onChange={(e) => setSplit(Number(e.target.value))}
+          />
+        </label>
+        <label>
+          Engraving zoom
+          <input
+            type="range"
+            min={0.5}
+            max={2}
+            step={0.1}
+            value={zoom}
+            onChange={(e) => setZoom(Number(e.target.value))}
+          />
+        </label>
+      </div>
+      <div
+        className="studio-panels"
+        style={{
+          gridTemplateColumns: `minmax(0,${split}fr) minmax(0,${100 - split}fr)`,
+        }}
+      >
+        <SourcePage
+          url={`/api${base}/pdf`}
+          page={page}
+          first={job.first}
+          last={job.last}
+          zoom={sourceZoom}
+        />
+        <div>
+          <Engraving
+            xml={displayXml}
+            ordinal={ordinal}
+            zoom={zoom}
+            selected={note}
+            discrepancyNotes={discrepancyNotes}
+            onSelect={select}
+          />
+        </div>
+      </div>
+      <NoteEditor
+        key={bar + ":" + r.head}
+        fragment={new XMLSerializer().serializeToString(current)}
+        selected={note}
+        choose={select}
+        preview={setPreview}
+        disabled={busy}
+        save={(fragment) =>
+          void act("edit", {
+            fragment,
+            reason:
+              "Corrected printed measure " + current.getAttribute("number"),
+          })
+        }
+      />
+      <div className="button-row">
+        <button
+          disabled={busy || !r.history.find((h) => h.id === r.head)?.parent}
+          onClick={() => void act("undo")}
+        >
+          Undo correction
+        </button>
+        <button
+          disabled={busy || !r.redo.length}
+          onClick={() => void act("redo")}
+        >
+          Redo correction
+        </button>
+        <a href={`/api${base}/revision/${r.head}`} download>
+          Export corrected MusicXML
+        </a>
+      </div>
+      {r.rules?.length ? (
+        <details>
+          <summary>Related Learning rules</summary>
+          {r.rules
+            .filter((v) => !note || v.event_id === note || !v.event_id)
+            .map((v) => (
+              <p key={v.kind + v.note_id}>
+                {v.kind} · {v.note_id} · {v.relation} · {v.reason}{" "}
+                <button
+                  onClick={() =>
+                    openRule(
+                      v.note_id,
+                      v.kind === "Learning reference correction",
+                    )
+                  }
+                >
+                  Open Learning rule
+                </button>
+              </p>
+            ))}
+        </details>
+      ) : null}
+      <h3>Discrepancies</h3>
+      <FilterChips
+        label="Inspection filters"
+        values={[
+          "All issues",
+          "Critical",
+          "Pitch",
+          "Rhythm",
+          "Ornaments",
+          "Unresolved",
+          "Reviewed",
+        ]}
+        active={[filter]}
+        select={(v) => {
+          setFilter(v);
+          setIdx(0);
+        }}
+      />
+      <label>
+        Sort issues
+        <select value={sort} onChange={(e) => setSort(e.target.value)}>
+          <option>Score position</option>
+          <option>Severity</option>
+        </select>
+      </label>
+      {issue ? (
+        <section>
+          <p>
+            {Math.min(idx + 1, visible.length)} of {visible.length} ·{" "}
+            {issue.severity} · {issue.reason} · measure position {issue.measure}{" "}
+            {issue.staff && "· staff " + issue.staff}
+          </p>
+          <div className="button-row">
+            <button disabled={idx <= 0} onClick={() => issueAt(idx - 1)}>
+              Previous discrepancy
+            </button>
+            <button onClick={() => issueAt(Math.min(idx, visible.length - 1))}>
+              Show measure
+            </button>
+            <button
+              disabled={idx + 1 >= visible.length}
+              onClick={() => issueAt(idx + 1)}
+            >
+              Next discrepancy
+            </button>
+          </div>
+          <dl>
+            <dt>Audiveris</dt>
+            <dd>{JSON.stringify(issue.audiveris)}</dd>
+            <dt>homr</dt>
+            <dd>{JSON.stringify(issue.homr)}</dd>
+          </dl>
+          <label>
+            Reading in the printed score
+            <input
+              value={reason}
+              placeholder={r.decisions[issue.id]?.reason}
+              onChange={(e) => setReason(e.target.value)}
+            />
+          </label>
+          <button
+            disabled={busy || !reason.trim()}
+            onClick={() =>
+              void act("resolve", { issue: issue.id, reason }).then(() =>
+                setReason(""),
+              )
+            }
+          >
+            Record review decision
+          </button>
+        </section>
+      ) : (
+        <p>No matching discrepancies.</p>
+      )}
+      <h3>Visual coverage · measure {current.getAttribute("number")}</h3>
+      {r.dimensions.map((d) => (
+        <button
+          key={d}
+          disabled={busy}
+          aria-pressed={!!r.coverage[bar]?.[d]}
+          onClick={() => void act("coverage", { dimension: d })}
+        >
+          {r.coverage[bar]?.[d] ? "✓ " : "Check "}
+          {d}
+        </button>
+      ))}
+      <p>
+        {
+          Object.values(r.coverage).filter(
+            (v) => Object.keys(v).length === r.dimensions.length,
+          ).length
+        }{" "}
+        of {measures.length} measures checked ·{" "}
+        {Object.keys(r.decisions).length} of {r.issues.length} discrepancies
+        resolved
+      </p>
+      <label>
+        Reviewer
+        <input value={reviewer} onChange={(e) => setReviewer(e.target.value)} />
+      </label>
+      <button
+        disabled={busy || !reviewer.trim()}
+        onClick={() => void act("approve", { reason: reviewer })}
+      >
+        Approve for Practice
+      </button>{" "}
+      <span role="status">{message}</span>
+      {r.approval && (
+        <p>
+          {r.approval.active
+            ? "Approved for Practice"
+            : "Superseded Practice approval"}{" "}
+          · {r.approval.reviewer} · {r.approval.approved}
+        </p>
+      )}
+      {r.approval?.active ? (
+        <div>
+          <button
+            onClick={() =>
+              void api<LessonPlan>(base + "/lesson")
+                .then((p) => {
+                  setPlan(
+                    JSON.stringify(
+                      {
+                        sections: p.sections,
+                        section_order: p.section_order,
+                        chunks: p.chunks,
+                      },
+                      null,
+                      2,
+                    ),
+                  );
+                  setLesson(p);
+                  setRuleDecisions({});
+                })
+                .catch(fail)
+            }
+          >
+            {lesson?.migration
+              ? "Refresh migration preview"
+              : "Create or revise Learning lesson"}
+          </button>
+          {lesson && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void (async () => {
+                  try {
+                    await api(
+                      base + "/lesson",
+                      json("POST", {
+                        revision: lesson.revision,
+                        reviewer,
+                        ...JSON.parse(plan),
+                        migration_token: lesson.migration?.token ?? "",
+                        rule_decisions: ruleDecisions,
+                      }),
+                    );
+                    setPlan("");
+                    setLesson(null);
+                    setMessage("Lesson registered in the Learning catalogue");
+                  } catch (error) {
+                    fail(error);
+                  }
+                })();
+              }}
+            >
+              {lesson.migration ? (
+                <>
+                  <p>
+                    Existing chunks and manual learnt marks carry over.
+                    Automatic passes covering changed passages will require
+                    reassessment.
+                  </p>
+                  {Object.entries(lesson.migration.changed_measures).map(
+                    ([staff, measures]) => (
+                      <p key={staff}>
+                        Staff {staff} changed measures ·{" "}
+                        {measures.join(", ") || "None"}
+                      </p>
+                    ),
+                  )}
+                  {Object.entries(lesson.migration.rules).map(
+                    ([rule, mapped]) => (
+                      <label key={rule}>
+                        {rule}
+                        <select
+                          value={ruleDecisions[rule] ?? ""}
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            setRuleDecisions((decisions) => ({
+                              ...decisions,
+                              [rule]: value,
+                            }));
+                          }}
+                        >
+                          <option value="">Decide this personal rule</option>
+                          {mapped && (
+                            <option value="retain">
+                              Retain at matching note
+                            </option>
+                          )}
+                          <option value="retire">Retire rule</option>
+                          {Object.entries(lesson.migration?.targets ?? {}).map(
+                            ([id, [measure, staff, beat, pitch]]) => (
+                              <option key={id} value={id}>
+                                Remap to m. {measure} · staff {staff} · beat{" "}
+                                {beat} · MIDI {pitch} · {id}
+                              </option>
+                            ),
+                          )}
+                        </select>
+                      </label>
+                    ),
+                  )}
+                </>
+              ) : (
+                <label>
+                  Proposed teaching sections and chunks
+                  <textarea
+                    rows={10}
+                    value={plan}
+                    onChange={(e) => setPlan(e.target.value)}
+                  />
+                </label>
+              )}
+              <p>
+                Each hand has its own visible study, hidden recall and
+                connection stages. Check every chunk boundary and teaching focus
+                before accepting. Section indices start at zero. A section order
+                can establish independent sections in the chosen teaching order.
+              </p>
+              <button
+                disabled={
+                  !reviewer.trim() ||
+                  Object.keys(lesson.migration?.rules ?? {}).some(
+                    (rule) => !ruleDecisions[rule],
+                  )
+                }
+              >
+                {lesson.migration
+                  ? "Accept reviewed lesson migration"
+                  : "Accept reviewed lesson plan"}
+              </button>
+            </form>
+          )}
+        </div>
+      ) : null}
+      <details>
+        <summary>Revision history</summary>
+        {r.history.map((h) => (
+          <p key={h.id}>
+            <a href={`/api${base}/revision/${h.id}`}>{h.reason}</a>
+          </p>
+        ))}
+      </details>
+    </div>
+  );
+}

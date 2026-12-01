@@ -40,7 +40,7 @@ class LiveFollowing:
         if pinned!=self.pinned:
             self.reset('Listening for the selected piece');self.pinned=pinned
         if now-self.last_catalogue_check>5 or self.signature is None:
-            rows=preferred_references(self.store.query('SELECT * FROM symbolic_scores'))
+            rows=preferred_references(self.store.query('SELECT * FROM practice_scores'))
             signature=(allow_provisional,tuple((r['id'],r['quality'],hash(r['notes'])) for r in rows))
             if signature!=self.signature:
                 self.recognizer=Recognizer(rows,navigation=allow_provisional);self.signature=signature

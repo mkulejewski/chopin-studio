@@ -109,6 +109,8 @@ def router(context: PracticeContext):
 
     @app.put("/api/references/{ident}")
     def edit_reference(ident: str, update: ReferenceUpdate):
+        if store.query("SELECT 1 FROM studio_approvals WHERE reference_id=?", (ident,)):
+            raise ValueError("Edit the versioned score in Digital Score Studio")
         ref = reference(ident)
         if update.quality == "verified" and not ref["filename"].endswith(".musicxml"):
             raise ValueError("A labelled MIDI reference cannot be verified as a score")

@@ -68,7 +68,7 @@ class AnalysisReader:
         if reference_id and revision:
             if reference_id not in self._references:
                 rows = self.store.query(
-                    "SELECT * FROM symbolic_scores WHERE id=?", (reference_id,)
+                    "SELECT * FROM practice_scores WHERE id=?", (reference_id,)
                 )
                 self._references[reference_id] = (
                     reference_identity(rows[0]).revision if rows else None

@@ -21,7 +21,7 @@ def analyse_segment(store, segment):
     observed = [n for n in observed if segment["start"] <= n["onset"] < segment["end"]]
     references = (
         preferred_references(
-            store.query("SELECT * FROM symbolic_scores WHERE piece_id=?", (segment["piece_id"],))
+            store.query("SELECT * FROM practice_scores WHERE piece_id=?", (segment["piece_id"],))
         )
         if segment["piece_id"]
         else []

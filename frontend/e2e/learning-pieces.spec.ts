@@ -297,3 +297,23 @@ test("Heroic scan layout and score fullscreen keep controls within the viewport"
     .click();
   expect((await page.request.post(base + "/start")).status()).toBe(400);
 });
+
+test("middle pedal starts reviews from the beginning by default and remembers its action", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Learning", exact: true }).click();
+  const action = page.getByRole("combobox", {
+    name: "Middle pedal during reviews",
+  });
+  await expect(action).toHaveValue("beginning");
+  await action.selectOption("measure");
+  await page.reload();
+  await page.getByRole("button", { name: "Learning", exact: true }).click();
+  await expect(action).toHaveValue("measure");
+  await action.selectOption("beginning");
+  await page
+    .getByRole("checkbox", { name: "Middle pedal: repeat attempt" })
+    .uncheck();
+  await expect(action).toBeDisabled();
+});

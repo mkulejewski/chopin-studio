@@ -379,7 +379,12 @@ current lesson revision, like personal rules.
 
 **Middle pedal: repeat attempt** is enabled when Learning is open. Press and
 release CC66 to restart a recording take without grading it or losing the
-existing streak; while idle it starts the current assignment. The raw pedal
+existing streak. In **Middle pedal during reviews**, choose **Restart from the
+beginning** (the default) or **Retake the current measure**. The browser
+remembers the choice. Measure retake uses the captured MIDI to locate the bar
+and keeps recording if the location is uncertain. While idle, the pedal starts
+the assigned range. In beginning mode it restores the full review range after
+a measure retry. The raw pedal
 messages remain recorded and the piano's sostenuto function is unchanged.
 Learning's middle-pedal control is independent of Practice's pedal-page-turn
 setting. Uncheck it to disable the Learning shortcut. It is released when leaving

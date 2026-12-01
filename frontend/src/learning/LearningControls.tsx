@@ -22,6 +22,8 @@ type Props = {
   countDown: number;
   pedalRepeatEnabled: boolean;
   setPedalRepeatEnabled: Dispatch<SetStateAction<boolean>>;
+  pedalRetakeMeasure: boolean;
+  onPedalRetakeMeasure: (retake: boolean) => void;
   pedalStatus: string;
   previousResult: Result | null | undefined;
 };
@@ -40,6 +42,8 @@ export function LearningControls({
   countDown,
   pedalRepeatEnabled,
   setPedalRepeatEnabled,
+  pedalRetakeMeasure,
+  onPedalRetakeMeasure,
   pedalStatus,
   previousResult,
 }: Props) {
@@ -213,6 +217,19 @@ export function LearningControls({
           onChange={(event) => setPedalRepeatEnabled(event.target.checked)}
         />
         Middle pedal: repeat attempt
+      </label>
+      <label className="learning-hand-control learning-pedal-control">
+        Middle pedal during reviews
+        <select
+          value={pedalRetakeMeasure ? "measure" : "beginning"}
+          disabled={!pedalRepeatEnabled}
+          onChange={(event) =>
+            onPedalRetakeMeasure(event.target.value === "measure")
+          }
+        >
+          <option value="beginning">Restart from the beginning</option>
+          <option value="measure">Retake the current measure</option>
+        </select>
       </label>
       {pedalStatus && <p role="status">{pedalStatus}</p>}
       {(data.review.active

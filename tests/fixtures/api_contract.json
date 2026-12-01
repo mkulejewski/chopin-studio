@@ -690,6 +690,15 @@
             "title": "Owner",
             "type": "string"
           },
+          "review_restart": {
+            "default": "beginning",
+            "enum": [
+              "beginning",
+              "measure"
+            ],
+            "title": "Review Restart",
+            "type": "string"
+          },
           "target_id": {
             "maxLength": 100,
             "minLength": 1,

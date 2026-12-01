@@ -93,9 +93,19 @@ export function LearningWorkspace({
   const [restart, setRestart] = useState(false);
   const [now, setNow] = useState(Date.now());
   const [pedalRepeatEnabled, setPedalRepeatEnabled] = useState(true);
+  const [pedalRetakeMeasure, setPedalRetakeMeasure] = useState(
+    () => localStorage.getItem("chopin-learning-pedal-review") === "measure",
+  );
   const [pedalStatus, setPedalStatus] = useState("");
-  const pedalState = useRef({ data, busy, editing, rule, run });
-  pedalState.current = { data, busy, editing, rule, run };
+  const pedalState = useRef({
+    data,
+    busy,
+    editing,
+    rule,
+    run,
+    pedalRetakeMeasure,
+  });
+  pedalState.current = { data, busy, editing, rule, run, pedalRetakeMeasure };
   const scoreShare = clampScoreShare(preferredShare, workspaceWidth);
   const setScoreShare = (value: number) => {
     const next = clampScoreShare(value, workspaceWidth);
@@ -241,6 +251,7 @@ export function LearningWorkspace({
           command_id: command.id,
           attempt_id: current.data.active?.id || null,
           target_id: current.data.target.id,
+          review_restart: current.pedalRetakeMeasure ? "measure" : "beginning",
         });
       } catch {
         if (live)
@@ -512,6 +523,14 @@ export function LearningWorkspace({
             countDown={countDown}
             pedalRepeatEnabled={pedalRepeatEnabled}
             setPedalRepeatEnabled={setPedalRepeatEnabled}
+            pedalRetakeMeasure={pedalRetakeMeasure}
+            onPedalRetakeMeasure={(retake) => {
+              setPedalRetakeMeasure(retake);
+              localStorage.setItem(
+                "chopin-learning-pedal-review",
+                retake ? "measure" : "beginning",
+              );
+            }}
             pedalStatus={pedalStatus}
             previousResult={previousResult}
           />

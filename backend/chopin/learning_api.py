@@ -84,6 +84,7 @@ class PedalRepeat(BaseModel):
     command_id: float = Field(ge=0, allow_inf_nan=False)
     attempt_id: str | None = Field(default=None, max_length=100)
     target_id: str = Field(min_length=1, max_length=100)
+    review_restart: Literal['beginning', 'measure'] = 'beginning'
 
 
 def attach_learning_routes(app, selection: LearningSelection):

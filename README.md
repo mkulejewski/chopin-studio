@@ -43,6 +43,7 @@ PDF score collections, imported MusicXML references and sound libraries are **no
 
 - Work through 35 editable chunks, alternating score-visible study and hidden recall, then connect sections and the whole piece.
 - Practise both hands, the right hand or the left hand. Completed both-hands stages also count for each separate hand, including previously saved progress; higher separate-hand progress is preserved. Streaks and take histories stay specific to each mode. Hand selection follows the score's upper and lower staves.
+- Choose **Middle pedal during reviews** in the Learning controls. The default restarts the review from the beginning. Choose **Retake the current measure** to rewind to the bar reached in the current take.
 - **Peek at score** stays open during an immediate retake, including pedal and automatic retries. Retakes after peeking remain assisted; finish or pause and start a fresh attempt for unassisted recall.
 - Set repetition counts, automatically finish correct passages and continue to the next attempt, or finish, pause and restart manually.
 - Review learned chunks individually or together without changing your place in the lesson.

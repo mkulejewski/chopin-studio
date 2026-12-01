@@ -461,7 +461,7 @@ class Learning:
                     self.pending = time.time() + REVIEW_PAUSE_SECONDS
             return self.snapshot()
 
-    def repeat_from_pedal(self, owner, command_id, attempt_id, target_id):
+    def repeat_from_pedal(self, owner, command_id, attempt_id, target_id, review_restart='beginning'):
         with self.lock:
             with self.recorder.input_lock:
                 valid = (owner == self.recorder.learning_pedal_owner
@@ -472,10 +472,27 @@ class Learning:
                 return self.snapshot()
             self.last_pedal_repeat = command_id
             snapshot = self.snapshot()
-            if not snapshot['target'] or snapshot['target']['id'] != target_id:
+            target = snapshot['target']
+            if not target or target['id'] != target_id:
                 return snapshot
+            from_measure = target['kind'] == 'review' and review_restart == 'measure'
             if self.active:
-                return self.restart_take(attempt_id) if attempt_id else snapshot
+                if attempt_id != self.active['id']:
+                    return snapshot
+                if from_measure:
+                    if not self.automatic_ready() or not self.recorder.events_ready():
+                        self.error = 'Could not locate the review measure yet. Use Restart whole review or try the pedal again.'
+                        return self.snapshot()
+                    observed, events = self._observed(self.active['session_id'])
+                    matcher = PitchPrefixMatcher(self.lesson(), self.active['target'])
+                    matcher.feed(observed)
+                    if (matcher.retake_measure is None or self.recorder.error
+                            or any(e.get('kind') == 'capture_loss' for e in events)):
+                        self.error = 'Could not locate the review measure. Use Restart whole review.'
+                        return self.snapshot()
+                return self.restart_take(attempt_id, whole_take=not from_measure)
+            if not from_measure and target.get('review_full_target'):
+                self.review_target = target['review_full_target']
             self.pending = None
             return self.start()
 

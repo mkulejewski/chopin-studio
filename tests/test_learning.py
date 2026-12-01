@@ -1211,6 +1211,45 @@ def test_learning_pedal_starts_and_restarts_without_losing_streak_or_replaying_c
         assert client.post(base+'/pedal-repeat', json=body).json()['active']['id'] == repeated['active']['id']
 
 
+@pytest.mark.parametrize('mode,expected_start', [(None, 0), ('measure', 1)])
+def test_review_pedal_defaults_to_beginning_and_can_retake_measure(app, mode, expected_start):
+    with TestClient(app) as client:
+        saved = configure(client)['profile']
+        base = '/api/learning/e25-1'
+        controller, recorder = app.state.learning, app.state.recorder
+        controller.review_target = controller.review_assignment(controller.profile(), 0, 2)
+        started = client.post(base+'/start').json()['active']
+        owner = 'review-pedal-test'
+        client.post(base+'/pedal-control', json={'owner': owner, 'enabled': True})
+
+        def repeat(active, review_mode):
+            now = time.monotonic()
+            recorder._pedal(mido.Message('control_change', control=66, value=127), now-.12)
+            recorder._pedal(mido.Message('control_change', control=66, value=0), now)
+            command = client.get(base+f'/pedal-commands?owner={owner}').json()['commands'][-1]
+            body = {'owner': owner, 'command_id': command['id'],
+                    'attempt_id': active['id'] if active else None,
+                    'target_id': controller.snapshot()['target']['id']}
+            if review_mode:
+                body['review_restart'] = review_mode
+            response = client.post(base+'/pedal-repeat', json=body)
+            assert response.status_code == 200, response.text
+            return response.json()
+
+        play(recorder, attacks(lesson(), 0, 1))
+        tick_after_journal(app)
+        repeated = repeat(started, mode)
+        new_target = repeated['active']['target']
+        assert repeated['active']['id'] != started['id']
+        assert (new_target['start'], new_target['end']) == (expected_start, 2)
+        assert repeated['profile'] == saved
+        if mode == 'measure':
+            assert new_target['review_full_target']['start'] == 0
+            client.post(base+'/pause')
+            resumed = repeat(None, None)
+            assert (resumed['active']['target']['start'], resumed['active']['target']['end']) == (0, 2)
+
+
 @pytest.mark.parametrize('hand,expected', [('both', [48, 72, 60]), ('right', [48, 60]), ('left', [72, 60])])
 def test_hand_filter_uses_staff_and_keeps_shared_unisons_in_either_single_hand(hand, expected):
     bundle = {'measures': [{'number': 1, 'staves': [

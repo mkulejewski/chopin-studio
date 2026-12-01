@@ -201,4 +201,4 @@ recorded in [Validation](VALIDATION.md). The
 [Home Assistant roadmap](ROADMAP.md#optional-home-assistant-integration) covers
 potential later integrations.
 
-The expandable Score Library filters, Library digitization job list, PDF digitization engines, visual revision editor and Practice promotion workflow are Linux Library features. Android continues to consume approved portable content.
+The expandable Score Library filters, Library digitization job list, PDF digitization engines, side-by-side page review and visual revision editor, and Practice promotion workflow are Linux Library features. Android continues to consume approved portable content.

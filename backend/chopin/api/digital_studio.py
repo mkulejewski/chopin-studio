@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 from ..digitization import review
 from ..digitization.engines import executable, save_json
 from ..digitization.jobs import prepare
+from ..digitization.pages import audiveris_page_ends
 
 
 class Generate(BaseModel):
@@ -286,6 +287,7 @@ def router(studio, selection):
         return {
             **result,
             "approval": approval[0] if approval else None,
+            "audiveris_page_ends": audiveris_page_ends(folder, job),
             "rules": related_rules(store, job, result["xml"]),
             "issues": json.loads((folder / "issues.json").read_text()),
         }

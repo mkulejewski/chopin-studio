@@ -320,4 +320,6 @@ Digital Score Studio supports versioned measure edits, adjacent measure splits a
 
 - [x] Add a live Library view for digitization jobs and let the Score Library filters collapse to **All** and **Learnt**.
 
+- [x] Engrave full pages in Digital Score Studio, preserve note selection across measures, and handle the nearly zero layout spacing that blocked the Nocturne Op. 15 No. 1 candidate.
+
 - [x] Discover user-local OCR installations and document a separate private audit workspace. [Engine setup](OMR_ENGINE_SETUP.md) · [Audit workspace](DIGITAL_SCORE_STUDIO.md#resuming-the-isolated-catalogue-audit)

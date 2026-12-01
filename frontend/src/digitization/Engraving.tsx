@@ -1,55 +1,99 @@
 import { useEffect, useRef, useState } from "react";
 import type { VexFlowGraphicalNote } from "opensheetmusicdisplay";
 
-// Encode source identities only in the renderer's private copy. OSMD retains
-// each note's XML color on its source Note, including individual chord heads.
 export function Engraving({
   xml,
-  ordinal,
+  first,
+  last,
   zoom,
   selected,
   discrepancyNotes,
   onSelect,
 }: {
   xml: string;
-  ordinal: number;
+  first: number;
+  last: number;
   zoom: number;
   selected: string;
   discrepancyNotes: string;
   onSelect: (id: string) => void;
 }) {
+  const panel = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
   const [error, setError] = useState("");
+  const [rendered, setRendered] = useState(0);
+
   useEffect(() => {
+    const element = panel.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => setWidth(element.clientWidth));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    panel.current?.scrollTo(0, 0);
+  }, [first, last]);
+
+  useEffect(() => {
+    if (!width || first > last) return;
     let cancelled = false;
     let cleanup = () => {};
+    setError("");
     void (async () => {
-      const { OpenSheetMusicDisplay } = await import("opensheetmusicdisplay");
+      const { OpenSheetMusicDisplay, VexFlowConverter } =
+        await import("opensheetmusicdisplay");
       if (cancelled || !host.current) return;
+      const container = host.current;
       const doc = new DOMParser().parseFromString(xml, "application/xml");
       const identity = new Map<string, string>();
-      doc.querySelectorAll("part > measure > note").forEach((n, index) => {
-        const color =
-          "#" + (index + 1).toString(16).padStart(6, "0").toUpperCase();
-        identity.set(color, n.id);
-        n.setAttribute("color", color);
-        n.querySelector("notehead")?.setAttribute("color", color);
-      });
-      const display = new OpenSheetMusicDisplay(host.current, {
+      // Use synthetic colors in the renderer's copy to recover individual chord heads.
+      doc
+        .querySelectorAll("part > measure > note[id]")
+        .forEach((note, index) => {
+          const color =
+            "#" + (index + 1).toString(16).padStart(6, "0").toUpperCase();
+          identity.set(color, note.id);
+          note.setAttribute("color", color);
+          note.querySelector("notehead")?.setAttribute("color", color);
+        });
+      const display = new OpenSheetMusicDisplay(container, {
         backend: "svg",
         autoResize: false,
         drawingParameters: "compacttight",
-        drawFromMeasureNumber: ordinal,
-        drawUpToMeasureNumber: ordinal,
+        newSystemFromXML: true,
+        newSystemFromNewPageInXML: true,
       });
-      cleanup = () => display.clear();
+      cleanup = () => {
+        display.clear();
+        // The renderer clears the contents but leaves the SVG page wrappers.
+        container.replaceChildren();
+      };
       display.Zoom = zoom;
-      await display.load(doc);
+      const ghostNotes = VexFlowConverter.GhostNotes;
+      let loading: ReturnType<typeof display.load>;
+      try {
+        // OSMD creates spacing notes synchronously when loading an XML Document.
+        // Ignore numerical dust that VexFlow cannot represent as a duration.
+        VexFlowConverter.GhostNotes = (duration) =>
+          Math.abs(duration.RealValue) < 1e-10 ? [] : ghostNotes(duration);
+        loading = display.load(doc);
+      } finally {
+        VexFlowConverter.GhostNotes = ghostNotes;
+      }
+      await loading;
       if (cancelled) return;
+      // Use ordinal indices so an implicit pickup or gaps in printed bar numbers
+      // cannot shift the requested page range.
+      display.EngravingRules.MinMeasureToDrawIndex = first - 1;
+      display.EngravingRules.MaxMeasureToDrawIndex = last - 1;
+      display.EngravingRules.MaxMeasureToDrawNumber = 0;
       display.render();
-      setError("");
-      const discrepancies = new Set(discrepancyNotes.split(" "));
-      for (const group of display.GraphicSheet.MeasureList) {
+      for (const group of display.GraphicSheet.MeasureList.slice(
+        first - 1,
+        last,
+      )) {
         for (const measure of group ?? []) {
           for (const entry of measure?.staffEntries ?? []) {
             for (const voice of entry.graphicalVoiceEntries) {
@@ -69,42 +113,67 @@ export function Engraving({
                 el.setAttribute("tabindex", "0");
                 el.setAttribute("aria-label", "Select note " + id);
                 el.style.cursor = "pointer";
-                for (const shape of [el, ...el.querySelectorAll("path")])
-                  shape.setAttribute(
-                    "fill",
-                    selected === id
-                      ? "#ba3b43"
-                      : discrepancies.has(id)
-                        ? "#995500"
-                        : "#20251d",
-                  );
-                el.onclick = () => onSelect(id);
-                el.onkeydown = (e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    onSelect(id);
-                  }
-                };
               }
             }
           }
         }
       }
+      setRendered((value) => value + 1);
     })().catch(() => {
-      if (!cancelled)
+      if (!cancelled) {
+        cleanup();
         setError(
-          "Cannot engrave this measure. Its MusicXML is available below.",
+          "Cannot engrave this page. You can still edit the selected measure below.",
         );
+      }
     });
     return () => {
       cancelled = true;
       cleanup();
     };
-  }, [xml, ordinal, zoom, selected, discrepancyNotes, onSelect]);
+  }, [xml, first, last, zoom, width]);
+
+  useEffect(() => {
+    const discrepancies = new Set(discrepancyNotes.split(" "));
+    for (const el of host.current?.querySelectorAll("[data-event-id]") ?? []) {
+      const id = el.getAttribute("data-event-id");
+      const color =
+        selected === id
+          ? "#ba3b43"
+          : id && discrepancies.has(id)
+            ? "#995500"
+            : "#20251d";
+      for (const shape of [el, ...el.querySelectorAll("path")]) {
+        shape.setAttribute("fill", color);
+      }
+    }
+  }, [rendered, selected, discrepancyNotes]);
+
+  function select(target: EventTarget | null) {
+    if (!(target instanceof Element)) return;
+    const id = target.closest("[data-event-id]")?.getAttribute("data-event-id");
+    if (id) onSelect(id);
+  }
+
   return (
-    <>
-      <div ref={host} aria-label="Digital engraving" />
-      {error && <p role="alert">{error}</p>}
-    </>
+    <div ref={panel} tabIndex={0} role="region" aria-label="Digital engraving">
+      {first > last && <p>No digital measures were mapped to this page.</p>}
+      <div
+        ref={host}
+        style={{ width: Math.round(width * zoom) }}
+        onClick={(event) => select(event.target)}
+        onKeyDown={(event) => {
+          if (
+            (event.key === "Enter" || event.key === " ") &&
+            event.target instanceof Element &&
+            event.target.hasAttribute("data-event-id")
+          ) {
+            event.preventDefault();
+            select(event.target);
+          }
+        }}
+      />
+      {error && first <= last && <p role="alert">{error}</p>}
+    </div>
   );
 }

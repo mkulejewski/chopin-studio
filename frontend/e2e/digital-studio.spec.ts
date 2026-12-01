@@ -9,19 +9,13 @@ test("touch a specific written note and correct its pitch", async ({
     id,
     piece_id: "p28-4",
     first: 1,
-    last: 1,
+    last: 2,
     edition: "Fixture",
     engines: {},
   };
   let status = "audiveris";
   let xml =
-    '<score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes><note id="sourceC"><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note><note id="sourceE"><chord/><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note></measure></part></score-partwise>';
-  await page.route("**/api/library", async (route) => {
-    const response = await route.fetch();
-    const data = await response.json();
-    data.pieces.find((p: { id: string }) => p.id === "p28-4").omr_jobs = 1;
-    await route.fulfill({ response, json: data });
-  });
+    '<score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1"><measure number="0" implicit="yes"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes><note id="sourceC"><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note><note id="sourceE"><chord/><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note></measure><measure number="1"><note id="sourceD"><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>whole</type></note></measure><measure number="4"><note id="nextPage"><pitch><step>G</step><octave>4</octave></pitch><duration>4</duration><type>whole</type></note></measure></part></score-partwise>';
   await page.route("**/api/digital-studio/pieces/p28-4", (route) =>
     route.fulfill({
       json: {
@@ -50,6 +44,7 @@ test("touch a specific written note and correct its pitch", async ({
     return route.fulfill({
       json: {
         xml,
+        audiveris_page_ends: [2, 4],
         version: 1,
         head: "initial",
         history: [{ id: "initial", parent: null, reason: "Candidate" }],
@@ -110,7 +105,7 @@ test("touch a specific written note and correct its pitch", async ({
   await page.getByText("Batch digitization", { exact: true }).tap();
   await page.getByRole("button", { name: "View digitization jobs" }).tap();
   const jobs = page.getByRole("region", { name: "Digitization job list" });
-  await expect(jobs.getByText("Fixture · pages 1–1")).toBeVisible();
+  await expect(jobs.getByText("Fixture · pages 1–2")).toBeVisible();
   await expect(jobs.getByRole("status")).toHaveText("audiveris");
   status = "needs review";
   await expect(jobs.getByRole("status")).toHaveText("needs review");
@@ -126,6 +121,40 @@ test("touch a specific written note and correct its pitch", async ({
     "fill",
     "#20251d",
   );
+  await page.locator('[data-event-id="sourceD"]').tap();
+  await expect(page.getByLabel("Musical event")).toHaveValue("sourceD");
+  await expect(
+    page.getByRole("combobox", { name: "Measure", exact: true }),
+  ).toHaveValue("2");
+  await expect(page.locator('[data-event-id="sourceC"]')).toBeVisible();
+  await expect(page.locator('[data-event-id="nextPage"]')).toHaveCount(0);
+  await page.getByLabel("Source page", { exact: true }).fill("2");
+  await expect(
+    page.getByLabel("Original PDF page 2", { exact: true }),
+  ).toBeVisible();
+  await expect(page.locator('[data-event-id="nextPage"]')).toBeVisible();
+  await expect(page.locator('[data-event-id="sourceD"]')).toHaveCount(0);
+  await expect(
+    page
+      .getByRole("region", { name: "Digital engraving" })
+      .locator("svg:visible"),
+  ).toHaveCount(1);
+  await page
+    .getByRole("checkbox", { name: "Link source and digital pages" })
+    .uncheck();
+  await page
+    .getByRole("combobox", { name: "Digital page", exact: true })
+    .selectOption("0");
+  await expect(page.locator('[data-event-id="sourceD"]')).toBeVisible();
+  await expect(
+    page.getByLabel("Original PDF page 2", { exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("checkbox", { name: "Link source and digital pages" })
+    .check();
+  await expect(
+    page.getByLabel("Original PDF page 1", { exact: true }),
+  ).toBeVisible();
   await page.locator('[data-event-id="sourceE"]').tap();
   await expect(page.getByLabel("Musical event")).toHaveValue("sourceE");
   await page.getByRole("button", { name: "Pitch up" }).tap();

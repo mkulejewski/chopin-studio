@@ -4,6 +4,7 @@ import { Engraving } from "./Engraving";
 import { NoteEditor } from "./NoteEditor";
 import { SourcePage } from "./SourcePage";
 import { FilterChips } from "../FilterChips";
+import { partOrdinal, reviewPages } from "./reviewPages";
 
 type Issue = {
   id: number;
@@ -29,6 +30,7 @@ type Review = {
   version: number;
   head: string;
   xml: string;
+  audiveris_page_ends?: number[];
   sha256: string;
   issues: Issue[];
   dimensions: string[];
@@ -127,6 +129,8 @@ export function StudioReview({
   const [r, setR] = useState<Review | null>(null),
     [bar, setBar] = useState(1),
     [page, setPage] = useState(job.first);
+  const [digitalPage, setDigitalPage] = useState(0);
+  const [linkPages, setLinkPages] = useState(true);
   const [note, setNote] = useState(""),
     [zoom, setZoom] = useState(0.9),
     [sourceZoom, setSourceZoom] = useState(1),
@@ -169,25 +173,61 @@ export function StudioReview({
     [r?.xml],
   );
   const select = useCallback((id: string) => setNote(id), []);
-  const printedPages = useMemo(() => {
-    const pages = new Map<number, number>();
-    let page = job.first;
-    for (const [index, measure] of measures.entries()) {
-      if (measure.parentElement !== measures[0]?.parentElement) break;
-      if (index && measure.querySelector(':scope > print[new-page="yes"]'))
-        page++;
-      pages.set(index + 1, page);
+  const layout = useMemo(
+    () =>
+      reviewPages(
+        measures,
+        job.last - job.first + 1,
+        r?.audiveris_page_ends ?? [],
+      ),
+    [measures, job.first, job.last, r?.audiveris_page_ends],
+  );
+  const visiblePage = Math.min(digitalPage, layout.ends.length - 1);
+  const pagesLinked = layout.followsSource && linkPages;
+  const firstOnPage = (layout.ends[visiblePage - 1] ?? 0) + 1;
+  const lastOnPage = layout.ends[visiblePage];
+  const noteMeasures = useMemo(() => {
+    const result = new Map<string, number>();
+    for (const [i, measure] of measures.entries()) {
+      for (const event of measure.querySelectorAll(":scope > note[id]")) {
+        result.set(event.id, i + 1);
+      }
     }
-    return page === job.last ? pages : new Map<number, number>();
-  }, [measures, job.first, job.last]);
-  function go(n: number) {
-    if (n < 1 || n > measures.length) return;
+    return result;
+  }, [measures]);
+  function focusMeasure(n: number, id = "") {
     setBar(n);
-    setNote("");
+    setNote(id);
     setPreview("");
-    const mappedPage =
-      Object.values(r?.coverage[n] ?? {})[0]?.page ?? printedPages.get(n);
-    if (mappedPage !== undefined) setPage(mappedPage);
+  }
+  function go(n: number, id = "") {
+    const target = measures[n - 1];
+    if (!target) return;
+    focusMeasure(n, id);
+    const index = layout.ends.findIndex((end) => end >= partOrdinal(target));
+    if (index >= 0) setDigitalPage(index);
+    if (linkPages) {
+      const reviewedPage = Object.values(r?.coverage[n] ?? {})[0]?.page;
+      if (reviewedPage !== undefined) setPage(reviewedPage);
+      else if (pagesLinked && index >= 0) setPage(job.first + index);
+    }
+  }
+  function showDigitalPage(index: number) {
+    setDigitalPage(index);
+    const start = (layout.ends[index - 1] ?? 0) + 1;
+    const end = layout.ends[index];
+    const current = partOrdinal(measures[bar - 1]);
+    if (start <= end && (current < start || current > end)) focusMeasure(start);
+  }
+  function showSourcePage(value: number) {
+    const next = Math.min(job.last, Math.max(job.first, value));
+    setPage(next);
+    if (pagesLinked) showDigitalPage(next - job.first);
+  }
+  function chooseEngravedNote(id: string) {
+    const n = noteMeasures.get(id);
+    if (n === bar) select(id);
+    else if (n !== undefined) go(n, id);
   }
   async function act(kind: string, fields: Record<string, unknown> = {}) {
     if (!r || busy) return;
@@ -264,10 +304,7 @@ export function StudioReview({
     setReason("");
   }
   const current = measures[bar - 1];
-  const ordinal =
-    [...current.parentElement!.querySelectorAll(":scope > measure")].indexOf(
-      current,
-    ) + 1;
+  const ordinal = partOrdinal(current);
   const currentPart =
     [
       ...current.parentElement!.parentElement!.querySelectorAll(
@@ -324,13 +361,37 @@ export function StudioReview({
             value={page}
             min={job.first}
             max={job.last}
-            onChange={(e) =>
-              setPage(
-                Math.min(job.last, Math.max(job.first, Number(e.target.value))),
-              )
-            }
+            onChange={(e) => showSourcePage(Number(e.target.value))}
           />
         </label>
+        {!pagesLinked && layout.ends.length > 1 && (
+          <label>
+            Digital page
+            <select
+              value={visiblePage}
+              onChange={(e) => showDigitalPage(Number(e.target.value))}
+            >
+              {layout.ends.map((_, index) => (
+                <option key={index} value={index}>
+                  {index + 1}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {layout.followsSource && job.first !== job.last && (
+          <label>
+            <input
+              type="checkbox"
+              checked={linkPages}
+              onChange={(e) => {
+                setLinkPages(e.target.checked);
+                if (e.target.checked) setPage(job.first + visiblePage);
+              }}
+            />
+            Link source and digital pages
+          </label>
+        )}
         <label>
           Panel split
           <input
@@ -353,6 +414,19 @@ export function StudioReview({
           />
         </label>
       </div>
+      {!layout.followsSource && (
+        <p>
+          Page boundaries are uncertain. Compare the digital score with the
+          source PDF using the measure selector and the independent panels.
+        </p>
+      )}
+      {pagesLinked && page !== job.first + visiblePage && (
+        <p>
+          The engraving shows the candidate for source page{" "}
+          {job.first + visiblePage}. The scan shows the page recorded for this
+          measure.
+        </p>
+      )}
       <div
         className="studio-panels"
         style={{
@@ -366,16 +440,15 @@ export function StudioReview({
           last={job.last}
           zoom={sourceZoom}
         />
-        <div>
-          <Engraving
-            xml={displayXml}
-            ordinal={ordinal}
-            zoom={zoom}
-            selected={note}
-            discrepancyNotes={discrepancyNotes}
-            onSelect={select}
-          />
-        </div>
+        <Engraving
+          xml={displayXml}
+          first={firstOnPage}
+          last={lastOnPage}
+          zoom={zoom}
+          selected={note}
+          discrepancyNotes={discrepancyNotes}
+          onSelect={chooseEngravedNote}
+        />
       </div>
       <NoteEditor
         key={bar + ":" + r.head}

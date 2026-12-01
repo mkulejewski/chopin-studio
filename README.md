@@ -56,6 +56,8 @@ Learning records **MIDI only**. It checks note recall across the assigned passag
 
 Open **Digitization Jobs** in the Library to track jobs across all pieces and open their studio or review. Score Library starts with **All** and **Learnt** visible. **Show more filters** reveals the composer, repertoire, genre and score-tag controls.
 
+Digital score review shows a full engraved page beside the scanned PDF. Tap a note on the page to select it in the measure editor.
+
 Open **Digitize score** on a mapped Library work to run Audiveris and homr locally. Review their disagreements alongside the imported PDF, correct the engraved notes, and save a versioned MusicXML reference. Explicit visual review and approval make the reference available to Practice. Learning requires a separately reviewed teaching plan that accounts for written grace notes and ornament allowances. Eligible Library cards still offer **MIDI read-through**, with previous captures and reviews available as supplementary evidence. [Digital Score Studio](docs/DIGITAL_SCORE_STUDIO.md)
 
 The Linux app discovers user-local OCR engines under `~/.local/opt/chopin-studio/`. Private catalogue audit results can live outside the checkout alongside other local project data. [Engine setup](docs/OMR_ENGINE_SETUP.md) · [Audit workspace](docs/DIGITAL_SCORE_STUDIO.md#resuming-the-isolated-catalogue-audit)

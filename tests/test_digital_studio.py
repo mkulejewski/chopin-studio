@@ -1,6 +1,7 @@
 import json
 import shutil
 from xml.etree import ElementTree as ET
+from zipfile import ZipFile
 
 from fastapi.testclient import TestClient
 from pypdf import PdfWriter
@@ -9,9 +10,33 @@ import pytest
 from chopin.app import create_app
 from chopin.digitization.comparison import compare
 from chopin.digitization.jobs import prepare
+from chopin.digitization.pages import audiveris_page_ends
 from chopin.digitization.engines import save_json
 
 XML = """<score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions></attributes><note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note></measure></part></score-partwise>"""
+
+
+def test_audiveris_sheet_ends_require_an_ordered_single_work(tmp_path):
+    attempt = tmp_path / "audiveris-fixture"
+    attempt.mkdir()
+    job = dict(
+        first=22,
+        last=23,
+        engines={"audiveris": {"attempt": attempt.name}},
+    )
+    book = """<book>
+      <sheet number="1"><page id="1" delta-measure-id="24"/></sheet>
+      <sheet number="2"><page id="1" delta-measure-id="13"/></sheet>
+      <score><page sheet-number="1" sheet-page-id="1"/>
+        <page sheet-number="2" sheet-page-id="1"/></score></book>"""
+    with ZipFile(attempt / "fixture.omr", "w") as archive:
+        archive.writestr("book.xml", book)
+    assert audiveris_page_ends(tmp_path, job) == [24, 37]
+    with ZipFile(attempt / "fixture.omr", "w") as archive:
+        archive.writestr(
+            "book.xml", book.replace('sheet-number="2"', 'sheet-number="1"')
+        )
+    assert audiveris_page_ends(tmp_path, job) == []
 
 
 def test_independent_work_movement_and_visual_approval(tmp_path):

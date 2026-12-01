@@ -318,4 +318,6 @@ See [Refactoring](REFACTORING.md) for current evidence and remaining work.
 
 Digital Score Studio supports versioned measure edits, adjacent measure splits and merges, Practice approval and explicit same-edition Learning migration for supported notation. Open work includes printed repeat traversal for new lessons and exact PDF region mappings where engine coordinates are available. [Implementation](DIGITAL_SCORE_STUDIO.md)
 
+- [x] Add a live Library view for digitization jobs and let the Score Library filters collapse to **All** and **Learnt**.
+
 - [x] Discover user-local OCR installations and document a separate private audit workspace. [Engine setup](OMR_ENGINE_SETUP.md) · [Audit workspace](DIGITAL_SCORE_STUDIO.md#resuming-the-isolated-catalogue-audit)

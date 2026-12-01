@@ -28,6 +28,10 @@ test("Library opens to learnt scores, including forgotten pieces", async ({
     page.getByRole("button", { name: "Score Library", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   await expect(learnt).toHaveAttribute("aria-pressed", "true");
+  await expect(scope.getByRole("button")).toHaveText(["All", "Learnt"]);
+  for (const name of ["Composers", "Genres", "Score tags"]) {
+    await expect(page.getByRole("group", { name })).toBeHidden();
+  }
   await expect(maintained.getByText("Learnt", { exact: true })).toBeVisible();
   await expect(forgotten.getByText("Learnt", { exact: true })).toBeVisible();
   await expect(planned).toHaveCount(0);
@@ -43,7 +47,29 @@ test("Library opens to learnt scores, including forgotten pieces", async ({
   await expect(learnt).toHaveAttribute("aria-pressed", "true");
   await expect(planned).toHaveCount(0);
 
+  await page.getByRole("button", { name: "Show more filters" }).tap();
+  await expect(scope.getByRole("button")).toHaveText([
+    "All",
+    "Learnt",
+    "Learning",
+    "Maintaining",
+    "Review",
+    "Next",
+    "Planned",
+    "Dream",
+  ]);
+  for (const name of ["Composers", "Genres", "Score tags"]) {
+    await expect(page.getByRole("group", { name })).toBeVisible();
+  }
   await page.getByRole("button", { name: "Waltzes", exact: true }).tap();
+  await page.getByRole("button", { name: "Show fewer filters" }).tap();
+  await expect(scope.getByRole("button")).toHaveText(["All", "Learnt"]);
+  await expect(
+    page.getByRole("button", {
+      name: "Show more filters (active)",
+      exact: true,
+    }),
+  ).toBeVisible();
   await page.getByRole("textbox", { name: "Search pieces" }).fill("64");
   await expect(maintained).toBeVisible();
   await expect(forgotten).toHaveCount(0);

@@ -183,6 +183,30 @@ def router(studio, selection):
     api = APIRouter(prefix="/api/digital-studio")
     store = studio.store
 
+    @api.get("/jobs")
+    def all_jobs():
+        with studio.lock:
+            pending = studio.pending.copy()
+        return [
+            {
+                **{
+                    key: job[key]
+                    for key in ("id", "piece_id", "edition", "first", "last", "status")
+                },
+                "running": studio.root / job["id"] in pending,
+                "issue_count": job.get("issue_count"),
+                "error": job.get("error"),
+                "engines": {
+                    engine: {
+                        "version": result.get("version"),
+                        "error": result.get("error"),
+                    }
+                    for engine, result in job["engines"].items()
+                },
+            }
+            for job in studio.jobs()
+        ]
+
     @api.get("/pieces/{piece}")
     def jobs(piece: str):
         availability = {}

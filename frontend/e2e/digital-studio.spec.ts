@@ -5,6 +5,15 @@ test("touch a specific written note and correct its pitch", async ({
   page,
 }) => {
   const id = "a".repeat(64);
+  const job = {
+    id,
+    piece_id: "p28-4",
+    first: 1,
+    last: 1,
+    edition: "Fixture",
+    engines: {},
+  };
+  let status = "audiveris";
   let xml =
     '<score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes><note id="sourceC"><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note><note id="sourceE"><chord/><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note></measure></part></score-partwise>';
   await page.route("**/api/library", async (route) => {
@@ -17,17 +26,13 @@ test("touch a specific written note and correct its pitch", async ({
     route.fulfill({
       json: {
         engines: {},
-        jobs: [
-          {
-            id,
-            status: "needs review",
-            first: 1,
-            last: 1,
-            edition: "Fixture",
-            engines: {},
-          },
-        ],
+        jobs: [{ ...job, status, running: false }],
       },
+    }),
+  );
+  await page.route("**/api/digital-studio/jobs", (route) =>
+    route.fulfill({
+      json: [{ ...job, status, running: status === "audiveris" }],
     }),
   );
   await page.route("**/api/digital-studio/*/pdf", (route) =>
@@ -102,13 +107,14 @@ test("touch a specific written note and correct its pitch", async ({
   });
   await page.goto("/");
   await page.getByRole("button", { name: "Library", exact: true }).click();
-  await page
-    .locator('[data-piece-id="p28-4"]')
-    .getByRole("button", { name: "Review digital score" })
-    .click();
-  await page
-    .getByRole("button", { name: "Review & certify digital score" })
-    .click();
+  await page.getByText("Batch digitization", { exact: true }).tap();
+  await page.getByRole("button", { name: "View digitization jobs" }).tap();
+  const jobs = page.getByRole("region", { name: "Digitization job list" });
+  await expect(jobs.getByText("Fixture · pages 1–1")).toBeVisible();
+  await expect(jobs.getByRole("status")).toHaveText("audiveris");
+  status = "needs review";
+  await expect(jobs.getByRole("status")).toHaveText("needs review");
+  await jobs.getByRole("button", { name: "Review digital score" }).tap();
   await expect(
     page.getByLabel("Original PDF page 1", { exact: true }),
   ).toBeVisible();
@@ -151,4 +157,9 @@ test("touch a specific written note and correct its pitch", async ({
   await expect(
     page.getByText("Lesson registered in the Learning catalogue"),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Back to Digitization Jobs" }).tap();
+  await expect(
+    page.getByRole("button", { name: "Digitization Jobs", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(jobs.getByRole("status")).toHaveText("needs review");
 });

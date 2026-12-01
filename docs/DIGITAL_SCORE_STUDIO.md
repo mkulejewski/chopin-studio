@@ -2,6 +2,8 @@
 
 Open **Digitization Jobs** from the Library views or choose **View digitization jobs** under **Batch digitization**. The list refreshes while open and shows job status, edition, PDF pages, discrepancies and any engine errors. Open a listed piece's studio to manage processing, or choose **Review digital score** to load that candidate. Score Library filters apply to the works you queue from Batch digitization. The job list covers every piece in the configured studio workspace.
 
+**Show more filters** in Score Library reveals composer, repertoire, genre and score-tag options. Collapsing the controls keeps your selections, and **Clear all** resets them.
+
 Choose **Digitize score** on a Library card, select the imported edition and inclusive PDF pages, then choose **Generate digital score**. A normalized crop applies to every selected page. Use the rotation, resolution, deskew, border trimming and noise controls to retry with different inputs. Batch digitization queues the currently filtered, mapped works. The engine jobs run sequentially with a one-core CPU quota, a 3 GiB memory limit and a 256-task limit. Each export has an independent timeout. Files and model weights stay local.
 
 **Review digital score** opens a candidate built from the Audiveris reading. Compare it with the original PDF and use the discrepancy queue to inspect homr's alternative. Uncertain alignment requires passage-level inspection. Matching readings still require review. Use the independent zoom controls and pan either panel. Selecting a measure follows its recorded page when available. The candidate's page breaks can suggest a source page when their count matches the selected range. Exact PDF note positions require separate evidence.

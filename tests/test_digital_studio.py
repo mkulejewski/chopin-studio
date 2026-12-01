@@ -60,6 +60,22 @@ def test_independent_work_movement_and_visual_approval(tmp_path):
         )
         job = json.loads((folder / "job.json").read_text())
         save_json(folder / "job.json", {**job, "status": "needs review"})
+        response = client.get("/api/digital-studio/jobs")
+        assert response.is_success
+        assert response.json() == [
+            {
+                "id": folder.name,
+                "piece_id": piece,
+                "edition": "Test edition",
+                "first": 1,
+                "last": 1,
+                "status": "needs review",
+                "running": False,
+                "issue_count": None,
+                "error": None,
+                "engines": {},
+            }
+        ]
         (folder / "candidate.musicxml").write_text(XML)
         save_json(folder / "issues.json", [])
         path = "/api/digital-studio/" + folder.name + "/review"

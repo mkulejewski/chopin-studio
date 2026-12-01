@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 import React from "react";
 import { DigitalStudio } from "../digitization/DigitalStudio";
+import { DigitizationJobs } from "../digitization/DigitizationJobs";
+import type { LibraryView } from "../appTypes";
 import { FilterChips } from "../FilterChips";
 import {
   chopin,
@@ -27,8 +29,8 @@ import { TouchButton } from "../TouchButton";
 import { api, json, type Piece, type Session, type Volume } from "../api";
 
 type Props = {
-  libraryView: "scores" | "recordings";
-  setLibraryView: React.Dispatch<React.SetStateAction<"scores" | "recordings">>;
+  libraryView: LibraryView;
+  setLibraryView: React.Dispatch<React.SetStateAction<LibraryView>>;
   pieces: Piece[];
   recordingPiece: string | null;
   setRecordingPiece: React.Dispatch<React.SetStateAction<string | null>>;
@@ -73,6 +75,21 @@ type Performance = {
 };
 
 type LibraryPerformance = Record<string, Performance>;
+
+const libraryViews = [
+  { id: "scores", label: "Score Library" },
+  { id: "recordings", label: "Recordings Library" },
+  { id: "digitization", label: "Digitization Jobs" },
+] as const;
+const quickScopes = ["All", "Learnt"];
+const extraScopes = [
+  "Learning",
+  "Maintaining",
+  "Review",
+  "Next",
+  "Planned",
+  "Dream",
+];
 
 function PerformanceSummary({ performance }: { performance: Performance }) {
   return (
@@ -183,7 +200,11 @@ export function LibraryPage({
       });
     return () => controller.abort();
   }, [showCards, pieces]);
-  const [studioPiece, setStudioPiece] = React.useState<Piece | null>(null);
+  const [studio, setStudio] = React.useState<{
+    piece: Piece;
+    jobId?: string;
+  } | null>(null);
+  const [filtersExpanded, setFiltersExpanded] = React.useState(false);
   const [composer, setComposer] = React.useState(
     () => localStorage.getItem("library-composer") ?? chopin,
   );
@@ -254,16 +275,27 @@ export function LibraryPage({
       recordings,
     ),
   );
-  if (studioPiece)
+  const hasExtraFilters =
+    genre !== "" ||
+    selected.length > 0 ||
+    extraScopes.includes(scope) ||
+    (composer !== "" && composer !== chopin);
+  if (studio)
     return (
       <DigitalStudio
-        piece={studioPiece}
+        piece={studio.piece}
+        initialJobId={studio.jobId}
+        backLabel={
+          libraryView === "digitization"
+            ? "Back to Digitization Jobs"
+            : "Back to Score Library"
+        }
         openRule={(id, correction) =>
-          onLearningRule(studioPiece.id, id, correction)
+          onLearningRule(studio.piece.id, id, correction)
         }
         volumes={volumes}
         back={() => {
-          setStudioPiece(null);
+          setStudio(null);
           void refresh().catch(fail);
         }}
         fail={fail}
@@ -275,15 +307,19 @@ export function LibraryPage({
         <div>
           <span className="eyebrow">My repertoire</span>
           <h1>
-            {libraryView === "scores"
-              ? "Your score library."
-              : "Your recordings library."}
+            {libraryView === "digitization"
+              ? "Digitization jobs"
+              : libraryView === "scores"
+                ? "Your score library."
+                : "Your recordings library."}
           </h1>
-          <p>
-            {libraryView === "scores"
-              ? "Individual pieces. Familiar editions. All in one place."
-              : "Saved performances and passages, organised by piece."}
-          </p>
+          {libraryView !== "digitization" && (
+            <p>
+              {libraryView === "scores"
+                ? "Individual pieces. Familiar editions. All in one place."
+                : "Saved performances and passages, organised by piece."}
+            </p>
+          )}
         </div>
         {libraryView === "scores" && (
           <div className="button-row">
@@ -318,22 +354,23 @@ export function LibraryPage({
         role="group"
         aria-label="Library views"
       >
-        <TouchButton
-          className={libraryView === "scores" ? "primary" : "secondary"}
-          aria-pressed={libraryView === "scores"}
-          onClick={() => setLibraryView("scores")}
-        >
-          Score Library
-        </TouchButton>
-        <TouchButton
-          className={libraryView === "recordings" ? "primary" : "secondary"}
-          aria-pressed={libraryView === "recordings"}
-          onClick={() => setLibraryView("recordings")}
-        >
-          Recordings Library
-        </TouchButton>
+        {libraryViews.map(({ id, label }) => (
+          <TouchButton
+            key={id}
+            className={libraryView === id ? "primary" : "secondary"}
+            aria-pressed={libraryView === id}
+            onClick={() => setLibraryView(id)}
+          >
+            {label}
+          </TouchButton>
+        ))}
       </div>
-      {libraryView === "recordings" ? (
+      {libraryView === "digitization" ? (
+        <DigitizationJobs
+          pieces={pieces}
+          open={(piece, job) => setStudio({ piece, jobId: job.id })}
+        />
+      ) : libraryView === "recordings" ? (
         <RecordingsLibrary
           pieces={pieces}
           initialPiece={recordingPiece}
@@ -371,54 +408,66 @@ export function LibraryPage({
               Clear all
             </TouchButton>
           </div>
-          <FilterChips
-            label="Composers"
-            values={[...composers, ""]}
-            active={[composer]}
-            select={selectComposer}
-            display={(v) =>
-              v
-                ? knownComposers.includes(v)
-                  ? v.split(" ").at(-1)!
-                  : v
-                : "All composers"
-            }
-          />
-          <FilterChips
-            label="Repertoire scope"
-            values={[
-              "All",
-              "Learnt",
-              "Learning",
-              "Maintaining",
-              "Review",
-              "Next",
-              "Planned",
-              "Dream",
-            ]}
-            active={[scope]}
-            select={(v) => setScope(v === scope ? "All" : v)}
-          />
-          <FilterChips
-            label="Genres"
-            values={["", ...genres]}
-            active={[genre]}
-            select={(v) => setGenre(v === genre ? "" : v)}
-            display={(v) => v || "All genres"}
-          />
-          <FilterChips
-            label="Score tags"
-            values={[...tags]}
-            active={selected}
-            select={(v) => {
-              const tag = v as Tag;
-              setSelected((prev) =>
-                prev.includes(tag)
-                  ? prev.filter((x) => x !== tag)
-                  : [...prev, tag],
-              );
-            }}
-          />
+          {filtersExpanded && (
+            <FilterChips
+              label="Composers"
+              values={[...composers, ""]}
+              active={[composer]}
+              select={selectComposer}
+              display={(v) =>
+                v
+                  ? knownComposers.includes(v)
+                    ? v.split(" ").at(-1)!
+                    : v
+                  : "All composers"
+              }
+            />
+          )}
+          <div className="button-row">
+            <FilterChips
+              label="Repertoire scope"
+              values={
+                filtersExpanded ? [...quickScopes, ...extraScopes] : quickScopes
+              }
+              active={[scope]}
+              select={(v) => setScope(v === scope ? "All" : v)}
+            />
+            <TouchButton
+              className="secondary"
+              aria-expanded={filtersExpanded}
+              onClick={() => setFiltersExpanded(!filtersExpanded)}
+            >
+              {filtersExpanded
+                ? "Show fewer filters"
+                : hasExtraFilters
+                  ? "Show more filters (active)"
+                  : "Show more filters"}
+            </TouchButton>
+          </div>
+          {filtersExpanded && (
+            <>
+              <FilterChips
+                label="Genres"
+                values={["", ...genres]}
+                active={[genre]}
+                select={(v) => setGenre(v === genre ? "" : v)}
+                display={(v) => v || "All genres"}
+              />
+              <FilterChips
+                label="Score tags"
+                values={[...tags]}
+                active={selected}
+                select={(v) => {
+                  const tag = v as Tag;
+                  setSelected((prev) =>
+                    prev.includes(tag)
+                      ? prev.filter((x) => x !== tag)
+                      : [...prev, tag],
+                  );
+                }}
+              />
+            </>
+          )}
           <p role="status">
             {filtered.length} of {pieces.length} works
           </p>
@@ -428,37 +477,45 @@ export function LibraryPage({
               Queue the visible works with mapped PDF pages. Each work keeps its
               own job and review queue.
             </p>
-            <TouchButton
-              className="secondary"
-              disabled={
-                busy || !filtered.some((p) => p.start_page && p.end_page)
-              }
-              onClick={() =>
-                void run(async () => {
-                  const errors: string[] = [];
-                  for (const p of filtered.filter(
-                    (p) => p.start_page && p.end_page,
-                  )) {
-                    try {
-                      await api(
-                        "/digital-studio/pieces/" + p.id,
-                        json("POST", {
-                          first: p.start_page,
-                          last: p.end_page,
-                          volume_id: p.volume_id,
-                        }),
-                      );
-                    } catch (e) {
-                      errors.push(p.title + " " + p.opus + " · " + String(e));
+            <div className="button-row">
+              <TouchButton
+                className="secondary"
+                disabled={
+                  busy || !filtered.some((p) => p.start_page && p.end_page)
+                }
+                onClick={() =>
+                  void run(async () => {
+                    const errors: string[] = [];
+                    for (const p of filtered.filter(
+                      (p) => p.start_page && p.end_page,
+                    )) {
+                      try {
+                        await api(
+                          "/digital-studio/pieces/" + p.id,
+                          json("POST", {
+                            first: p.start_page,
+                            last: p.end_page,
+                            volume_id: p.volume_id,
+                          }),
+                        );
+                      } catch (e) {
+                        errors.push(p.title + " " + p.opus + " · " + String(e));
+                      }
                     }
-                  }
-                  await refresh();
-                  if (errors.length) throw Error(errors.join("\n"));
-                })
-              }
-            >
-              Digitize mapped results
-            </TouchButton>
+                    await refresh();
+                    if (errors.length) throw Error(errors.join("\n"));
+                  })
+                }
+              >
+                Digitize mapped results
+              </TouchButton>
+              <TouchButton
+                className="secondary"
+                onClick={() => setLibraryView("digitization")}
+              >
+                View digitization jobs
+              </TouchButton>
+            </div>
           </details>
           {performance === "unavailable" && (
             <p role="status" className="empty-message">
@@ -575,7 +632,7 @@ export function LibraryPage({
                       {(v?.filename || p.omr_jobs) && (
                         <TouchButton
                           className="secondary"
-                          onClick={() => setStudioPiece(p)}
+                          onClick={() => setStudio({ piece: p })}
                         >
                           {p.omr_jobs
                             ? "Review digital score"

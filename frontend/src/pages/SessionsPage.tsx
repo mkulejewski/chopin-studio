@@ -5,7 +5,7 @@ import { RecordingCleanup, SessionDeleteButton } from "../RecordingCleanup";
 import { SessionsList } from "../SessionsList";
 import { TouchButton } from "../TouchButton";
 import { api, type Piece, type Session } from "../api";
-import type { SessionSummary, Status } from "../appTypes";
+import type { LibraryView, SessionSummary, Status } from "../appTypes";
 import { SessionDetail } from "../components/AppPrimitives";
 
 type Props = {
@@ -20,7 +20,7 @@ type Props = {
     segmentId?: string | null,
   ) => Promise<void>;
   selectedSession: Session | null;
-  libraryView: "scores" | "recordings";
+  libraryView: LibraryView;
   setTab: (next: string) => void;
   libraryPiece: Piece | null;
   setSelectedSession: React.Dispatch<React.SetStateAction<Session | null>>;

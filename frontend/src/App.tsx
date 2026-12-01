@@ -43,7 +43,7 @@ import { SessionsPage } from "./pages/SessionsPage";
 import { preloadScore } from "./pdfCache";
 import { resolveVoiceCommand } from "./voiceCommands";
 
-import type { SessionSummary, Status } from "./appTypes";
+import type { LibraryView, SessionSummary, Status } from "./appTypes";
 import { useAppStatus } from "./hooks/useAppStatus";
 const defaults: Settings = {
   preferred_device: "",
@@ -68,9 +68,7 @@ export function App() {
   const [recordMidi, setRecordMidi] = useState(true);
   const [recordMicrophone, setRecordMicrophone] = useState(true);
   const [microphoneDevice, setMicrophoneDevice] = useState("default");
-  const [libraryView, setLibraryView] = useState<"scores" | "recordings">(
-    "scores",
-  );
+  const [libraryView, setLibraryView] = useState<LibraryView>("scores");
   const [recordingPiece, setRecordingPiece] = useState<string | null>(null);
   const [libraryPiece, setLibraryPiece] = useState<Piece | null>(null);
   const [lessons, setLessons] = useState<LessonChoice[]>([]);

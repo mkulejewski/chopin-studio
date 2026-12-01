@@ -32,3 +32,5 @@ export type SessionSummary = {
   notes: number;
   markers: { t: number; kind: string }[];
 };
+
+export type LibraryView = "scores" | "recordings" | "digitization";

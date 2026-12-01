@@ -1,34 +1,28 @@
 import { useEffect, useState } from "react";
 import { api, json, type Piece, type Volume } from "../api";
+import { JobSummary, type DigitizationJob } from "./DigitizationJobs";
 import { StudioReview } from "./StudioReview";
 
-type Job = {
-  id: string;
-  status: string;
-  first: number;
-  last: number;
-  edition: string;
-  running: boolean;
-  issue_count?: number;
-  error?: string;
-  engines: Record<string, { error?: string; version?: string }>;
-};
-type Inventory = { jobs: Job[]; engines: Record<string, string> };
+type Inventory = { jobs: DigitizationJob[]; engines: Record<string, string> };
 export function DigitalStudio({
   piece,
   volumes,
   back,
+  backLabel,
+  initialJobId,
   openRule,
   fail,
 }: {
   piece: Piece;
   volumes: Volume[];
   back: () => void;
+  backLabel: string;
+  initialJobId?: string;
   openRule: (noteId: string, correction: boolean) => void;
   fail: (e: unknown) => void;
 }) {
   const [inventory, setInventory] = useState<Inventory | null>(null),
-    [jobId, setJobId] = useState(""),
+    [jobId, setJobId] = useState(initialJobId ?? ""),
     [refresh, setRefresh] = useState(0);
   const [volume, setVolume] = useState(piece.volume_id ?? ""),
     [first, setFirst] = useState(piece.start_page ?? 1),
@@ -74,7 +68,7 @@ export function DigitalStudio({
   const job = inventory?.jobs.find((j) => j.id === jobId);
   return (
     <section className="content">
-      <button onClick={back}>Back to Score Library</button>
+      <button onClick={back}>{backLabel}</button>
       <p className="eyebrow">
         {piece.composer} · {piece.title} {piece.opus}
       </p>
@@ -205,19 +199,7 @@ export function DigitalStudio({
       )}
       {inventory?.jobs.map((j) => (
         <article key={j.id} className="studio-job">
-          <strong>
-            {j.edition} · pages {j.first}–{j.last}
-          </strong>
-          <p role="status">
-            {j.status}{" "}
-            {j.issue_count != null && `· ${j.issue_count} discrepancies`}
-          </p>
-          {j.error && <p>{j.error}</p>}
-          {Object.entries(j.engines).map(([engine, r]) => (
-            <p key={engine}>
-              {engine} · {r.error ?? r.version}
-            </p>
-          ))}
+          <JobSummary job={j} />
           {j.status === "needs review" ? (
             <button onClick={() => setJobId(j.id)}>
               Review &amp; certify digital score

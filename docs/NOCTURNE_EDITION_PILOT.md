@@ -5,7 +5,7 @@ and Op. 72 No. 1 through the [Practice counterpart builder](RECOGNITION.md#three
 Those native scores/MIDI do not extend this pilot's exact Paderewski audit or
 silently replace application references.
 
-The builder writes the local study to `output/edition-pilot/index.html`. After
+The builder regenerates the local study at `output/edition-pilot/index.html`. After
 building it, open it in a browser. It contains a selectable digital opening, the actual Paderewski opening
 scan, editable MusicXML, provenance/duration checks, and a separate full engraving
 of the NIFC first-edition source. Generated assets are excluded from Git because

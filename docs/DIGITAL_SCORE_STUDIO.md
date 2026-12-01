@@ -1,5 +1,7 @@
 # Digital Score Studio
 
+Open **Digitization Jobs** from the Library views or choose **View digitization jobs** under **Batch digitization**. The list refreshes while open and shows job status, edition, PDF pages, discrepancies and any engine errors. Open a listed piece's studio to manage processing, or choose **Review digital score** to load that candidate. Score Library filters apply to the works you queue from Batch digitization. The job list covers every piece in the configured studio workspace.
+
 Choose **Digitize score** on a Library card, select the imported edition and inclusive PDF pages, then choose **Generate digital score**. A normalized crop applies to every selected page. Use the rotation, resolution, deskew, border trimming and noise controls to retry with different inputs. Batch digitization queues the currently filtered, mapped works. The engine jobs run sequentially with a one-core CPU quota, a 3 GiB memory limit and a 256-task limit. Each export has an independent timeout. Files and model weights stay local.
 
 **Review digital score** opens a candidate built from the Audiveris reading. Compare it with the original PDF and use the discrepancy queue to inspect homr's alternative. Uncertain alignment requires passage-level inspection. Matching readings still require review. Use the independent zoom controls and pan either panel. Selecting a measure follows its recorded page when available. The candidate's page breaks can suggest a source page when their count matches the selected range. Exact PDF note positions require separate evidence.
@@ -18,9 +20,10 @@ Run the following from the checkout with the engine paths configured. Choose a s
 
 ```bash
 scripts/test-capped .venv/bin/python scripts/digital_score_audit.py \
-  --source ~/.local/share/chopin-studio --workspace output/digital-studio-audit --run
+  --source ~/.local/share/chopin-studio \
+  --workspace ~/.local/share/chopin-studio-audits/digital-studio --run
 ```
 
 The workspace contains `manifest.json`, `audit.md` and jobs indexed by source identity and settings. Each successful engine retains its raw export and sanitized MusicXML. A finished job contains a candidate, engine discrepancy queue and any available Practice and Learning baselines. Choose a separate workspace for resolution experiments with `--pixels`. Aligned-measure and attack counts quantify agreement and inspection workload. Unmatched spans remain visible and accuracy over the entire printed edition requires visual verification.
 
-Set `CHOPIN_SCORE_STUDIO_DIR` to the absolute workspace `jobs` directory before launching a Linux Library instance that has the matching work IDs and source editions. Use a single application instance per job workspace when reviewing or rerunning the audit. Ordinary startup performs no model acquisition or OMR.
+Set `CHOPIN_SCORE_STUDIO_DIR` to the absolute workspace `jobs` directory before launching a Linux Library instance that has the matching work IDs and source editions. Use a single application instance per job workspace when reviewing or rerunning the audit. Ordinary startup performs no model acquisition or OMR. [Local engine setup](OMR_ENGINE_SETUP.md)

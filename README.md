@@ -56,6 +56,8 @@ Learning records **MIDI only**. It checks note recall across the assigned passag
 
 Open **Digitize score** on a mapped Library work to run Audiveris and homr locally. Review their disagreements alongside the imported PDF, correct the engraved notes, and save a versioned MusicXML reference. Explicit visual review and approval make the reference available to Practice. Learning requires a separately reviewed teaching plan that accounts for written grace notes and ornament allowances. Eligible Library cards still offer **MIDI read-through**, with previous captures and reviews available as supplementary evidence. [Digital Score Studio](docs/DIGITAL_SCORE_STUDIO.md)
 
+The Linux app discovers user-local OCR engines under `~/.local/opt/chopin-studio/`. Private catalogue audit results can live outside the checkout alongside other local project data. [Engine setup](docs/OMR_ENGINE_SETUP.md) · [Audit workspace](docs/DIGITAL_SCORE_STUDIO.md#resuming-the-isolated-catalogue-audit)
+
 ### Review sessions and follow progress
 
 After recording or importing MIDI, Chopin Studio proposes a timeline of pieces and attempts. Recognition supports distinctive six-onset short attempts and conservative mid-piece retry splits. Repeated themes can identify the piece while keeping the score location uncertain. In Practice **Live controls**, enable **Automatically open the recognised piece** to open a stable, unambiguous match; the option defaults off and enables recognition when selected. You can correct labels and passage boundaries, split or merge activities, group attempts and undo timeline edits. Unknown or ambiguous material stays available for manual review.

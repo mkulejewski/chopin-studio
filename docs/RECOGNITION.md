@@ -108,7 +108,7 @@ Verovio also reports mixed-beam placement and crowded-system warnings. No
 reference is promoted to verified and these exports are not silently installed
 as replacement app references. The recognition fixes work with existing sources.
 
-The local viewer is `output/edition-pilot/nocturne-counterparts/index.html`.
+The builder creates the local viewer at `output/edition-pilot/nocturne-counterparts/index.html`. The archived study retains score and provenance files. Rerun the builder to regenerate the viewer and page previews.
 Generated source-derived assets stay outside Git. Rebuild without opening or
 changing the personal database:
 

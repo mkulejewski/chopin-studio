@@ -28,15 +28,19 @@ def save_json(path, data):
 def executable(engine):
     override = os.environ.get("CHOPIN_" + engine.upper())
     name = override or shutil.which(engine) or shutil.which(engine.capitalize())
-    local_tools = (
-        Path(__file__).resolve().parents[3] / "output" / "digital-studio-tools"
-    )
-    fallback = local_tools / (
-        "opt/audiveris/bin/Audiveris" if engine == "audiveris" else "homr-env/bin/homr"
-    )
-    path = Path(name).absolute() if name else fallback
-    if path and path.is_file() and os.access(path, os.X_OK):
-        return path
+    if name:
+        candidates = [Path(name).absolute()]
+    else:
+        installed = Path.home() / ".local" / "opt" / "chopin-studio"
+        legacy = Path(__file__).resolve().parents[3] / "output" / "digital-studio-tools"
+        candidates = (
+            [installed / "audiveris/bin/Audiveris", legacy / "opt/audiveris/bin/Audiveris"]
+            if engine == "audiveris"
+            else [installed / "homr/bin/homr", legacy / "homr-env/bin/homr"]
+        )
+    for path in candidates:
+        if path.is_file() and os.access(path, os.X_OK):
+            return path.resolve() if engine == "homr" else path
     raise ValueError(f"Configure CHOPIN_{engine.upper()} with the installed executable")
 
 

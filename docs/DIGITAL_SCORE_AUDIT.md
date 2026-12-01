@@ -68,7 +68,7 @@ Counts are inspection items per engine. An item can cover an entire uncertain sp
 | p53 | audiveris | 37/181 | 655/1139 | 590 |
 | p53 | homr | 149/181 | 3118/4821 | 1606 |
 
-The private manifest records source and reference fingerprints. Per-job baseline comparisons contain coverage, exact pitch and attack counts, note-level notation disagreements and alignment gaps. They compare the written MusicXML against the available reference material and record stored Practice notes separately where present.
+The private manifest records source and reference fingerprints. Per-job baseline comparisons contain coverage, exact pitch and attack counts, note-level notation disagreements and alignment gaps. They compare the written MusicXML against the available reference material and record stored Practice notes separately where present. The local workspace is under `~/.local/share/chopin-studio-audits/digital-studio/`.
 
 ## Representative engine results
 

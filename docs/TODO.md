@@ -165,6 +165,8 @@ order above is unchanged):
 
 ## Learning: display and acquisition
 
+- [x] Show the aligned measure or barline for extra notes in finished Linux Learning results.
+
 - [x] Let Linux Learning choose whether CC66 restarts a review from its beginning or retakes the current measure. Restart from the beginning is the default.
 
 - [ ] Show only the assigned region of the original PDF, using chunk masks/crops; provide faithful digital excerpts and overlays on the scan. Full-page reading and passage-scoped live comparison staves already exist.

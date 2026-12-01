@@ -361,6 +361,10 @@ During review, the chunk belonging to the current Learning assignment is also
 clickable in the map (↩). It returns to Learning with the original position and
 correct-attempt streak, just like the Return to learning control.
 
+Finished attempts show the measure of each extra note inferred from adjacent
+matched attacks. An extra note at a barline can be listed between two measures.
+Older results and takes without enough alignment evidence show **measure uncertain**.
+
 ### Correcting a reference note
 
 A note difference with an identified score occurrence offers **Fix reference note**

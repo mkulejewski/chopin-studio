@@ -184,6 +184,36 @@ class PitchPrefixMatcher:
         return not self.uncertain and not self.states
 
 
+def _anchor(history, measure):
+    return history if history and history[1] == measure else (history, measure)
+
+
+def _aligned_errors(history, target):
+    trace = []
+    while history:
+        history, event = history
+        trace.append(event)
+    if not any(isinstance(event, int) for event in trace):
+        return trace[::-1]
+    errors, extras = [], []
+    previous = target["start"]
+    # The assigned bounds also constrain extras before and after the matches.
+    for event in (*reversed(trace), target["end"]):
+        if isinstance(event, int):
+            for error in extras:
+                if previous == event:
+                    error["measure"] = event
+                elif abs(previous - event) == 1:
+                    error["measure_boundary"] = sorted((previous, event))
+            extras.clear()
+            previous = event
+        else:
+            errors.append(event)
+            if event["kind"] == "extra":
+                extras.append(event)
+    return errors
+
+
 def evaluate(bundle, target: LearningRange, observed, variants=(), beam_size=48) -> LearningEvaluation:
     if bundle.get("reference_status", "model-reviewed") not in (
         "model-reviewed",
@@ -232,8 +262,9 @@ def evaluate(bundle, target: LearningRange, observed, variants=(), beam_size=48)
             for staff in (0, 1):
                 # Only an explicitly reviewed local ornament slot is flexible;
                 # required printed attacks remain mandatory.
-                if ornament_allowed(bundle, groups, state, staff, pitch):
-                    offer(state, cost, history)
+                ornament = ornament_position(bundle, groups, state, staff, pitch)
+                if ornament is not None:
+                    offer(state, cost, _anchor(history, ornament[0]))
                 frontier = [(state, 0, history)]
                 for skip in range(3):
                     following = []
@@ -241,7 +272,7 @@ def evaluate(bundle, target: LearningRange, observed, variants=(), beam_size=48)
                         for bit, note in _choices(groups, cursor, staff):
                             advanced = _consume(groups, cursor, staff, bit, note)
                             if note["pitch"] == pitch:
-                                offer(advanced, cost + skipped, trail)
+                                offer(advanced, cost + skipped, _anchor(trail, note["measure"]))
                             if skip < 2:
                                 error = {"kind": "missing", **note}
                                 following.append(
@@ -265,11 +296,7 @@ def evaluate(bundle, target: LearningRange, observed, variants=(), beam_size=48)
                 cursor = _consume(groups, cursor, staff, bit, note)
         finals.append((cost + len(remaining), history, remaining))
     cost, history, remaining = min(finals, key=lambda item: item[0])
-    errors = []
-    while history:
-        history, error = history
-        errors.append(error)
-    errors.reverse()
+    errors = _aligned_errors(history, target)
     errors.extend(remaining)
     for error in errors:
         spelling = error.get("spelling")

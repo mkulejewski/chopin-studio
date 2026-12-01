@@ -70,3 +70,39 @@ test("Learning toggles a manual hand flag and previews a portable import without
     },
   });
 });
+
+test("finished review shows the measure for extra notes", async ({
+  page,
+  request,
+}) => {
+  await request.post("/api/learning/selection", {
+    data: { piece_id: "e25-1" },
+  });
+  await page.route("**/api/learning/e25-1", async (route) => {
+    const response = await route.fetch();
+    const snapshot = await response.json();
+    snapshot.history = [
+      {
+        id: "synthetic-review",
+        target: { ...snapshot.target, kind: "review" },
+        result: {
+          notice: "Review the note differences.",
+          error_count: 3,
+          errors: [
+            { kind: "extra", name: "F3", pitch: 53, measure: 7 },
+            { kind: "extra", name: "G3", pitch: 55, measure_boundary: [7, 8] },
+            { kind: "extra", name: "A3", pitch: 57 },
+          ],
+        },
+      },
+    ];
+    await route.fulfill({ response, json: snapshot });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Learning", exact: true }).click();
+  await expect(page.getByText("Extra F3 · measure 7")).toBeVisible();
+  await expect(
+    page.getByText("Extra G3 · between measures 7 and 8"),
+  ).toBeVisible();
+  await expect(page.getByText("Extra A3 · measure uncertain")).toBeVisible();
+});

@@ -51,6 +51,8 @@ PDF score collections, imported MusicXML references and sound libraries are **no
 - Save personal note adaptations, correct individual local reference notes, or explicitly count a take or stage by your own assessment. Automatic results and past attempts remain in history.
 - Use the middle pedal to repeat an attempt and keep the score beside an adjustable controls panel, including in fullscreen. Learning preloads and renders the assigned PDF pages during hidden recall, keeping them concealed until you peek or return to visible study.
 
+Finished Learning reviews list the measure of an extra note when the MIDI can be aligned to the score.
+
 Learning records **MIDI only**. It checks note recall across the assigned passage; it does not grade tempo, rhythm, expression or performance readiness. Starting requires the exact reviewed PDF, which is not included in the repository. The lessons' musical review was performed by a model and still needs real-player acceptance. Choose **Learning piece** to switch lessons; the last-viewed piece is restored at startup, with separate routines and progress for each piece and hand. Heroic's JSON reference and unmeasured MusicXML attack study are downloadable in the lesson. [Learning guide](docs/LEARNING.md) · [Aeolian review](docs/aeolian_harp_etude_op25_no1_learning.md) · [Heroic plan and transcription review](docs/heroic_polonaise_op53_learning.md)
 
 ### Digitize and review a score

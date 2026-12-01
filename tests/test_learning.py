@@ -68,6 +68,26 @@ def complete(client, app, pitches=None):
     return response.json()
 
 
+@pytest.mark.parametrize(('observed', 'location'), [
+    ([60, 53, 62, 64, 65], {'measure': 7}),
+    ([60, 62, 53, 64, 65], {'measure_boundary': [7, 8]}),
+    ([60, 62, 64, 53, 65], {'measure': 8}),
+    ([53, 60, 62, 64, 65], {'measure': 7}),
+    ([60, 62, 64, 65, 53], {'measure': 8}),
+    ([53], {}),
+])
+def test_extra_note_location_in_finished_learning_review(observed, location):
+    bundle = {'measures': [
+        {'number': 7, 'staves': [[['0', [60]], ['1', [62]]], []]},
+        {'number': 8, 'staves': [[['0', [64]], ['1', [65]]], []]},
+    ]}
+    result = evaluate(bundle, {'start': 7, 'end': 8}, observed)
+    extra = next(error for error in result['errors'] if error['kind'] == 'extra')
+    assert extra == {'kind': 'extra', 'pitch': 53, 'name': 'F3',
+                     'played_index': observed.index(53), **location}
+    assert not result['passed']
+
+
 def test_bundle_complete_numbering_counts_and_documented_corrections():
     b = lesson()
     assert [m['number'] for m in b['measures']] == list(range(50))

@@ -140,7 +140,13 @@ export function AttemptReview({
               <span>
                 {error.kind === "missing"
                   ? `Missing ${error.name} · measure ${error.measure} · ${error.staff === 1 ? "upper" : "lower"} staff`
-                  : `Extra ${error.name}`}
+                  : `Extra ${error.name} · ${
+                      error.measure !== undefined
+                        ? `measure ${error.measure}`
+                        : error.measure_boundary
+                          ? `between measures ${error.measure_boundary.join(" and ")}`
+                          : "measure uncertain"
+                    }`}
               </span>
               {error.id && (
                 <>

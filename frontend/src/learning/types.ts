@@ -36,6 +36,7 @@ export type NoteError = {
   pitch: number;
   name: string;
   measure?: number;
+  measure_boundary?: [number, number];
   staff?: number;
 };
 export type Result = {

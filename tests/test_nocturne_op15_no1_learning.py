@@ -197,6 +197,88 @@ def test_authoritative_capture_grants_reviewed_pass(tmp_path,monkeypatch):
         assert finished['profile']['stage_index']==1
 
 
+def test_review_follows_hidden_pass_and_remains_available_across_sections(tmp_path, monkeypatch):
+    monkeypatch.setattr(Learning, 'source_status', lambda self: (True, 'Synthetic exact-scan fixture'))
+    app = create_app(tmp_path, hardware=False)
+    path = '/api/learning/n15-1'
+    with TestClient(app) as client:
+        client.post('/api/learning/selection', json={'piece_id': 'n15-1'})
+        snap = client.get(path).json()
+        config = {**snap['profile']['config'], 'hidden': 1, 'auto_continue': False, 'auto_finish': False}
+        client.put(path, json={'config': config})
+
+        client.put(path+'/manual/6', json={'learnt': True})
+        flagged = client.post(path+'/review', json={}).json()
+        assert (flagged['active']['target']['start'], flagged['active']['target']['end']) == (25, 26)
+        client.post(path+'/review/leave')
+        client.put(path+'/manual/6', json={'learnt': False})
+
+        def advance(snap):
+            response = client.post(path+'/advance', json={
+                'stage_id': snap['target']['id'], 'generation': snap['profile']['generation'],
+            })
+            assert response.status_code == 200, response.text
+            return response.json()
+
+        def play_opening():
+            assert client.post(path+'/start').status_code == 200
+            for pitch in observed(lesson('n15-1'), 0, 4):
+                app.state.recorder.receive(mido.Message('note_on', note=pitch, velocity=64))
+                app.state.recorder.receive(mido.Message('note_off', note=pitch))
+            return client.post(path+'/finish').json()
+
+        advance(client.get(path).json())
+        review = play_opening()
+        assert review['target']['review_mode'] == 'after-chunk'
+        assert (review['target']['start'], review['target']['end']) == (0, 4)
+        assert review['pending_at'] is None
+        resumed = play_opening()
+        assert resumed['history'][0]['result']['passed']
+        assert resumed['profile'] == review['profile']
+        assert resumed['target']['kind'] == 'visible'
+        review = advance(advance(resumed))
+        assert review['target']['review_mode'] == 'after-chunk'
+        client.post(path+'/review/leave')
+        next_section = advance(client.get(path).json())
+        assert next_section['target']['start'] == 9
+        assert (next_section['review']['learned_start'], next_section['review']['learned_end']) == (0, 8)
+        client.put(path+'/manual/6', json={'learnt': True})
+        manual = client.post(path+'/review', json={}).json()
+        assert (manual['active']['target']['start'], manual['active']['target']['end']) == (0, 8)
+        for pitch in observed(lesson('n15-1'), 0, 8):
+            app.state.recorder.receive(mido.Message('note_on', note=pitch, velocity=64))
+            app.state.recorder.receive(mido.Message('note_off', note=pitch))
+        next_passage = client.post(path+'/finish').json()
+        assert next_passage['history'][0]['result']['passed']
+        assert (next_passage['target']['start'], next_passage['target']['end']) == (25, 26)
+        assert next_passage['profile'] == next_section['profile']
+        client.post(path+'/review/leave')
+        manual = client.post(path+'/review', json={'chunk_index': 6}).json()
+        assert (manual['active']['target']['start'], manual['active']['target']['end']) == (25, 26)
+        client.post(path+'/review/leave')
+
+
+def test_startup_offers_contiguous_review_from_pickup_across_sections(tmp_path, monkeypatch):
+    monkeypatch.setattr(Learning, 'source_status', lambda self: (True, 'Synthetic exact-scan fixture'))
+    store = Store(tmp_path)
+    bundle = desktop_lesson('n15-1')
+    profile = load_profile(store, bundle)
+    plan = stages(profile['chunks'], bundle)
+    profile['stage_index'] = next(i for i, stage in enumerate(plan) if stage['start'] == 17)
+    profile['completed'] = [stage['id'] for stage in plan[:profile['stage_index']]]
+    save_profile(store, bundle, profile)
+    Learning(store, None, 'n15-1', desktop_plan=True).mark_chunk(6, True)
+    reopened = Learning(store, None, 'n15-1', desktop_plan=True)
+    snap = reopened.snapshot()
+    assert snap['review']['active']
+    assert (snap['target']['start'], snap['target']['end']) == (0, 16)
+    assert snap['target']['review_remaining'] == [[25, 26]]
+    assert snap['learning_target']['start'] == 17
+    assert snap['pending_at'] is None
+    assert reopened.leave_review()['target'] == snap['learning_target']
+    store.db.close()
+
+
 def test_scan_review_ledger_detects_inventory_drift():
     import json
     root=Path(__file__).resolve().parents[1]

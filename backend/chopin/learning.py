@@ -89,6 +89,32 @@ class Learning:
                 'start': start, 'end': end, 'chunk': chunk_index if chunk_index is not None else next(i for i,c in enumerate(profile['chunks']) if c['end']>=end),
                 'focus': ('Review this learned chunk.' if chunk_index is not None else 'Recall the learned span of this section.' if self.lesson().get('section_order') else 'Recall the piece from the pickup through this point.')+' Review never changes your learning position or correct-attempt streak.'}
 
+    def _nocturne_reviews(self):
+        return self.desktop_plan and self.piece_id == 'n15-1'
+
+    def _review_after_chunk(self, profile, target):
+        if not self._nocturne_reviews() or target['kind'] != 'hidden':
+            return None
+        review = self.review_assignment(profile, target['start'], target['end'], target['chunk'])
+        return {**review, 'review_mode': 'after-chunk'}
+
+    def _learned_passage_review(self, profile, learned):
+        spans = []
+        for index, chunk in enumerate(profile['chunks']):
+            if index not in learned:
+                continue
+            if spans and spans[-1][1] + 1 == chunk['start']:
+                spans[-1][1] = chunk['end']
+            else:
+                spans.append([chunk['start'], chunk['end']])
+        return self._passage_review_assignment(profile, spans) if spans else None
+
+    def _passage_review_assignment(self, profile, spans):
+        (start, end), *remaining = spans
+        return {**self.review_assignment(profile, start, end),
+                'focus': 'Recall this learned passage. Unlearned measures are skipped.',
+                'review_mode': 'learned-passages', 'review_remaining': remaining}
+
     def snapshot(self):
         with self.lock:
             bundle = self.lesson()
@@ -97,32 +123,55 @@ class Learning:
             learning_target = sequence[profile['stage_index']] if profile['stage_index'] < len(sequence) else None
             independent = bundle.get('connection_strategy') == 'independent-sections'
             current_section = profile['chunks'][learning_target['chunk']]['section'] if learning_target else bundle.get('section_order', [0])[-1]
-            review_chunks = [c for c in profile['chunks'] if not independent or c['section'] == current_section]
+            review_chunks = [(i, c) for i, c in enumerate(profile['chunks'])
+                             if not independent or c['section'] == current_section]
             if independent and current_section in bundle.get('backward_sections', []):
                 review_chunks = list(reversed(review_chunks))
-            learned_start, learned_end = None, None
-            for c in review_chunks:
-                if any(t['kind']=='hidden' and t['start']==c['start'] and t['end']==c['end'] and t['id'] in profile['completed'] for t in sequence):
-                    learned_start = c['start'] if learned_start is None else min(learned_start, c['start'])
-                    learned_end = c['end'] if learned_end is None else max(learned_end, c['end'])
-                else:
+            manual_chunks = chunk_flags(self.profile_store, bundle, profile)
+            completed = set(profile['completed'])
+            recalled = {t['chunk'] for t in sequence if t['kind'] == 'hidden' and t['id'] in completed}
+            learned = recalled
+            if self._nocturne_reviews():
+                learned = recalled | {i for i, flag in enumerate(manual_chunks) if flag['learnt']}
+            span = []
+            for index, chunk in review_chunks:
+                if index in learned:
+                    span.append(chunk)
+                elif span or not self._nocturne_reviews():
                     break
+            learned_start = min((c['start'] for c in span), default=None)
+            learned_end = max((c['end'] for c in span), default=None)
+            current_start, current_end = learned_start, learned_end
+            if learning_target:
+                current_start, current_end = learning_target['start'], learning_target['end']
+                if learned_start is not None and learned_start <= current_end + 1 and learned_end >= current_start - 1:
+                    current_start = min(current_start, learned_start)
+                    current_end = max(current_end, learned_end)
+                elif not self._nocturne_reviews():
+                    current_start = min(current_start, learned_start if learned_start is not None else current_start)
+                    current_end = max(current_end, learned_end or current_end)
+            passage_review = self._learned_passage_review(profile, learned) if self._nocturne_reviews() else None
+            if passage_review and learned_end is None:
+                learned_start, learned_end = passage_review['start'], passage_review['end']
+            ready, source_notice = self.source_status()
             if self.initial_view:
                 self.initial_view = False
-                if learned_end is not None:
+                if self._nocturne_reviews():
+                    if ready:
+                        self.review_target = passage_review
+                elif learned_end is not None:
                     self.review_target = self.review_assignment(profile, learned_start, learned_end)
             target = self.review_target or learning_target
-            ready, source_notice = self.source_status()
             history = self.store.query("SELECT * FROM learning_attempts WHERE piece_id=? AND COALESCE(json_extract(target, '$.hand'), 'both')=? ORDER BY created DESC LIMIT 12", (bundle['piece_id'], profile['hand']))
             for row in history:
                 row['target'] = json.loads(row['target'])
                 row['result'] = json.loads(row['result']) if row['result'] else None
             return {'lesson': {k: v for k, v in bundle.items() if k not in ('measures', 'chunks')},
                     **({'default_chunks': bundle['chunks']} if self.desktop_plan and self.piece_id == 'n15-1' else {}),
-                    'profile': profile, 'manual_chunks': chunk_flags(self.profile_store, bundle, profile), 'stages': sequence, 'automatic_ready': self.automatic_ready(), 'target': target, 'learning_target': learning_target, 'ready': ready,
+                    'profile': profile, 'manual_chunks': manual_chunks, 'stages': sequence, 'automatic_ready': self.automatic_ready(), 'target': target, 'learning_target': learning_target, 'ready': ready,
                     'review': {'active': self.review_target is not None, 'learned_start': learned_start, 'learned_end': learned_end,
-                               'current_start': (min(learning_target['start'], learned_start if learned_start is not None else learning_target['start']) if learning_target else learned_start) if independent else bundle['measures'][0]['number'],
-                               'current_end': max(learning_target['end'], learned_end or learning_target['end']) if learning_target else learned_end},
+                               'current_start': current_start if independent else bundle['measures'][0]['number'],
+                               'current_end': current_end},
                     'source_notice': source_notice, 'active': self.active,
                     'pending_at': self.pending, 'history': history, 'controller_error': self.error,
                     'progress': {'completed': profile['stage_index'], 'total': len(sequence)},
@@ -227,6 +276,11 @@ class Learning:
                 self.finish(aborted=True, preserve_streak=True)
             self.pending = None
             self.review_target = self.review_assignment(snap['profile'], start, end, chunk_index)
+            if self._nocturne_reviews() and chunk_index is None and not include_current:
+                completed = set(snap['profile']['completed'])
+                learned = {t['chunk'] for t in snap['stages'] if t['kind'] == 'hidden' and t['id'] in completed}
+                learned.update(i for i, flag in enumerate(snap['manual_chunks']) if flag['learnt'])
+                self.review_target = self._learned_passage_review(snap['profile'], learned)
             if mode == 'expanding':
                 chunks = [dict(start=c['start'], end=c['end']) for c in snap['profile']['chunks']
                           if c['start'] >= start and c['end'] <= end]
@@ -329,6 +383,7 @@ class Learning:
             is_review = active['target']['kind'] == 'review'
             if is_review:
                 result['notice'] += ' Review preserves Learning position and streak.'
+            completed_chunk_review = None
             if not is_review and result['passed']:
                 profile['streak'] += 1
                 kind = active['target']['kind']
@@ -343,13 +398,14 @@ class Learning:
                             'method': result['version'], 'reference': reference_fingerprint(self.lesson(), profile['corrections']),
                         }
                     profile['completed'].append(stage_id)
+                    completed_chunk_review = self._review_after_chunk(profile, active['target'])
                     profile['stage_index'] += 1
                     profile.update(streak=0, manual_streak=False)
                 else:
                     profile.setdefault('manual_streak', profile['streak'] > 1)
             elif not is_review and not restarted and not preserve_streak:
                 profile.update(streak=0, manual_streak=False)
-            next_review = self.review_target
+            next_review = self.review_target if is_review else completed_chunk_review
             review_expanded = False
             # A rewind records from the affected bar through the original end;
             # its assessment remains distinct from the interrupted full range.
@@ -368,6 +424,15 @@ class Learning:
                 else:
                     result_notice = ' Expanding review complete: all learned chunks recalled.'
                 result['notice'] += result_notice
+            review_finished = (is_review and result['passed'] and not original_review
+                               and (next_review or {}).get('review_mode') == 'after-chunk')
+            if (is_review and result['passed'] and not original_review
+                    and (next_review or {}).get('review_remaining')):
+                next_review = self._passage_review_assignment(profile, next_review['review_remaining'])
+                review_expanded = True
+                result['notice'] += ' The next learned passage is ready to review.'
+            if review_finished:
+                next_review = None
             # The desktop commits history and progress together. The phone
             # retains attempt evidence only in its memory-backed store.
             with self.store.transaction():
@@ -380,9 +445,11 @@ class Learning:
             retry_after_peek = self.auto_continue_reviews_and_peeks and assisted and not restarted
             if profile['config']['auto_continue'] and not aborted and source_ok and capture_ok:
                 if is_review:
-                    if review_expanded or retry_after_peek:
+                    if review_finished and profile['stage_index'] < len(stages(profile['chunks'], self.lesson())):
+                        self.pending = time.time() + REVIEW_PAUSE_SECONDS
+                    elif review_expanded or retry_after_peek:
                         self.pending = self._review_continuation(profile, next_review)
-                elif (result['passed'] or retry_after_peek) and profile['stage_index'] < len(stages(profile['chunks'], self.lesson())):
+                elif (result['passed'] or retry_after_peek) and (completed_chunk_review or profile['stage_index'] < len(stages(profile['chunks'], self.lesson()))):
                     self.pending = time.time() + REVIEW_PAUSE_SECONDS
             return self.snapshot()
 
@@ -564,7 +631,9 @@ class Learning:
                 except Exception:
                     self.store.db.rollback()
                     raise
-            self.pending = time.time()+REVIEW_PAUSE_SECONDS if profile['config']['auto_continue'] and profile['stage_index'] < len(sequence) else None
+            if target['id'] in profile['completed']:
+                self.review_target = self._review_after_chunk(profile, target)
+            self.pending = time.time()+REVIEW_PAUSE_SECONDS if profile['config']['auto_continue'] and (self.review_target or profile['stage_index'] < len(sequence)) else None
             return self.snapshot()
 
     def advance_stage(self, stage_id, generation):
@@ -595,7 +664,8 @@ class Learning:
             profile['stage_index'] += 1
             profile.update(streak=0, manual_streak=False)
             self.save(profile)
-            self.pending = time.time()+REVIEW_PAUSE_SECONDS if profile['config']['auto_continue'] and profile['stage_index'] < len(sequence) else None
+            self.review_target = self._review_after_chunk(profile, current)
+            self.pending = time.time()+REVIEW_PAUSE_SECONDS if profile['config']['auto_continue'] and (self.review_target or profile['stage_index'] < len(sequence)) else None
             return self.snapshot()
 
     def pause(self):

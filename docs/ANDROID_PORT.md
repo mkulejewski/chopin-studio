@@ -32,7 +32,9 @@ exposed by each host.
 
 The Linux Nocturne Op. 15 No. 1 course uses four-measure chunks in its opening
 and return. Android uses its bundled 37-chunk plan. Manual flags transfer only
-between matching ranges. See the [Linux Nocturne plan](nocturne_op15_no1_learning.md#chunk-division).
+between matching ranges. Linux also offers a review after completing each
+Nocturne hidden-recall stage. Startup and on-demand review cover all learned
+passages in score order. See the [Linux Nocturne plan](nocturne_op15_no1_learning.md#reviewing-learned-chunks).
 
 The [Learning progress format](LEARNING_PROGRESS_FORMAT.md) describes what the
 two platforms can exchange today. It does not synchronize recordings, automatic

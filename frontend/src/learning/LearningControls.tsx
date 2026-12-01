@@ -149,6 +149,18 @@ export function LearningControls({
             </Button>
           )
         )}
+        {data.lesson.piece_id === "n15-1" &&
+          !data.review.active &&
+          !data.active &&
+          data.review.learned_end !== null && (
+            <Button
+              disabled={busy || !data.ready || editing || !!rule}
+              onClick={() => void run("/review", {})}
+            >
+              <RotateCcw size={16} />
+              Review learned passages
+            </Button>
+          )}
         {data.review.active && (
           <Button disabled={busy} onClick={() => void run("/review/leave")}>
             Return to learning

@@ -155,6 +155,7 @@ order above is unchanged):
 - [x] Review and change file names for pieces in Learning, updating affected references while preserving piece IDs and saved progress. Implemented in `b8c0edd`; see [Learning file conventions](LEARNING.md).
 - [x] Complete the Heroic Op. 53 Paderewski pitch/attack counterpart and occurrence-level model review: 181 measures, required graces, local ornament policies, automatic checks and downloadable attack study. See [Heroic review](heroic_polonaise_op53_learning.md). Independent musician and real-player acceptance remain outstanding.
 - [x] Add Nocturne Op. 15 No. 1 with separate exact-edition musical-content and lesson-plan review, Library selection and authoritative-capture assessment. See [Nocturne review](nocturne_op15_no1_learning.md).
+- [x] Offer an immediate review after hidden recall in the Linux Nocturne and keep manual review available across section changes, with a review of learned passages at startup.
 - [x] Use four-measure default chunks in the opening and return of Nocturne Op. 15 No. 1 on Linux, with a short cadence at 69–70 and a single 71–74 ending chunk. The routine editor shows the default-ranges button even when those ranges are already loaded.
 - [ ] Add further lessons beyond the three registered pieces, with separate musical-content and lesson-plan review for each exact edition; the requested queue above remains open.
 - [ ] Provide a lesson authoring/review interface. Editing the existing lesson's routine/chunks is already available; authoring another piece is not.

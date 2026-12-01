@@ -88,6 +88,8 @@ Measurements depend on the reference edition and the quality of the alignment. E
 
 In Aeolian Harp Learning, **Review all learned · build backward** starts with the final two learned chunks. Each unassisted pass or **Mark review take correct** adds up to two earlier chunks. With automatic continuation enabled, the longer review starts after two seconds. Full-span and single-chunk reviews are also available.
 
+On Linux, Nocturne Op. 15 No. 1 offers a review after each completed hidden-recall chunk and opens a review of learned passages at startup. Use **Review learned passages** or select an individual learned chunk to review on demand.
+
 In Nocturne Op. 15 No. 1 Learning, **Edit routine & chunks** shows **Load default chunk ranges**. The button is enabled when the editor ranges differ from the defaults.
 
 With automatic continuation enabled, finishing a score-assisted take in Learning or Review starts a fresh take with the score hidden. Use **Pause learning** during the countdown to keep the result open. After an assisted take of the entire assigned build-backward range, you can mark the take correct to move on to the longer range. The assisted result stays in history, and ordinary Learning credit requires unassisted recall.

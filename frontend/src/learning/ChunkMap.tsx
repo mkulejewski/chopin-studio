@@ -124,19 +124,23 @@ export function ChunkMap({
           <span>
             {includeCurrent
               ? "Review through current chunk"
-              : data.lesson.section_order
-                ? "Review learned in this section"
-                : "Review all learned"}
+              : data.lesson.piece_id === "n15-1"
+                ? "Review learned passages"
+                : data.lesson.section_order
+                  ? "Review learned in this section"
+                  : "Review all learned"}
             <small>
               {reviewEnd === null
                 ? "No learned chunks yet"
-                : range(
-                    includeCurrent
-                      ? data.review.current_start
-                      : (data.review.learned_start ??
-                          data.review.current_start),
-                    reviewEnd,
-                  )}
+                : data.lesson.piece_id === "n15-1" && !includeCurrent
+                  ? "In score order, skipping unlearned measures"
+                  : range(
+                      includeCurrent
+                        ? data.review.current_start
+                        : (data.review.learned_start ??
+                            data.review.current_start),
+                      reviewEnd,
+                    )}
             </small>
           </span>
         </Button>

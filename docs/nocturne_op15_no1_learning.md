@@ -74,6 +74,16 @@ Inputs are hash-pinned; changed inputs are rejected rather than silently accepte
   Chopin Institute; [NIFC](https://nifc.pl), [Chopin Scores](https://chopinscores.org).
   The app does not redistribute the PDF.
 
+## Reviewing learned chunks
+
+On Linux, completing a hidden-recall stage offers a review of that chunk.
+With automatic continuation enabled, review starts after the countdown and
+a correct attempt resumes the course. Choose **Return to learning** to skip it.
+Use **Review learned passages** for all learned ranges in score order, skipping
+gaps, or select any recalled or manually marked chunk for individual review.
+Startup offers the same review, beginning at the pickup when it has been learned.
+Reviews preserve course progress and the current streak.
+
 ## Chunk division
 
 The default Linux plan has **25 editable chunks**. The opening and return use

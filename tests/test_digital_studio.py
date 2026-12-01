@@ -122,6 +122,13 @@ def test_independent_work_movement_and_visual_approval(tmp_path):
         review = client.get(path).json()
         bar = ET.fromstring(review["xml"]).find(".//measure")
         bar.find(".//step").text = "E"
+        lead = ET.fromstring(
+            '<note><grace slash="yes"/><pitch><step>D</step><octave>4</octave></pitch>'
+            "<type>eighth</type></note>"
+        )
+        bar.insert(1, lead)
+        notation = ET.SubElement(bar[-1], "notations")
+        ET.SubElement(ET.SubElement(notation, "ornaments"), "trill-mark")
         review = change(
             "edit", fragment=ET.tostring(bar, encoding="unicode"), reason="Printed E"
         ).json()
@@ -130,6 +137,9 @@ def test_independent_work_movement_and_visual_approval(tmp_path):
         assert change("approve", reason="fixture reviewer").is_success
         revised = client.get(plan_url).json()
         assert revised["migration"]["changed_measures"] == {"1": [1], "2": []}
+        assert revised["grace_measures"] == [1]
+        ornament = revised["ornaments"][0]
+        assert ornament["principal"] == 64
         assert not client.post(
             plan_url, json={**revised, "reviewer": "fixture reviewer"}
         ).is_success
@@ -139,10 +149,14 @@ def test_independent_work_movement_and_visual_approval(tmp_path):
                 **revised,
                 "reviewer": "fixture reviewer",
                 "migration_token": revised["migration"]["token"],
+                "reviewed_special_notation": True,
+                "ornament_pitches": {ornament["id"]: [64, 65]},
             },
         ).is_success
         new = store.setting("studio_lesson_" + piece)
         migrated = load_profile(store, new)
+        assert new["measures"][0]["staves"][0] == [["-1/64", [62]], ["0", [64]]]
+        assert new["ornaments"][0]["pitches"] == [64, 65]
         assert migrated["completed"] == []
         assert migrated["hand_progress"]["left"]["completed"] == [first_stage]
         assert chunk_flags(store, new, migrated)[0]["learnt"]
@@ -201,3 +215,17 @@ def test_job_resumes_and_preserves_successful_engine_attempt(tmp_path, monkeypat
     assert audited["engines"]["audiveris"] == partial["engines"]["audiveris"]
     assert jobs.execute(folder) == audited
     assert calls == ["audiveris", "homr", "homr"]
+
+
+def test_java_sort_retry_uses_the_diagnostic_from_the_exact_attempt(tmp_path):
+    from chopin.digitization.jobs import retry_sort
+
+    failed = {"attempt": "audiveris-test", "error": "Engine exited with status 1"}
+    attempt = tmp_path / failed["attempt"]
+    attempt.mkdir()
+    log = attempt / "engine.log"
+    log.write_text("Engine failed for insufficient staff resolution")
+    assert not retry_sort(tmp_path, failed)
+    log.write_text("Comparison method violates its general contract!")
+    assert retry_sort(tmp_path, failed)
+    assert not retry_sort(tmp_path, {**failed, "legacy_java_sort": True})

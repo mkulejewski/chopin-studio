@@ -175,6 +175,8 @@ class TeachingPlan(BaseModel):
     chunks: list[TeachingChunk] = Field(min_length=1, max_length=100)
     sections: list[TeachingSection] = Field(default_factory=list, max_length=100)
     section_order: list[int] = Field(default_factory=list, max_length=100)
+    reviewed_special_notation: bool = False
+    ornament_pitches: dict[str, list[int]] = Field(default_factory=dict)
 
 
 def router(studio, selection):
@@ -287,6 +289,7 @@ def router(studio, selection):
 
     @api.get("/{ident}/lesson")
     def lesson_plan(ident: str):
+        from ..digitization.evaluation import suggest_prior_allowances
         from ..digitization.lessons import draft
 
         b = draft(store, studio.folder(ident))
@@ -295,10 +298,15 @@ def router(studio, selection):
         old = current(store, b["piece_id"])
         result = {k: b[k] for k in ("revision", "sections", "chunks")}
         if old:
+            suggest_prior_allowances(old, b)
             result["migration"] = preview(store, old, b)
             result["chunks"] = result["migration"]["chunks"]
             result["sections"] = old["sections"]
         result["section_order"] = (old or b).get("section_order", [])
+        result["ornaments"] = b["ornaments"]
+        result["grace_measures"] = [
+            bar["number"] for bar in b["measures"] if bar["grace_notes"]
+        ]
         return result
 
     @api.post("/{ident}/lesson")

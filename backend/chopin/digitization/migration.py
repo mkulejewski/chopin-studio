@@ -56,6 +56,19 @@ def preview(store, old, new):
             for m in sorted(old_measures.keys() | new_measures.keys())
             if sorted(old_measures[m]) != sorted(new_measures[m])
         ]
+
+    def allowances(bundle):
+        merged = defaultdict(set)
+        for rule in bundle.get("ornaments", []):
+            slot = (rule["measure"], rule["staff"], Fraction(rule.get("beat", 3)))
+            merged[slot].update(rule.get("pitches", []))
+        return merged
+
+    before, after = allowances(old), allowances(new)
+    for location in before.keys() | after.keys():
+        if before[location] != after[location]:
+            measure, staff, _ = location
+            changes[str(staff)] = sorted(set(changes[str(staff)]) | {measure})
     rules = {}
     for key in ("variants", "corrections"):
         for r in profile[key]:

@@ -40,7 +40,7 @@ def executable(engine):
     raise ValueError(f"Configure CHOPIN_{engine.upper()} with the installed executable")
 
 
-def run(args, folder, cancelled, timeout, *, offline=False):
+def run(args, folder, cancelled, timeout, *, offline=False, legacy_java_sort=False):
     """Run in the worker's capped scope. Kill the process tree on every exit."""
     if cancelled():
         raise InterruptedError("Cancelled")
@@ -53,6 +53,8 @@ def run(args, folder, cancelled, timeout, *, offline=False):
         "OMP_NUM_THREADS": "1",
         "_JAVA_OPTIONS": "-Xmx1400m -XX:ActiveProcessorCount=1 -Djava.awt.headless=true",
     }
+    if legacy_java_sort:
+        env["_JAVA_OPTIONS"] += " -Djava.util.Arrays.useLegacyMergeSort=true"
     command = [str(value) for value in args]
     if offline:
         command = [
@@ -163,7 +165,7 @@ def render(source, first, last, folder, settings, cancelled):
     return geometry
 
 
-def transcribe(engine, pages, folder, cancelled):
+def transcribe(engine, pages, folder, cancelled, *, legacy_java_sort=False):
     from PIL import Image
     from contextlib import ExitStack
 
@@ -177,7 +179,14 @@ def transcribe(engine, pages, folder, cancelled):
                 append_images=images[1:],
                 compression="tiff_lzw",
             )
-        run([program, "-version"], folder, cancelled, 45, offline=True)
+        run(
+            [program, "-version"],
+            folder,
+            cancelled,
+            45,
+            offline=True,
+            legacy_java_sort=legacy_java_sort,
+        )
         version = (folder / "engine.log").read_text(errors="replace").splitlines()
         metadata = {
             "version": next(
@@ -187,7 +196,8 @@ def transcribe(engine, pages, folder, cancelled):
                     if v.startswith("- Version:")
                 ),
                 "unknown",
-            )
+            ),
+            "legacy_java_sort": legacy_java_sort,
         }
         command = [
             program,
@@ -233,7 +243,14 @@ def transcribe(engine, pages, folder, cancelled):
         ]
     save_json(folder / "engine.json", metadata)
     start = time.monotonic()
-    run(command, folder, cancelled, max(300, 300 * len(pages)), offline=True)
+    run(
+        command,
+        folder,
+        cancelled,
+        max(300, 300 * len(pages)),
+        offline=True,
+        legacy_java_sort=legacy_java_sort,
+    )
     outputs = [
         p for p in folder.rglob("*") if p.suffix.lower() in (".mxl", ".musicxml")
     ]

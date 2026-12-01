@@ -82,7 +82,10 @@ def attack_score_xml(bundle, *, hand="both", corrections=(), schematic=False):
                             element(n,'staff',rendered_staff)
                 grace=position in graces
                 ornaments=[o for o in bundle.get('ornaments',[]) if o['measure']==source['number'] and o['staff']==staff
-                           and Fraction(o.get('notation_beat',o.get('beat',3)))==position and o.get('kind') in ('trill','short-trill')]
+                           and Fraction(o.get('notation_beat',o.get('beat',3)))==position
+                           and (o.get('kind') in ('trill','short-trill') or o.get('mark') in {
+                               'trill-mark','mordent','inverted-mordent','turn','inverted-turn',
+                           })]
                 edited = []
                 for ni, note in enumerate(spellings):
                     rule = rules.get(f"m{source['number']}:s{staff}:g{gi}:n{ni}")
@@ -108,7 +111,7 @@ def attack_score_xml(bundle, *, hand="both", corrections=(), schematic=False):
                         notation=element(n,'notations')
                         marks=element(notation,'ornaments')
                         for ornament in ornaments:
-                            element(marks,'trill-mark' if ornament['kind']=='trill' else 'inverted-mordent')
+                            element(marks,ornament.get('mark') or ('trill-mark' if ornament['kind']=='trill' else 'inverted-mordent'))
                 if not grace:cursor+=64
             if not cursor and not any(Fraction(beat) in graces for beat, _ in source['staves'][staff-1]):
                 n=element(measure,'note')

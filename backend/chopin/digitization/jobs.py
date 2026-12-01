@@ -53,6 +53,47 @@ def prepare(root, source, piece, edition, first, last, settings):
     return folder
 
 
+def retry_sort(folder, result):
+    if not result.get("error") or result.get("legacy_java_sort"):
+        return False
+    log = folder / result["attempt"] / "engine.log"
+    if not log.is_file():
+        return False
+    with log.open(errors="replace") as stream:
+        return any(
+            "Comparison method violates its general contract!" in line
+            for line in stream
+        )
+
+
+def engine_attempt(engine, pages, folder, cancelled, *, legacy_java_sort=False):
+    attempt = folder / (engine + "-" + uuid.uuid4().hex)
+    attempt.mkdir()
+    options = {"legacy_java_sort": True} if legacy_java_sort else {}
+    try:
+        result = transcribe(engine, pages, attempt, cancelled, **options)
+    except InterruptedError:
+        raise
+    except Exception as exc:
+        metadata = attempt / "engine.json"
+        version = json.loads(metadata.read_text()) if metadata.is_file() else {}
+        exports = {
+            path.relative_to(attempt).as_posix(): digest(path)
+            for path in attempt.rglob("*")
+            if path.is_file() and path.suffix.casefold() in (".mxl", ".musicxml")
+        }
+        result = {
+            **version,
+            "partial_exports": exports,
+            "error": (
+                str(exc)
+                if isinstance(exc, (ValueError, TimeoutError))
+                else type(exc).__name__
+            ),
+        }
+    return {"attempt": attempt.name, **result}
+
+
 def execute(folder):
     folder = Path(folder).resolve()
     with (folder / "worker.lock").open("a") as lock:
@@ -88,35 +129,25 @@ def execute(folder):
                 )
             pages = [folder / f"page-{p['page']:04d}.png" for p in job["geometry"]]
             for engine in ("audiveris", "homr"):
-                if job["engines"].get(engine, {}).get("raw_sha256"):
+                previous = job["engines"].get(engine, {})
+                if previous.get("raw_sha256"):
                     continue
                 status(engine)
-                attempt = folder / (engine + "-" + uuid.uuid4().hex)
-                attempt.mkdir()
-                try:
-                    result = transcribe(engine, pages, attempt, cancelled)
-                except InterruptedError:
-                    raise
-                except Exception as exc:
-                    metadata = attempt / "engine.json"
-                    version = (
-                        json.loads(metadata.read_text()) if metadata.is_file() else {}
-                    )
-                    exports = {
-                        path.relative_to(attempt).as_posix(): digest(path)
-                        for path in attempt.rglob("*")
-                        if path.is_file()
-                        and path.suffix.casefold() in (".mxl", ".musicxml")
-                    }
-                    result = {
-                        **version,
-                        "partial_exports": exports,
-                        "error": str(exc)
-                        if isinstance(exc, (ValueError, TimeoutError))
-                        else type(exc).__name__,
-                    }
-                job["engines"][engine] = {"attempt": attempt.name, **result}
+                compatibility = engine == "audiveris" and retry_sort(folder, previous)
+                result = engine_attempt(
+                    engine, pages, folder, cancelled, legacy_java_sort=compatibility
+                )
+                job["engines"][engine] = result
                 save_json(folder / "job.json", job)
+                if (
+                    engine == "audiveris"
+                    and not compatibility
+                    and retry_sort(folder, result)
+                ):
+                    job["engines"][engine] = engine_attempt(
+                        engine, pages, folder, cancelled, legacy_java_sort=True
+                    )
+                    save_json(folder / "job.json", job)
             if all(job["engines"][k].get("xml_sha256") for k in ("audiveris", "homr")):
                 from .comparison import compare
 

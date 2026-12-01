@@ -1,11 +1,10 @@
 """Develop a Linux lesson from an explicitly approved, edition-bound revision."""
 
 import json
-from collections import defaultdict
-from fractions import Fraction
 from xml.etree import ElementTree as ET
 
 from .comparison import measures
+from .evaluation import apply_plan, project
 from .review import now
 
 
@@ -31,8 +30,6 @@ def draft(store, folder):
             "unpitched",
             "repeat",
             "ending",
-            "ornaments",
-            "grace",
         )
     ):
         raise ValueError(
@@ -48,45 +45,18 @@ def draft(store, folder):
     if len(parts) != 1:
         raise ValueError("A reviewed staff mapping is required for multi-part sources")
     coverage = json.loads(row["evidence"])["coverage"]
-    rows = []
+    rows, ornaments = [], []
     for i, bar in enumerate(parts[0], 1):
         num = int(bar["number"])
         if num < 0 or (rows and num != rows[-1]["number"] + 1):
             raise ValueError("Review the numbering before creating the lesson")
-        hands = [defaultdict(list), defaultdict(list)]
-        for e in bar["events"]:
-            if not e["pitch"] or "stop" in e["ties"]:
-                continue
-            staff = int(e["staff"])
-            if staff not in (1, 2) or Fraction(e["pitch"]).denominator != 1:
-                raise ValueError("Review staff assignment and sounding pitch")
-            hands[staff - 1][Fraction(e["onset"])].append(e)
-        staves, spellings = [], []
-        for hand in hands:
-            groups, sp = [], []
-            for beat, events in sorted(hand.items()):
-                pitches = [int(e["pitch"]) for e in events]
-                if len(pitches) != len(set(pitches)):
-                    raise ValueError("Resolve repeated unison ownership for Learning")
-                groups.append([str(beat), pitches])
-                sp.append(
-                    [
-                        dict(
-                            step=e["spelling"][0],
-                            alter=int(e["spelling"][1]),
-                            octave=int(e["spelling"][2]),
-                        )
-                        for e in events
-                    ]
-                )
-            staves.append(groups)
-            spellings.append(sp)
+        notation, marks = project(bar)
+        ornaments.extend(marks)
         rows.append(
             dict(
                 number=num,
                 pdf_page=coverage[str(i)]["boundaries, signatures and repeats"]["page"],
-                staves=staves,
-                spellings=spellings,
+                **notation,
             )
         )
     first, last = rows[0]["number"], rows[-1]["number"]
@@ -119,7 +89,7 @@ def draft(store, folder):
         reference_status="human-reviewed",
         analysis_status="provisional",
         corrections=[],
-        ornaments=[],
+        ornaments=ornaments,
     )
 
 
@@ -137,6 +107,7 @@ def register(store, selection, folder, plan):
             raise ValueError("This lesson already uses this approved revision")
         if plan.revision != bundle["revision"] or not plan.reviewer.strip():
             raise ValueError("Identify the reviewer and current approved revision")
+        apply_plan(bundle, plan)
         chunks = [c.model_dump() for c in plan.chunks]
         first, last = bundle["measures"][0]["number"], bundle["measures"][-1]["number"]
         if not old and plan.sections:

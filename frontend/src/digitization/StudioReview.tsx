@@ -42,6 +42,16 @@ type LessonPlan = {
   sections: { title: string; start: number; end: number }[];
   chunks: unknown[];
   section_order: number[];
+  grace_measures: number[];
+  ornaments: {
+    id: string;
+    measure: number;
+    staff: number;
+    beat: string;
+    mark: string;
+    principal: number;
+    pitches: number[];
+  }[];
   migration?: {
     token: string;
     changed_measures: Record<string, number[]>;
@@ -132,6 +142,10 @@ export function StudioReview({
   const [plan, setPlan] = useState(""),
     [lesson, setLesson] = useState<LessonPlan | null>(null),
     [ruleDecisions, setRuleDecisions] = useState<Record<string, string>>({});
+  const [specialReviewed, setSpecialReviewed] = useState(false);
+  const [ornamentPitches, setOrnamentPitches] = useState<
+    Record<string, string>
+  >({});
   useEffect(() => {
     let live = true;
     api<Review>(base + "/review")
@@ -551,6 +565,15 @@ export function StudioReview({
                   );
                   setLesson(p);
                   setRuleDecisions({});
+                  setSpecialReviewed(false);
+                  setOrnamentPitches(
+                    Object.fromEntries(
+                      p.ornaments.map((mark) => [
+                        mark.id,
+                        mark.pitches.join(", "),
+                      ]),
+                    ),
+                  );
                 })
                 .catch(fail)
             }
@@ -573,6 +596,17 @@ export function StudioReview({
                         ...JSON.parse(plan),
                         migration_token: lesson.migration?.token ?? "",
                         rule_decisions: ruleDecisions,
+                        reviewed_special_notation: specialReviewed,
+                        ornament_pitches: Object.fromEntries(
+                          lesson.ornaments.map(({ id }) => [
+                            id,
+                            (ornamentPitches[id] ?? "")
+                              .split(",")
+                              .map((v) => v.trim())
+                              .filter(Boolean)
+                              .map(Number),
+                          ]),
+                        ),
                       }),
                     );
                     setPlan("");
@@ -643,6 +677,52 @@ export function StudioReview({
                   />
                 </label>
               )}
+              {Boolean(
+                lesson.grace_measures.length || lesson.ornaments.length,
+              ) && (
+                <fieldset>
+                  <legend>Special notation</legend>
+                  {lesson.grace_measures.length > 0 && (
+                    <p>
+                      Written grace attacks are required in measures{" "}
+                      {lesson.grace_measures.join(", ")}.
+                    </p>
+                  )}
+                  {lesson.ornaments.map((mark) => (
+                    <label key={mark.id}>
+                      {mark.mark} · m. {mark.measure} · staff {mark.staff} ·
+                      beat {mark.beat} · principal MIDI {mark.principal}
+                      <input
+                        placeholder="Extra MIDI pitches, comma-separated"
+                        value={ornamentPitches[mark.id] ?? ""}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          setOrnamentPitches((values) => ({
+                            ...values,
+                            [mark.id]: value,
+                          }));
+                        }}
+                      />
+                    </label>
+                  ))}
+                  {lesson.ornaments.length > 0 && (
+                    <p>
+                      Leave pitches blank to require the written principal
+                      alone. Additional pitches apply only around this attack.
+                      Changed allowances require reassessment.
+                    </p>
+                  )}
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={specialReviewed}
+                      onChange={(e) => setSpecialReviewed(e.target.checked)}
+                    />
+                    I reviewed the written grace attacks and ornament
+                    allowances.
+                  </label>
+                </fieldset>
+              )}
               <p>
                 Each hand has its own visible study, hidden recall and
                 connection stages. Check every chunk boundary and teaching focus
@@ -652,6 +732,10 @@ export function StudioReview({
               <button
                 disabled={
                   !reviewer.trim() ||
+                  (Boolean(
+                    lesson.grace_measures.length || lesson.ornaments.length,
+                  ) &&
+                    !specialReviewed) ||
                   Object.keys(lesson.migration?.rules ?? {}).some(
                     (rule) => !ruleDecisions[rule],
                   )

@@ -177,7 +177,8 @@ progress; old evidence remains historical.
 - [ ] Harmonic annotations, fingering notes and silent study tasks.
 - [ ] Optional MIDI demonstration, with playback excluded from evaluated input.
 - [x] Library-based authoring and explicit review of proposed chunks for supported piano notation.
-- [ ] Authoring special evaluation rules for grace notes, ornaments and repeated sections.
+- [x] Review written grace attacks and define local ornament allowances during Library lesson authoring.
+- [ ] Author traversal of printed repeats and explicitly review keyboard transposition.
 - [ ] Automatic failed-attempt segmentation, richer substitution explanations and
       evidence playback directly from each discrepancy.
 - [ ] Optional elementary rhythmic-order checks; no rhythm grading in this version.

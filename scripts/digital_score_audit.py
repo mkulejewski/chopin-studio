@@ -60,8 +60,11 @@ def rows(db, root, workspace, pixels=2400):
                             LEFT JOIN volumes v ON v.id=p.volume_id ORDER BY p.id"""):
         work = dict(row)
         source = root / "scores" / Path(work["filename"] or "").name
-        work["scan_available"] = source.is_file()
-        work["pdf_sha256"] = digest(source) if source.is_file() else None
+        try:
+            work["pdf_sha256"] = digest(source) if source.is_file() else None
+        except OSError:
+            work["pdf_sha256"] = None
+        work["scan_available"] = work["pdf_sha256"] is not None
         work["page_map"] = [
             dict(r)
             for r in db.execute(
@@ -117,7 +120,7 @@ def rows(db, root, workspace, pixels=2400):
         work["learning_disagreements"] = None
         work["blocker"] = (
             None
-            if source.is_file() and row["start_page"] and row["end_page"]
+            if work["scan_available"] and row["start_page"] and row["end_page"]
             else "Missing mapped source PDF"
         )
         if not work["blocker"]:
@@ -312,7 +315,7 @@ def report(works, workspace):
                         state("homr"),
                         "yes" if done else "—",
                         "yes" if done else "—",
-                        "—",
+                        "Awaiting visual review" if done else "—",
                         w["learning_disagreements"]
                         if w["learning_disagreements"] is not None
                         else "—",

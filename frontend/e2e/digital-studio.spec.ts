@@ -49,6 +49,7 @@ test("touch a specific written note and correct its pitch", async ({
         head: "initial",
         history: [{ id: "initial", parent: null, reason: "Candidate" }],
         redo: [],
+        approval: { reviewer: "fixture", approved: "2026-12-01", active: 1 },
         coverage: {},
         decisions: {},
         dimensions: [],
@@ -64,6 +65,36 @@ test("touch a specific written note and correct its pitch", async ({
             reason: "pitch",
             audiveris: "64",
             homr: "65",
+          },
+        ],
+      },
+    });
+  });
+  await page.route("**/api/digital-studio/*/lesson", (route) => {
+    if (route.request().method() === "POST") {
+      expect(route.request().postDataJSON()).toMatchObject({
+        reviewer: "fixture reviewer",
+        reviewed_special_notation: true,
+        ornament_pitches: { "m1:s1:o0": [64, 65] },
+      });
+      return route.fulfill({ json: { piece_id: "p28-4" } });
+    }
+    return route.fulfill({
+      json: {
+        revision: "initial",
+        sections: [{ title: "Work", start: 1, end: 1 }],
+        section_order: [],
+        chunks: [{ start: 1, end: 1, focus: "Read the written attack" }],
+        grace_measures: [1],
+        ornaments: [
+          {
+            id: "m1:s1:o0",
+            measure: 1,
+            staff: 1,
+            beat: "0",
+            mark: "trill-mark",
+            principal: 64,
+            pitches: [],
           },
         ],
       },
@@ -102,4 +133,22 @@ test("touch a specific written note and correct its pitch", async ({
   await expect(
     page.getByRole("combobox", { name: "Musical event" }),
   ).toContainText("F4");
+  await page.getByLabel("Reviewer", { exact: true }).fill("fixture reviewer");
+  await page
+    .getByRole("button", { name: "Create or revise Learning lesson" })
+    .tap();
+  const accept = page.getByRole("button", {
+    name: "Accept reviewed lesson plan",
+  });
+  await expect(accept).toBeDisabled();
+  await page
+    .getByPlaceholder("Extra MIDI pitches, comma-separated")
+    .fill("64,65");
+  await page
+    .getByRole("checkbox", { name: /I reviewed the written grace attacks/ })
+    .check();
+  await accept.tap();
+  await expect(
+    page.getByText("Lesson registered in the Learning catalogue"),
+  ).toBeVisible();
 });

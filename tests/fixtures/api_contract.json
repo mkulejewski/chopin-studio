@@ -981,6 +981,7 @@
           "action": {
             "default": "replace",
             "enum": [
+              "omit",
               "replace",
               "revoke"
             ],
@@ -1477,6 +1478,21 @@
             "default": "",
             "title": "Migration Token",
             "type": "string"
+          },
+          "ornament_pitches": {
+            "additionalProperties": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "title": "Ornament Pitches",
+            "type": "object"
+          },
+          "reviewed_special_notation": {
+            "default": false,
+            "title": "Reviewed Special Notation",
+            "type": "boolean"
           },
           "reviewer": {
             "maxLength": 200,

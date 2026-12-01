@@ -54,7 +54,7 @@ Learning records **MIDI only**. It checks note recall across the assigned passag
 
 ### Digitize and review a score
 
-Open **Digitize score** on a mapped Library work to run Audiveris and homr locally. Review their disagreements alongside the imported PDF, correct the engraved notes, and save a versioned MusicXML reference. Explicit visual review and approval make the reference available to Practice. A separate teaching plan and review are required for Learning. Eligible Library cards still offer **MIDI read-through**, with previous captures and reviews available as supplementary evidence. [Digital Score Studio](docs/DIGITAL_SCORE_STUDIO.md)
+Open **Digitize score** on a mapped Library work to run Audiveris and homr locally. Review their disagreements alongside the imported PDF, correct the engraved notes, and save a versioned MusicXML reference. Explicit visual review and approval make the reference available to Practice. Learning requires a separately reviewed teaching plan that accounts for written grace notes and ornament allowances. Eligible Library cards still offer **MIDI read-through**, with previous captures and reviews available as supplementary evidence. [Digital Score Studio](docs/DIGITAL_SCORE_STUDIO.md)
 
 ### Review sessions and follow progress
 

@@ -21,6 +21,26 @@ function child(note: Element, name: string, value: string | null) {
     );
 }
 
+const pitchAccidentals: Record<number, string> = {
+  [-2]: "𝄫",
+  [-1]: "♭",
+  0: "",
+  1: "♯",
+  2: "𝄪",
+};
+
+function eventPitch(note: Element) {
+  const pitch = note.querySelector(":scope > pitch");
+  if (!pitch) return note.querySelector(":scope > rest") ? "Rest" : "Unpitched";
+  const step = pitch.querySelector("step")?.textContent ?? "";
+  const octave = pitch.querySelector("octave")?.textContent ?? "";
+  const alter = Number(pitch.querySelector("alter")?.textContent ?? 0);
+  const accidental = pitchAccidentals[alter];
+  return accidental === undefined
+    ? `${step}${octave} (alter ${alter})`
+    : `${step}${accidental}${octave}`;
+}
+
 export function NoteEditor({
   fragment,
   selected,
@@ -195,11 +215,7 @@ export function NoteEditor({
           <option value="">Select a note or rest</option>
           {notes.map((n, i) => (
             <option key={n.id} value={n.id}>
-              {i + 1}.{" "}
-              {n.querySelector("rest")
-                ? "Rest"
-                : n.querySelector("step")?.textContent}
-              {n.querySelector("octave")?.textContent} · staff{" "}
+              {i + 1}. {eventPitch(n)} · staff{" "}
               {n.querySelector("staff")?.textContent ?? "1"} · voice{" "}
               {n.querySelector("voice")?.textContent ?? "1"}
             </option>

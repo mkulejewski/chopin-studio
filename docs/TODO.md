@@ -326,7 +326,8 @@ See [Refactoring](REFACTORING.md) for current evidence and remaining work.
 
 Digital Score Studio supports versioned measure edits, adjacent measure splits and merges, Practice approval and explicit same-edition Learning migration for supported notation. Open work includes printed repeat traversal for new lessons and exact PDF region mappings where engine coordinates are available. [Implementation](DIGITAL_SCORE_STUDIO.md)
 
-- [x] Add a live Library view for digitization jobs and let the Score Library filters collapse to **All** and **Learnt**.
+- [x] Provide a Library **Score Review** view with live OMR jobs and editable, versioned comparisons of installed MusicXML copies with their mapped scans.
+- [x] Let the Score Library filters collapse to **All** and **Learnt**.
 
 - [x] Engrave full pages in Digital Score Studio, preserve note selection across measures, and handle the nearly zero layout spacing that blocked the Nocturne Op. 15 No. 1 candidate.
 

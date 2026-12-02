@@ -1,6 +1,6 @@
 export function reviewPages(
   measures: Element[],
-  sourcePageCount: number,
+  sourcePageCount: number | null,
   audiverisEnds: number[],
 ) {
   const openingPart = measures[0]?.parentElement;

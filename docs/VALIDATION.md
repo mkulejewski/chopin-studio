@@ -833,3 +833,9 @@ The later grace-note and ornament review passed the full 452-test Python suite, 
 The delivered Linux build was compiled from commit `ea93877` into an isolated folder. Its preview launcher served the compiled home page and the 44-work Library API from temporary data. The build passed 21 targeted headless Chrome checks across 1920×1080, 1280×900 and 820×1180. The checks cover Library filtering and reviewed-reference priority, opening the original PDF, selecting and saving a specific engraved chord note, accepting a special-notation lesson plan and accessing historical MIDI read-throughs.
 
 After relocating the OCR tools, the capped check confirmed engine discovery at the user-local paths, Audiveris 5.11.0 startup, and homr 0.7.1 with ONNX Runtime 1.32.0 and three unchanged model fingerprints. All four focused Digital Score Studio tests passed. The relocated audit manifest still contained 44 works and 38 reviewable candidates. The relocation check used version and launch diagnostics without starting a new catalogue OCR run.
+
+## Installed digital score review — 2026-12-02
+
+Seven focused backend tests passed. The staged backend suite passed 462 tests and reported one existing Learning OpenAPI mismatch. The contract fixture already listed `omit` for `ReferenceCorrection`, while the committed Learning API accepted `replace` and `revoke`. The new Score Review routes matched the fixture.
+
+The staged TypeScript and Vite production build and 51 frontend unit tests passed. Six isolated headless Chrome checks passed across 1920×1080, 1280×900 and 820×1180. The installed-copy test imports synthetic MusicXML and a PDF and checks the side-by-side layout, independent pages, a saved accidental correction, reopening, undo and the original MusicXML bytes. The OMR test uses a synthetic job and verifies its existing review flow.

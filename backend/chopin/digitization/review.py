@@ -3,6 +3,7 @@
 import hashlib
 import json
 import uuid
+from collections import Counter
 from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
@@ -44,18 +45,12 @@ def schema():
     return etree.XMLSchema(etree.parse(str(directory / "musicxml.xsd"), parser))
 
 
-def validate(xml):
-    if len(xml) > MAX_XML:
-        raise ValueError("MusicXML exceeds the review size limit")
-    root = fromstring(xml)
+def xml_errors(root):
     try:
         schema().assertValid(etree.fromstring(ET.tostring(root)))
     except etree.DocumentInvalid as exc:
-        raise ValueError(
-            f"MusicXML validation failed: {exc.error_log.last_error.message}"
-        ) from exc
-    if root.tag != "score-partwise" or not root.findall(".//note/pitch"):
-        raise ValueError("A pitched, partwise score is required")
+        for error in exc.error_log:
+            yield f"MusicXML validation failed: {error.message}"
     for bar in root.findall("part/measure"):
         cursor = 0
         last = None
@@ -68,7 +63,7 @@ def validate(xml):
                         or last.tag != "note"
                         or last.find("rest") is not None
                     ):
-                        raise ValueError("A chord needs a preceding pitched note")
+                        yield "A chord needs a preceding pitched note"
                 else:
                     cursor += duration
             elif node.tag == "forward":
@@ -76,8 +71,22 @@ def validate(xml):
             elif node.tag == "backup":
                 cursor -= duration
                 if cursor < -0.000001:
-                    raise ValueError("Backup crosses a measure boundary")
+                    yield "Backup crosses a measure boundary"
             last = node
+
+
+def validate(xml, previous=None):
+    if len(xml) > MAX_XML:
+        raise ValueError("MusicXML exceeds the review size limit")
+    root = fromstring(xml)
+    if root.tag != "score-partwise" or not root.findall(".//note/pitch"):
+        raise ValueError("A pitched, partwise score is required")
+    errors = Counter(xml_errors(root))
+    if errors and previous is not None:
+        # Permit incremental repairs of installed files that predate Studio validation.
+        errors -= Counter(xml_errors(fromstring(previous)))
+    if errors:
+        raise ValueError(next(iter(errors)))
 
 
 def revision(store, job, parent, root, reason):
@@ -115,7 +124,9 @@ def initialize(store, folder):
                 folder.name,
                 None,
                 fromstring((folder / "candidate.musicxml").read_bytes()),
-                "Audiveris candidate",
+                "Installed MusicXML copy"
+                if "reference_id" in job
+                else "Audiveris candidate",
             )
             store.execute(
                 "UPDATE studio_reviews SET head=? WHERE job_id=?", (head, folder.name)
@@ -219,7 +230,10 @@ def change(store, folder, action):
                 parent.remove(element)
             for offset, element in enumerate(replacements):
                 parent.insert(idx + offset, element)
-            validate(ET.tostring(root))
+            validate(
+                ET.tostring(root),
+                previous=review["xml"] if "reference_id" in job else None,
+            )
             head = revision(store, folder.name, head, root, action.reason)
             checkpoints[review["head"]] = {
                 k: state[k] for k in ("coverage", "decisions")
@@ -317,7 +331,7 @@ def change(store, folder, action):
             ) != (job["volume_id"], job["first"], job["last"], job["edition"]):
                 raise ValueError("Piece edition or page range changed")
             source = store.root / "scores" / piece[0]["filename"]
-            if digest(source) != job["pdf_sha256"]:
+            if not source.is_file() or digest(source) != job["pdf_sha256"]:
                 raise ValueError("Selected source fingerprint changed")
             xml = review["xml"].encode()
             validate(xml)
@@ -326,13 +340,20 @@ def change(store, folder, action):
                 (head,),
             )
             if not existing:
+                provenance = "Digital Score Studio · " + job["pdf_sha256"]
+                if "reference_id" in job:
+                    provenance += (
+                        f" · Derived from {job['copy_source']} ({job['copy_edition']})"
+                        f" · Reference {job['reference_id']}"
+                        f" · MusicXML SHA-256 {job['reference_sha256']}"
+                    )
                 ref = import_reference(
                     store,
                     job["piece_id"],
                     xml,
                     ".musicxml",
-                    "Digital Score Studio · " + job["pdf_sha256"],
-                    "User-supplied source edition",
+                    provenance,
+                    job.get("copy_licence", "User-supplied source edition"),
                     job["edition"],
                 )
                 store.execute(

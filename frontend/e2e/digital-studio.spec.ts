@@ -103,7 +103,7 @@ test("touch a specific written note and correct its pitch", async ({
   await page.goto("/");
   await page.getByRole("button", { name: "Library", exact: true }).click();
   await page.getByText("Batch digitization", { exact: true }).tap();
-  await page.getByRole("button", { name: "View digitization jobs" }).tap();
+  await page.getByRole("button", { name: "View OMR jobs" }).tap();
   const jobs = page.getByRole("region", { name: "Digitization job list" });
   await expect(jobs.getByText("Fixture · pages 1–2")).toBeVisible();
   await expect(jobs.getByRole("status")).toHaveText("audiveris");
@@ -186,9 +186,113 @@ test("touch a specific written note and correct its pitch", async ({
   await expect(
     page.getByText("Lesson registered in the Learning catalogue"),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Back to Digitization Jobs" }).tap();
+  await page.getByRole("button", { name: "Back to Score Review" }).tap();
   await expect(
-    page.getByRole("button", { name: "Digitization Jobs", exact: true }),
+    page.getByRole("button", { name: "Score Review", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   await expect(jobs.getByRole("status")).toHaveText("needs review");
+});
+
+test("review an installed MusicXML copy against its mapped scan", async ({
+  page,
+}) => {
+  const title = "Copy Review " + test.info().project.name;
+  const volume = await page.request.post("/api/volumes", {
+    data: { title: "Test scan", edition: "Printed fixture" },
+  });
+  expect(volume.ok()).toBeTruthy();
+  const { id: volumeId } = await volume.json();
+  const pdf = await page.request.post(`/api/volumes/${volumeId}/pdf`, {
+    multipart: {
+      file: {
+        name: "scan.pdf",
+        mimeType: "application/pdf",
+        buffer: scorePdf(),
+      },
+    },
+  });
+  expect(pdf.ok()).toBeTruthy();
+  const piece = await page.request.post("/api/pieces", {
+    data: {
+      title,
+      genre: "Studies",
+      opus: "",
+      musical_key: "",
+      volume_id: volumeId,
+      start_page: 2,
+      end_page: 3,
+    },
+  });
+  expect(piece.ok()).toBeTruthy();
+  const { id: pieceId } = await piece.json();
+  const xml = `<?xml version="1.0"?>
+    <score-partwise version="4.0">
+    <part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
+    <part id="P1"><measure number="1">
+    <attributes><divisions>1</divisions><clef><sign>G</sign><line>2</line></clef></attributes>
+    <note id="fixtureC"><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note>
+    </measure><measure number="2"><print new-page="yes"/>
+    <note id="fixtureG"><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note>
+    </measure></part></score-partwise>`;
+  const copy = await page.request.post(`/api/pieces/${pieceId}/references`, {
+    multipart: {
+      file: {
+        name: "draft.musicxml",
+        mimeType: "application/xml",
+        buffer: Buffer.from(xml),
+      },
+    },
+  });
+  expect(copy.ok()).toBeTruthy();
+  const { id: referenceId } = await copy.json();
+  const original = await page.request.get(
+    `/api/references/${referenceId}/musicxml`,
+  );
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Library", exact: true }).click();
+  await page.getByRole("button", { name: "Score Review", exact: true }).tap();
+  await page.getByLabel("Search digital copies").fill(title);
+  const open = page.getByRole("button", {
+    name: "Review against Library scan",
+  });
+  await open.tap();
+  const note = page.locator('[data-event-id="fixtureC"]');
+  await expect(note).toBeVisible();
+  await expect(
+    page.getByLabel("Original PDF page 2", { exact: true }),
+  ).toBeVisible();
+  const scan = await page
+    .getByRole("region", { name: "Original score PDF" })
+    .boundingBox();
+  const engraving = await page
+    .getByRole("region", { name: "Digital engraving" })
+    .boundingBox();
+  expect(scan!.x + scan!.width).toBeLessThan(engraving!.x);
+  await page.getByLabel("Source page", { exact: true }).fill("3");
+  await expect(
+    page.getByLabel("Original PDF page 3", { exact: true }),
+  ).toBeVisible();
+  await expect(note).toBeVisible();
+  await page
+    .getByRole("combobox", { name: "Digital page", exact: true })
+    .selectOption({ value: "1" });
+  await expect(page.locator('[data-event-id="fixtureG"]')).toBeVisible();
+  await page
+    .getByRole("combobox", { name: "Digital page", exact: true })
+    .selectOption("0");
+  await note.tap();
+  await page.getByRole("button", { name: "Pitch up" }).tap();
+  await page.getByRole("button", { name: "Save corrected measure" }).tap();
+  await expect(page.getByLabel("Musical event")).toContainText("C♯4");
+  await page.getByRole("button", { name: "Back to Score Review" }).tap();
+  await page.getByLabel("Search digital copies").fill(title);
+  await open.tap();
+  await expect(page.getByLabel("Musical event")).toContainText("C♯4");
+  await page.getByRole("button", { name: "Undo correction" }).tap();
+  await expect(page.getByLabel("Musical event")).toContainText("C4");
+  const unchanged = await page.request.get(
+    `/api/references/${referenceId}/musicxml`,
+  );
+  expect(await unchanged.text()).toBe(await original.text());
 });

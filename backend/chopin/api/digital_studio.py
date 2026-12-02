@@ -14,7 +14,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
-from ..digitization import review
+from ..digitization import copies, review
 from ..digitization.engines import executable, save_json
 from ..digitization.jobs import prepare
 from ..digitization.pages import audiveris_page_ends
@@ -49,6 +49,7 @@ class DigitalStudio:
         self.root = Path(
             os.environ.get("CHOPIN_SCORE_STUDIO_DIR", store.root / "digital-studio")
         ).resolve()
+        self.copy_root = store.root / "digital-studio" / "reference-reviews"
         self.executor = ThreadPoolExecutor(
             max_workers=1, thread_name_prefix="score-studio"
         )
@@ -81,13 +82,14 @@ class DigitalStudio:
             )
         return pieces
 
-    def folder(self, ident):
-        if (
-            not re.fullmatch(r"[0-9a-f]{64}", ident)
-            or not (self.root / ident / "job.json").is_file()
-        ):
-            raise HTTPException(404, "Unknown Digital Score Studio job")
-        return self.root / ident
+    def folder(self, ident, *, engine_only=False):
+        if re.fullmatch(r"[0-9a-f]{64}", ident):
+            roots = (self.root,) if engine_only else (self.root, self.copy_root)
+            for root in roots:
+                folder = root / ident
+                if (folder / "job.json").is_file():
+                    return folder
+        raise HTTPException(404, "Unknown Digital Score Studio review or job")
 
     def schedule(self, folder):
         with self.lock:
@@ -184,6 +186,14 @@ def router(studio, selection):
     api = APIRouter(prefix="/api/digital-studio")
     store = studio.store
 
+    @api.get("/copies")
+    def installed_copies():
+        return copies.inventory(store, studio.copy_root)
+
+    @api.post("/copies/{reference_id}")
+    def open_copy(reference_id: str):
+        return copies.open_review(store, studio.copy_root, reference_id)
+
     @api.get("/jobs")
     def all_jobs():
         with studio.lock:
@@ -257,19 +267,20 @@ def router(studio, selection):
 
     @api.post("/{ident}/retry")
     def retry(ident: str):
-        studio.schedule(studio.folder(ident))
+        studio.schedule(studio.folder(ident, engine_only=True))
         return {"ok": True}
 
     @api.post("/{ident}/cancel")
     def cancel(ident: str):
-        (studio.folder(ident) / "cancel").touch()
+        (studio.folder(ident, engine_only=True) / "cancel").touch()
         return {"ok": True}
 
     @api.get("/{ident}/pdf")
     def pdf(ident: str):
-        job = json.loads((studio.folder(ident) / "job.json").read_text())
+        folder = studio.folder(ident)
+        job = json.loads((folder / "job.json").read_text())
         return FileResponse(
-            studio.root / "sources" / (job["pdf_sha256"] + ".pdf"),
+            folder.parent / "sources" / (job["pdf_sha256"] + ".pdf"),
             media_type="application/pdf",
         )
 
@@ -288,7 +299,9 @@ def router(studio, selection):
             **result,
             "approval": approval[0] if approval else None,
             "audiveris_page_ends": audiveris_page_ends(folder, job),
-            "rules": related_rules(store, job, result["xml"]),
+            "rules": related_rules(store, job, result["xml"])
+            if "reference_id" not in job
+            else [],
             "issues": json.loads((folder / "issues.json").read_text()),
         }
 

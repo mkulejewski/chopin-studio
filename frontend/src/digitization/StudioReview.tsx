@@ -4,6 +4,7 @@ import { Engraving } from "./Engraving";
 import { NoteEditor } from "./NoteEditor";
 import { SourcePage } from "./SourcePage";
 import { FilterChips } from "../FilterChips";
+import { referenceEdition } from "../referenceLabels";
 import { partOrdinal, reviewPages } from "./reviewPages";
 
 type Issue = {
@@ -121,16 +122,25 @@ export function StudioReview({
   openRule,
   fail,
 }: {
-  job: { id: string; first: number; last: number };
+  job: {
+    id: string;
+    first: number;
+    last: number;
+    edition?: string;
+    copy_edition?: string;
+  };
   openRule: (noteId: string, correction: boolean) => void;
   fail: (e: unknown) => void;
 }) {
   const base = "/digital-studio/" + job.id;
+  const isCopy = job.copy_edition !== undefined;
+  const sourcePageCount =
+    isCopy && job.first !== job.last ? null : job.last - job.first + 1;
   const [r, setR] = useState<Review | null>(null),
     [bar, setBar] = useState(1),
     [page, setPage] = useState(job.first);
   const [digitalPage, setDigitalPage] = useState(0);
-  const [linkPages, setLinkPages] = useState(true);
+  const [linkPages, setLinkPages] = useState(!isCopy);
   const [note, setNote] = useState(""),
     [zoom, setZoom] = useState(0.9),
     [sourceZoom, setSourceZoom] = useState(1),
@@ -174,13 +184,8 @@ export function StudioReview({
   );
   const select = useCallback((id: string) => setNote(id), []);
   const layout = useMemo(
-    () =>
-      reviewPages(
-        measures,
-        job.last - job.first + 1,
-        r?.audiveris_page_ends ?? [],
-      ),
-    [measures, job.first, job.last, r?.audiveris_page_ends],
+    () => reviewPages(measures, sourcePageCount, r?.audiveris_page_ends ?? []),
+    [measures, sourcePageCount, r?.audiveris_page_ends],
   );
   const visiblePage = Math.min(digitalPage, layout.ends.length - 1);
   const pagesLinked = layout.followsSource && linkPages;
@@ -331,7 +336,15 @@ export function StudioReview({
   }
   return (
     <div className="studio-review">
-      <h2>Review &amp; certify digital score</h2>
+      <h2>
+        {isCopy ? "Review digital copy" : "Review & certify digital score"}
+      </h2>
+      {job.copy_edition !== undefined && job.edition !== undefined && (
+        <p>
+          Digital copy · {referenceEdition(job.copy_edition)} | Library scan ·{" "}
+          {job.edition} · pages {job.first}–{job.last}
+        </p>
+      )}
       <div className="button-row">
         <label>
           Source zoom
@@ -504,79 +517,85 @@ export function StudioReview({
             ))}
         </details>
       ) : null}
-      <h3>Discrepancies</h3>
-      <FilterChips
-        label="Inspection filters"
-        values={[
-          "All issues",
-          "Critical",
-          "Pitch",
-          "Rhythm",
-          "Ornaments",
-          "Unresolved",
-          "Reviewed",
-        ]}
-        active={[filter]}
-        select={(v) => {
-          setFilter(v);
-          setIdx(0);
-        }}
-      />
-      <label>
-        Sort issues
-        <select value={sort} onChange={(e) => setSort(e.target.value)}>
-          <option>Score position</option>
-          <option>Severity</option>
-        </select>
-      </label>
-      {issue ? (
-        <section>
-          <p>
-            {Math.min(idx + 1, visible.length)} of {visible.length} ·{" "}
-            {issue.severity} · {issue.reason} · measure position {issue.measure}{" "}
-            {issue.staff && "· staff " + issue.staff}
-          </p>
-          <div className="button-row">
-            <button disabled={idx <= 0} onClick={() => issueAt(idx - 1)}>
-              Previous discrepancy
-            </button>
-            <button onClick={() => issueAt(Math.min(idx, visible.length - 1))}>
-              Show measure
-            </button>
-            <button
-              disabled={idx + 1 >= visible.length}
-              onClick={() => issueAt(idx + 1)}
-            >
-              Next discrepancy
-            </button>
-          </div>
-          <dl>
-            <dt>Audiveris</dt>
-            <dd>{JSON.stringify(issue.audiveris)}</dd>
-            <dt>homr</dt>
-            <dd>{JSON.stringify(issue.homr)}</dd>
-          </dl>
+      {!isCopy && (
+        <>
+          <h3>Discrepancies</h3>
+          <FilterChips
+            label="Inspection filters"
+            values={[
+              "All issues",
+              "Critical",
+              "Pitch",
+              "Rhythm",
+              "Ornaments",
+              "Unresolved",
+              "Reviewed",
+            ]}
+            active={[filter]}
+            select={(v) => {
+              setFilter(v);
+              setIdx(0);
+            }}
+          />
           <label>
-            Reading in the printed score
-            <input
-              value={reason}
-              placeholder={r.decisions[issue.id]?.reason}
-              onChange={(e) => setReason(e.target.value)}
-            />
+            Sort issues
+            <select value={sort} onChange={(e) => setSort(e.target.value)}>
+              <option>Score position</option>
+              <option>Severity</option>
+            </select>
           </label>
-          <button
-            disabled={busy || !reason.trim()}
-            onClick={() =>
-              void act("resolve", { issue: issue.id, reason }).then(() =>
-                setReason(""),
-              )
-            }
-          >
-            Record review decision
-          </button>
-        </section>
-      ) : (
-        <p>No matching discrepancies.</p>
+          {issue ? (
+            <section>
+              <p>
+                {Math.min(idx + 1, visible.length)} of {visible.length} ·{" "}
+                {issue.severity} · {issue.reason} · measure position{" "}
+                {issue.measure} {issue.staff && "· staff " + issue.staff}
+              </p>
+              <div className="button-row">
+                <button disabled={idx <= 0} onClick={() => issueAt(idx - 1)}>
+                  Previous discrepancy
+                </button>
+                <button
+                  onClick={() => issueAt(Math.min(idx, visible.length - 1))}
+                >
+                  Show measure
+                </button>
+                <button
+                  disabled={idx + 1 >= visible.length}
+                  onClick={() => issueAt(idx + 1)}
+                >
+                  Next discrepancy
+                </button>
+              </div>
+              <dl>
+                <dt>Audiveris</dt>
+                <dd>{JSON.stringify(issue.audiveris)}</dd>
+                <dt>homr</dt>
+                <dd>{JSON.stringify(issue.homr)}</dd>
+              </dl>
+              <label>
+                Reading in the printed score
+                <input
+                  value={reason}
+                  placeholder={r.decisions[issue.id]?.reason}
+                  onChange={(e) => setReason(e.target.value)}
+                />
+              </label>
+              <button
+                disabled={busy || !reason.trim()}
+                onClick={() =>
+                  void act("resolve", { issue: issue.id, reason }).then(() =>
+                    setReason(""),
+                  )
+                }
+              >
+                Record review decision
+              </button>
+            </section>
+          ) : (
+            <p>No matching discrepancies.</p>
+          )}
+        </>
       )}
       <h3>Visual coverage · measure {current.getAttribute("number")}</h3>
       {r.dimensions.map((d) => (
@@ -596,9 +615,14 @@ export function StudioReview({
             (v) => Object.keys(v).length === r.dimensions.length,
           ).length
         }{" "}
-        of {measures.length} measures checked ·{" "}
-        {Object.keys(r.decisions).length} of {r.issues.length} discrepancies
-        resolved
+        of {measures.length} measures checked
+        {!isCopy && (
+          <>
+            {" "}
+            · {Object.keys(r.decisions).length} of {r.issues.length}{" "}
+            discrepancies resolved
+          </>
+        )}
       </p>
       <label>
         Reviewer

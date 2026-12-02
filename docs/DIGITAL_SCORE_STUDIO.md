@@ -1,6 +1,10 @@
 # Digital Score Studio
 
-Open **Digitization Jobs** from the Library views or choose **View digitization jobs** under **Batch digitization**. The list refreshes while open and shows job status, edition, PDF pages, discrepancies and any engine errors. Open a listed piece's studio to manage processing, or choose **Review digital score** to load that candidate. Score Library filters apply to the works you queue from Batch digitization. The job list covers every piece in the configured studio workspace.
+Open **Score Review** from the Library views. Under **Digital copies**, search by piece, composer or edition, then choose **Review against Library scan** for any installed MusicXML copy. The list includes reviewed, unreviewed and older copies. Import a PDF and set the piece's edition and page range in Score Library if the copy needs a scan. The editor displays the edition of the copy and the edition of the scan, with independent page controls for multi-page comparisons. Files with their own page breaks have a **Digital page** selector. Otherwise, scroll the engraving to reach later measures.
+
+The review saves corrections against a snapshot of the installed MusicXML and mapped PDF. Use **Saved reviews** to reopen a previous comparison after changing the scan or its page range. The original MusicXML and PDF remain intact. **Export corrected MusicXML** downloads the selected revision. To use it in Practice, complete the visual checks and choose **Approve for Practice**. Older MusicXML files with pre-existing validation errors can be repaired in stages. Approval requires the full score to pass validation.
+
+Under **OMR jobs**, the list refreshes while open and shows job status, edition, PDF pages, discrepancies and engine errors. Choose **Review digital score** to load a candidate, or open a listed piece's studio to manage processing. **View OMR jobs** under **Batch digitization** opens the same list. Score Library filters apply to the works you queue. The list covers every piece in the configured OMR workspace.
 
 **Show more filters** in Score Library reveals composer, repertoire, genre and score-tag options. Collapsing the controls keeps your selections, and **Clear all** resets them.
 

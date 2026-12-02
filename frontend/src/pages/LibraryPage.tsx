@@ -8,8 +8,10 @@ import {
   Upload,
 } from "lucide-react";
 import React from "react";
+import { DigitalCopies, type CopyReview } from "../digitization/DigitalCopies";
 import { DigitalStudio } from "../digitization/DigitalStudio";
 import { DigitizationJobs } from "../digitization/DigitizationJobs";
+import { StudioReview } from "../digitization/StudioReview";
 import type { LibraryView } from "../appTypes";
 import { FilterChips } from "../FilterChips";
 import {
@@ -79,7 +81,7 @@ type LibraryPerformance = Record<string, Performance>;
 const libraryViews = [
   { id: "scores", label: "Score Library" },
   { id: "recordings", label: "Recordings Library" },
-  { id: "digitization", label: "Digitization Jobs" },
+  { id: "digitization", label: "Score Review" },
 ] as const;
 const quickScopes = ["All", "Learnt"];
 const extraScopes = [
@@ -203,7 +205,11 @@ export function LibraryPage({
   const [studio, setStudio] = React.useState<{
     piece: Piece;
     jobId?: string;
+    copy?: CopyReview;
   } | null>(null);
+  const [reviewView, setReviewView] = React.useState<"copies" | "jobs">(
+    "copies",
+  );
   const [filtersExpanded, setFiltersExpanded] = React.useState(false);
   const [composer, setComposer] = React.useState(
     () => localStorage.getItem("library-composer") ?? chopin,
@@ -280,6 +286,27 @@ export function LibraryPage({
     selected.length > 0 ||
     extraScopes.includes(scope) ||
     (composer !== "" && composer !== chopin);
+  function closeStudio() {
+    setStudio(null);
+    void refresh().catch(fail);
+  }
+  if (studio?.copy)
+    return (
+      <section className="content">
+        <button onClick={closeStudio}>Back to Score Review</button>
+        <h1>
+          {studio.piece.title} {studio.piece.opus}
+        </h1>
+        <StudioReview
+          key={studio.copy.id}
+          job={studio.copy}
+          openRule={(id, correction) =>
+            onLearningRule(studio.piece.id, id, correction)
+          }
+          fail={fail}
+        />
+      </section>
+    );
   if (studio)
     return (
       <DigitalStudio
@@ -287,17 +314,14 @@ export function LibraryPage({
         initialJobId={studio.jobId}
         backLabel={
           libraryView === "digitization"
-            ? "Back to Digitization Jobs"
+            ? "Back to Score Review"
             : "Back to Score Library"
         }
         openRule={(id, correction) =>
           onLearningRule(studio.piece.id, id, correction)
         }
         volumes={volumes}
-        back={() => {
-          setStudio(null);
-          void refresh().catch(fail);
-        }}
+        back={closeStudio}
         fail={fail}
       />
     );
@@ -308,7 +332,7 @@ export function LibraryPage({
           <span className="eyebrow">My repertoire</span>
           <h1>
             {libraryView === "digitization"
-              ? "Digitization jobs"
+              ? "Score Review"
               : libraryView === "scores"
                 ? "Your score library."
                 : "Your recordings library."}
@@ -366,10 +390,28 @@ export function LibraryPage({
         ))}
       </div>
       {libraryView === "digitization" ? (
-        <DigitizationJobs
-          pieces={pieces}
-          open={(piece, job) => setStudio({ piece, jobId: job.id })}
-        />
+        <>
+          <FilterChips
+            label="Score review sources"
+            values={["Digital copies", "OMR jobs"]}
+            active={[reviewView === "copies" ? "Digital copies" : "OMR jobs"]}
+            select={(value) =>
+              setReviewView(value === "Digital copies" ? "copies" : "jobs")
+            }
+          />
+          {reviewView === "copies" ? (
+            <DigitalCopies
+              pieces={pieces}
+              open={(piece, copy) => setStudio({ piece, copy })}
+              fail={fail}
+            />
+          ) : (
+            <DigitizationJobs
+              pieces={pieces}
+              open={(piece, job) => setStudio({ piece, jobId: job.id })}
+            />
+          )}
+        </>
       ) : libraryView === "recordings" ? (
         <RecordingsLibrary
           pieces={pieces}
@@ -511,9 +553,12 @@ export function LibraryPage({
               </TouchButton>
               <TouchButton
                 className="secondary"
-                onClick={() => setLibraryView("digitization")}
+                onClick={() => {
+                  setReviewView("jobs");
+                  setLibraryView("digitization");
+                }}
               >
-                View digitization jobs
+                View OMR jobs
               </TouchButton>
             </div>
           </details>

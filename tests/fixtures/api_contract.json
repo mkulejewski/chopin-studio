@@ -2081,6 +2081,75 @@
         "summary": "Reconnect"
       }
     },
+    "/api/digital-studio/copies": {
+      "get": {
+        "operationId": "installed_copies_api_digital_studio_copies_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Installed Copies"
+      }
+    },
+    "/api/digital-studio/copies/{reference_id}": {
+      "post": {
+        "operationId": "open_copy_api_digital_studio_copies__reference_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reference_id",
+            "required": true,
+            "schema": {
+              "title": "Reference Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Open Copy"
+      }
+    },
+    "/api/digital-studio/jobs": {
+      "get": {
+        "operationId": "all_jobs_api_digital_studio_jobs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "All Jobs"
+      }
+    },
     "/api/digital-studio/pieces/{piece}": {
       "get": {
         "operationId": "jobs_api_digital_studio_pieces__piece__get",

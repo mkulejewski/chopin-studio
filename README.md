@@ -59,9 +59,9 @@ Learning records **MIDI only**. It checks note recall across the assigned passag
 
 ### Digitize and review a score
 
-Open **Digitization Jobs** in the Library to track jobs across all pieces and open their studio or review. Score Library starts with **All** and **Learnt** visible. **Show more filters** reveals the composer, repertoire, genre and score-tag controls.
+Open **Library → Score Review → Digital copies** to compare any installed MusicXML score with its mapped Library scan. Tap a note in the engraving to select it in the measure editor. Corrections are saved as separate revisions with undo, redo and MusicXML export. Use **OMR jobs** in the same view to track and review new digitizations across the Library.
 
-Digital score review shows a full engraved page beside the scanned PDF. Tap a note on the page to select it in the measure editor.
+Score Library starts with **All** and **Learnt** visible. **Show more filters** reveals the composer, repertoire, genre and score-tag controls.
 
 Open **Digitize score** on a mapped Library work to run Audiveris and homr locally. Review their disagreements alongside the imported PDF, correct the engraved notes, and save a versioned MusicXML reference. Explicit visual review and approval make the reference available to Practice. Learning requires a separately reviewed teaching plan that accounts for written grace notes and ornament allowances. Eligible Library cards still offer **MIDI read-through**, with previous captures and reviews available as supplementary evidence. [Digital Score Studio](docs/DIGITAL_SCORE_STUDIO.md)
 

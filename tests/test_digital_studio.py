@@ -218,6 +218,122 @@ def test_written_notation_comparison(tmp_path):
     assert [i["reason"] for i in compare(a, b)] == ["voice"]
 
 
+def test_installed_copy_keeps_source_scan_and_revision_history(tmp_path):
+    with TestClient(create_app(tmp_path, hardware=False)) as client:
+        store = client.app.state.store
+        copy_id = client.post(
+            "/api/pieces/p28-4/references",
+            files={"file": ("draft.musicxml", XML.encode(), "application/xml")},
+        ).json()["id"]
+        copy_file = tmp_path / "references" / (copy_id + ".musicxml")
+        original = copy_file.read_bytes()
+        store.execute(
+            """INSERT INTO symbolic_scores
+            SELECT 'midi-fixture',piece_id,'fixture.mid',source,licence,edition,quality,notes,created
+            FROM symbolic_scores WHERE id=?""",
+            (copy_id,),
+        )
+        base = "/api/digital-studio/"
+        copies_url = base + "copies"
+        open_url = copies_url + "/" + copy_id
+        copies = client.get(copies_url).json()
+        assert [row["id"] for row in copies] == [copy_id]
+        assert copies[0]["unavailable"]
+        assert client.post(open_url).status_code == 400
+        assert client.post(copies_url + "/midi-fixture").status_code == 404
+
+        volume = client.post(
+            "/api/volumes", json={"title": "Scan", "edition": "Printed edition"}
+        ).json()["id"]
+        writer = PdfWriter()
+        writer.add_blank_page(width=300, height=400)
+        writer.add_blank_page(width=300, height=400)
+        source = tmp_path / "scores" / "fixture.pdf"
+        writer.write(source)
+        store.execute(
+            "UPDATE volumes SET filename=?,pages=2 WHERE id=?", (source.name, volume)
+        )
+        store.execute(
+            "UPDATE pieces SET volume_id=?,start_page=2,end_page=2 WHERE id='p28-4'",
+            (volume,),
+        )
+        opened = client.post(open_url).json()
+        ident = opened["id"]
+        assert opened["first"] == opened["last"] == 2
+        assert opened["edition"] == "Printed edition"
+        assert opened["copy_edition"] != opened["edition"]
+        assert client.get(base + "jobs").json() == []
+        assert client.post(base + ident + "/retry").status_code == 404
+        assert client.get(base + ident + "/pdf").content == source.read_bytes()
+        path = base + ident + "/review"
+        review = client.get(path).json()
+        assert review["issues"] == []
+        measure = ET.fromstring(review["xml"]).find(".//measure")
+        measure.find(".//step").text = "D"
+
+        def change(kind, **fields):
+            return client.post(
+                path, json={"kind": kind, "version": review["version"], **fields}
+            )
+
+        edit = {
+            "fragment": ET.tostring(measure, encoding="unicode"),
+            "reason": "Printed D",
+        }
+        response = change("edit", **edit)
+        assert response.is_success
+        assert change("edit", **edit).status_code == 409
+        review = response.json()
+        assert client.post(open_url).json() == opened
+        assert client.get(copies_url).json()[0]["reviews"] == [opened]
+        assert client.get(path).json()["head"] == review["head"]
+        assert (
+            "<step>D</step>"
+            in client.get(base + ident + "/revision/" + review["head"]).text
+        )
+        assert change("approve", reason="Fixture reviewer").status_code == 400
+        assert copy_file.read_bytes() == original
+        assert store.query(
+            "SELECT quality FROM symbolic_scores WHERE id=?", (copy_id,)
+        ) == [{"quality": "provisional"}]
+        review = change("undo").json()
+        assert "<step>C</step>" in review["xml"]
+        review = change("redo").json()
+        assert "<step>D</step>" in review["xml"]
+        for dimension in review["dimensions"]:
+            review = change("coverage", dimension=dimension, page=2).json()
+        assert change("approve", reason="Fixture reviewer").is_success
+        approved = store.query(
+            "SELECT * FROM practice_scores WHERE quality='verified'"
+        )[0]
+        assert approved["id"] != copy_id
+        assert approved["edition"] == "Printed edition"
+        assert copy_id in approved["source"]
+        assert json.loads(approved["notes"])[0]["pitch"] == 62
+        assert copy_file.read_bytes() == original
+        store.execute("UPDATE pieces SET start_page=1,end_page=1 WHERE id='p28-4'")
+        assert client.post(open_url).json()["id"] != ident
+        assert "<step>D</step>" in client.get(path).json()["xml"]
+        assert client.get(base + ident + "/pdf").content == source.read_bytes()
+        review = client.get(path).json()
+        assert change("approve", reason="Fixture reviewer").status_code == 400
+
+
+def test_legacy_copy_edits_can_repair_existing_validation_errors():
+    from chopin.digitization.review import validate
+
+    original = XML.replace('<measure number="1"', '<measure vendor="legacy" number="1"')
+    corrected = original.replace("<step>C</step>", "<step>D</step>")
+    validate(corrected.encode(), original.encode())
+    with pytest.raises(ValueError, match="vendor"):
+        validate(corrected.encode())
+    with pytest.raises(ValueError, match="bad"):
+        validate(
+            corrected.replace("<note>", '<note bad="extra">').encode(),
+            original.encode(),
+        )
+
+
 @pytest.mark.skipif(shutil.which("pdftoppm") is None, reason="Poppler is unavailable")
 def test_job_resumes_and_preserves_successful_engine_attempt(tmp_path, monkeypatch):
     from chopin.digitization import jobs

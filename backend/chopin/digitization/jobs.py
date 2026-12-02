@@ -10,6 +10,21 @@ from pathlib import Path
 from .engines import digest, render, save_json, transcribe
 
 
+def snapshot_source(root, source, sha):
+    sources = root / "sources"
+    sources.mkdir(exist_ok=True)
+    pdf = sources / (sha + ".pdf")
+    if not pdf.exists():
+        temp = sources / uuid.uuid4().hex
+        try:
+            shutil.copyfile(source, temp)
+            if digest(temp) != sha:
+                raise ValueError("Source changed during acquisition")
+            temp.replace(pdf)
+        finally:
+            temp.unlink(missing_ok=True)
+
+
 def prepare(root, source, piece, edition, first, last, settings):
     if not edition.strip():
         raise ValueError("Identify the source edition before processing")
@@ -31,18 +46,7 @@ def prepare(root, source, piece, edition, first, last, settings):
     key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
     folder = root / key
     folder.mkdir(exist_ok=True)
-    sources = root / "sources"
-    sources.mkdir(exist_ok=True)
-    pdf = sources / (sha + ".pdf")
-    if not pdf.exists():
-        temp = sources / uuid.uuid4().hex
-        try:
-            shutil.copyfile(source, temp)
-            if digest(temp) != sha:
-                raise ValueError("Source changed during acquisition")
-            temp.replace(pdf)
-        finally:
-            temp.unlink(missing_ok=True)
+    snapshot_source(root, source, sha)
     with (folder / "prepare.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         if not (folder / "job.json").exists():

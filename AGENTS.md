@@ -58,6 +58,12 @@
   aggregate CPU, memory, swap and process limits before it starts a command.
   If the scope is unavailable, use an isolated environment with equivalent
   limits. Use a dedicated ADB server inside the emulator's capped scope.
+- After implementing any application change, including backend-only changes,
+  always rebuild the Linux frontend through `scripts/test-capped` before
+  completion. Build in an isolated output directory while Chopin Studio is
+  running. When the application is stopped, install the validated assets into
+  `frontend/dist`, replacing `index.html` last, and verify that it points to
+  the rebuilt entry script. Report the build and desktop installation status.
 
 Run checks appropriate to the changed behavior using the existing environment and package manager:
 

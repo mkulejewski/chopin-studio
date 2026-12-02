@@ -229,6 +229,9 @@ processes or threads. It lowers CPU and I/O priority. For example, run
 or `scripts/test-capped pnpm --dir frontend test` for frontend tests.
 
 The backend is Python/FastAPI; the interface is React/TypeScript. These commands assume installation has completed; development commands use pnpm:
+After implementing an application change, rebuild the Linux frontend under the
+same cap. The desktop launcher serves `frontend/dist`. Install the validated
+build there when Chopin Studio is stopped.
 
 ```sh
 .venv/bin/python -m pytest -q

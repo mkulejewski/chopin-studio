@@ -329,6 +329,7 @@ Digital Score Studio supports versioned measure edits, adjacent measure splits a
 - [x] Start OMR or a versioned MusicXML review from **Digitize/Review score** on each Score Library card. Track digitization jobs and resume current reviews in **Score Review**.
 - [x] Let the Score Library filters collapse to **All** and **Learnt**.
 
+- [x] Require a capped Linux frontend rebuild after application changes and verify the desktop assets when installing them.
 - [x] Engrave full pages in Digital Score Studio, preserve note selection across measures, and handle the nearly zero layout spacing that blocked the Nocturne Op. 15 No. 1 candidate.
 
 - [x] Discover user-local OCR installations and document a separate private audit workspace. [Engine setup](OMR_ENGINE_SETUP.md) · [Audit workspace](DIGITAL_SCORE_STUDIO.md#resuming-the-isolated-catalogue-audit)

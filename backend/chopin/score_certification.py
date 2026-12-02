@@ -264,7 +264,7 @@ class ScoreCertification:
             bounded = indices[:MAX_ATTACKS]
             matcher.feed(attacks[index] for index in bounded[matcher.count:])
             self.live_alignment = (ident, bounded, matcher)
-            projection = played_only(matcher.comparison())
+            projection = played_only(matcher.comparison(live=True))
         measure = projection['first_measure']
         key_fifths = next(
             (m.get('key_fifths', bundle.get('key_fifths', 0))

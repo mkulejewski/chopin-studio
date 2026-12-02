@@ -754,6 +754,7 @@ export function ScoreCertificationPage({
                 expected={false}
                 measureNumbers
                 fifths={live?.key_fifths ?? 0}
+                emptyMeasure={live?.measure ?? active.start_measure}
                 context={active.id}
               />
               <p className="muted">

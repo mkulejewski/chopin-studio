@@ -108,6 +108,15 @@ describe("comparison score compilation", () => {
     expect(xml).toContain("<part-name>Reference</part-name>");
     expect(xml).toContain("<part-name>Played</part-name>");
   });
+  it("engraves an empty measure without a visible rest or pitch", () => {
+    const xml = buildComparisonMusicXml(
+      [{ measure: 2, time: null, expected: [], observed: [] }],
+      "played",
+    );
+    expect(xml).toContain('<measure number="2"');
+    expect(xml).toContain('<note print-object="no"><rest measure="yes"/>');
+    expect(xml).not.toContain("<pitch>");
+  });
   it("keeps historical onset-only comparisons usable and rejects an empty passage", () => {
     expect(
       buildComparisonMusicXml(

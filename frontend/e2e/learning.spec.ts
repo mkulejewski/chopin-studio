@@ -1205,6 +1205,99 @@ test("a correct build-backward retry shows the next range and countdown", async 
   ).toHaveCount(0);
 });
 
+test("live staff shows the next measure before its first attack", async ({
+  page,
+}) => {
+  await page.request.post("/api/volumes/etudes/pdf", {
+    multipart: {
+      file: {
+        name: "synthetic.pdf",
+        mimeType: "application/pdf",
+        buffer: scorePdf(68),
+      },
+    },
+  });
+  const state = await (await page.request.get(base)).json();
+  state.ready = true;
+  state.automatic_ready = true;
+  state.target = { ...state.stages[0], kind: "hidden" };
+  state.pending_at = null;
+  state.history = [];
+  state.active = {
+    id: "staff-barline",
+    session_id: "synthetic",
+    target: state.target,
+    assisted: false,
+  };
+  let attacks = 3;
+  await page.route("**" + base + "{,/**}", (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith("/peek")) state.active.assisted = true;
+    if (!url.pathname.endsWith("/staves")) return route.fulfill({ json: state });
+    const expected = url.searchParams.get("show_expected") === "true";
+    const measure = Number(
+      url.searchParams.get("first_measure") ?? (attacks === 3 ? 0 : 1),
+    );
+    const played = measure === 0;
+    return route.fulfill({
+      json: {
+        attempt_id: state.active.id,
+        active: true,
+        expected_visible: expected,
+        groups:
+          expected || played
+            ? [
+                {
+                  measure,
+                  beat: played ? -1 : 0,
+                  time: null,
+                  expected: expected ? [played ? 60 : 64] : [],
+                  observed: played ? [60] : [],
+                },
+              ]
+            : [],
+        first_measure: measure,
+        last_measure: measure,
+        range_start: 0,
+        range_end: 2,
+        played_attacks: attacks,
+        uncertain: false,
+      },
+    });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Learning", exact: true }).click();
+  await page.getByRole("button", { name: "Peek at score", exact: true }).click();
+  await expect(
+    page.getByLabel(`Score PDF page ${state.target_page}`, { exact: true }),
+  ).toBeVisible();
+  const staff = page.getByRole("region", { name: "Learning staff comparison" });
+  const status = staff.getByRole("status");
+  await expect(status).toHaveText("3 played attacks · pickup");
+  attacks = 4;
+  await expect(status).toHaveText("4 played attacks · measure 1");
+  const visible = staff.getByRole("img", {
+    name: "Expected and played notes on staves",
+  });
+  await expect(
+    visible.locator("svg text").filter({ hasText: /^m\. 1$/ }),
+  ).toBeVisible();
+  await staff.getByRole("button", { name: "Previous measure" }).click();
+  await expect(status).toHaveText("4 played attacks · pickup");
+  await staff.getByRole("button", { name: "Follow latest notes" }).click();
+  await expect(status).toHaveText("4 played attacks · measure 1");
+  await page.getByRole("button", { name: "Hide score", exact: true }).click();
+  await expect(status).toHaveText("4 played attacks · played notes only");
+  await expect(
+    staff.getByText("Waiting for notes in this measure."),
+  ).toBeVisible();
+  const hidden = staff.getByRole("img", { name: "Played notes on staves" });
+  await expect(hidden.locator("svg")).toBeVisible();
+  await expect(
+    hidden.locator('.vf-notehead [fill]:not([fill="#00000000"])'),
+  ).toHaveCount(0);
+});
+
 test("peek page turning defaults on and can be disabled persistently", async ({
   page,
 }) => {

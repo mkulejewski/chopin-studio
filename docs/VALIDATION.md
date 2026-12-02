@@ -1,5 +1,18 @@
 # Validation history
 
+## 2026-12-02 — Linux live staff measure advancement
+
+- The capped backend suite passed 466 tests. Synthetic MIDI covered advancement
+  at the end of the pickup, a rolled chord, staggered hands, pitch omissions,
+  manual measure selection and note undo in Score Certification.
+- The isolated Linux production build and 52 frontend unit tests passed.
+  Six headless Chrome checks passed across Full HD, landscape touch and compact
+  touch. They covered advancing the staff with the score visible, returning to
+  **Follow** after manual browsing, empty engraving during hidden recall and
+  the certification read-through display. Physical MIDI was outside this run.
+- Installed the validated assets while the desktop app was stopped and
+  verified that its index points to the rebuilt entry script.
+
 ## 2026-11-27 — Reviewed digital score priority on Linux
 
 - 98 capped backend tests passed. The reference-selection tests cover a legacy

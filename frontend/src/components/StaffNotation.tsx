@@ -11,6 +11,7 @@ export function StaffNotation({
   measureNumbers = expected,
   label,
   fifths,
+  emptyMeasure,
 }: {
   groups: NoteGroup[];
   context: string;
@@ -19,6 +20,7 @@ export function StaffNotation({
   measureNumbers?: boolean;
   label?: string;
   fifths: number;
+  emptyMeasure?: number | null;
 }) {
   const [width, setWidth] = useState(320);
   const [status, setStatus] = useState("");
@@ -40,7 +42,11 @@ export function StaffNotation({
     observer.observe(frame.current);
     return () => observer.disconnect();
   }, []);
-  const signature = JSON.stringify(groups);
+  const signature = JSON.stringify(
+    groups.length || emptyMeasure == null
+      ? groups
+      : [{ measure: emptyMeasure, time: null, expected: [], observed: [] }],
+  );
   useEffect(() => {
     if (signature === "[]" || !canvas.current) {
       canvas.current?.replaceChildren();

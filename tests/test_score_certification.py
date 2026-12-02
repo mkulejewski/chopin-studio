@@ -245,3 +245,23 @@ def test_undo_excludes_latest_attack_and_archives_only_latest_take(tmp_path, mon
         assert [take['id'] for take in client.post(f'{base}/{ident}/undo').json()['takes']] == [earlier]
         assert client.get(f'{base}/{ident}/review').status_code == 404
         assert client.get(f'/api/sessions/{ident}/midi').content == original
+
+
+def test_live_certification_advances_at_barline_and_rewinds_on_undo(tmp_path, monkeypatch):
+    monkeypatch.setattr(LearningSource, 'status', lambda self, bundle: (True, 'Synthetic edition'))
+    app = create_app(tmp_path, hardware=False)
+    base = '/api/score-certification/e25-1'
+    with TestClient(app) as client:
+        response = client.post(base + '/start', json={'start_measure': 0, 'end_measure': 1})
+        ident = response.json()['takes'][0]['id']
+        live_endpoint = f'{base}/{ident}/live'
+        pickup = [note['pitch'] for (measure, _), notes in written_attacks(lesson())
+                  if measure == 0 for note in notes]
+        play(app.state.recorder, pickup)
+        live = client.get(live_endpoint).json()
+        assert live['played_count'] == len(pickup)
+        assert live['measure'] == 1
+        assert live['groups'] == []
+        undone = client.post(f'{base}/{ident}/undo-attack', json={'attack_index': live['last_attack']})
+        assert undone.status_code == 200
+        assert client.get(live_endpoint).json()['measure'] == 0

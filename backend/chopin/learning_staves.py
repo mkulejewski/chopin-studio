@@ -63,7 +63,7 @@ class LiveStaffMatcher:
             self.beam = dict(ranked[:48])
             self.count += 1
 
-    def evidence(self, finished=False):
+    def _alignment(self, finished=False):
         candidates = []
         for state, (cost, history) in self.beam.items():
             tail = []
@@ -75,21 +75,44 @@ class LiveStaffMatcher:
                         tail.append({'kind': 'missing', **note,
                             'position': self.groups[staff][cursor[staff*2]]['position']})
                         cursor = _consume(self.groups, cursor, staff, bit, note)
-            candidates.append((cost+len(tail), -sum(state[::2]), history, tail))
-        _, _, history, tail = min(candidates, key=lambda item: item[:2])
+            candidates.append((cost+len(tail), -sum(state[::2]), state, history, tail))
+        _, _, state, history, tail = min(candidates, key=lambda item: item[:2])
         events = []
         while history:
             history, event = history
             events.append(event)
         events.reverse()
-        return events+tail
+        return state, events+tail
 
-    def comparison(self, finished=False, first_measure=None):
-        events = self.evidence(finished)
-        first_available = min((g['position'][0] for staff in self.groups for g in staff), default=self.target['start'])
-        latest = next((e['position'][0] for e in reversed(events) if 'played_index' in e), first_available)
-        first = (max(self.target['start'], latest) if first_measure is None else
-                 max(self.target['start'], min(self.target['end'], first_measure)))
+    def evidence(self, finished=False):
+        return self._alignment(finished)[1]
+
+    def _live_measure(self, state, events, first_available):
+        latest = max((e['position'][0] for e in events if e['kind'] == 'matched'),
+                     default=None)
+        if latest is None:
+            return first_available
+        pending = min((staff[index]['position'][0]
+                       for staff, index in zip(self.groups, state[::2])
+                       if index < len(staff)), default=self.target['end']+1)
+        # A partial chord still leaves its group at the cursor. Skipped notes
+        # also keep a measure from advancing until play resumes in a later bar.
+        if pending > latest and not any(e['kind'] == 'missing' and e['position'][0] == latest
+                                        for e in events):
+            return min(latest+1, self.target['end'])
+        return min(latest, pending)
+
+    def comparison(self, finished=False, first_measure=None, *, live=False):
+        state, events = self._alignment(finished)
+        first_available = min((staff[0]['position'][0] for staff in self.groups if staff),
+                              default=self.target['start'])
+        if first_measure is not None:
+            first = max(self.target['start'], min(self.target['end'], first_measure))
+        elif live:
+            first = self._live_measure(state, events, first_available)
+        else:
+            first = next((e['position'][0] for e in reversed(events) if 'played_index' in e),
+                         first_available)
         last = first
         by_position = {}
         for staff in self.groups:

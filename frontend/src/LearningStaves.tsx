@@ -176,8 +176,15 @@ export function LearningStaves({
         layout={layout}
         expected={expected}
         fifths={current?.key_fifths ?? -4}
+        emptyMeasure={active ? current?.first_measure : null}
       />
-      {current?.groups.length === 0 && <p>No notes played yet.</p>}
+      {current?.groups.length === 0 && (
+        <p>
+          {active && current.played_attacks > 0
+            ? "Waiting for notes in this measure."
+            : "No notes played yet."}
+        </p>
+      )}
     </section>
   );
 }

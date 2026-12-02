@@ -333,16 +333,18 @@ return. **Return to learning** stays in the main attempt controls above the pane
 **Review this attempt** now shows live staff notation for the current Learning
 assignment (including connections and manual review ranges). Grey notes are
 expected/pending; played notes appear dark, with provisional pitch differences in
-red. It follows the current passage one measure at a time, scaled to fit the controls
-panel width, with previous/next measure browsing and a return-to-live button. The same comparison engraver as
-Practice supports overlay, expected-above-played and individual layers.
+red. The live display moves to the next measure as soon as it matches all
+required notes in the current one, including every key of a chord and all
+notes for the selected hands. You can browse previous or next measures and
+select **Follow** to resume live tracking. The engraving fits the controls
+panel and supports overlay, expected-above-played and individual layers.
 
 During hidden recall, sounded notes use the same reference positions, staff
 assignment, spelling and rhythmic beaming as the visible live comparison. Only
 played pitches are sent to the engraver: upcoming notes, missing notes and live
 error hints remain hidden until a peek is explicitly requested or the take is
-finished. The display follows the latest played measure; alignment around
-mistakes remains provisional. Upcoming hidden attempts do not inherit an old comparison. The normal
+finished. When a measure advances, the new staff shows no pitches until you
+play. Alignment around mistakes remains provisional. Upcoming hidden attempts do not inherit an old comparison. The normal
 peek/assistance rules still apply. Notes come from the authoritative capture
 journal; the incremental display matcher never grants passes or changes progress.
 Full-take evaluation remains the pass boundary. Staff notation uses reference
@@ -496,7 +498,8 @@ can play a chord together or press its keys individually in any order. Play a
 shared unison once, follow the printed measures once, and play the written
 attacks of ornaments.
 The capture is MIDI only. Live staves begin at the chosen start measure and
-follow the estimated measure as you play. They use score attack positions and
+move to the next measure when all required notes from both staves are matched.
+The new staff shows your notes as you play them. Staves use score attack positions and
 staff assignments for engraving, including beams within beat groups. The pitch
 labels underneath show the eight latest included MIDI attacks in arrival
 order. Live alignment is provisional.

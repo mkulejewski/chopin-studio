@@ -505,8 +505,10 @@ export function buildComparisonMusicXml(
             body += `<direction placement="above"><direction-type><words font-size="10">m. ${escapeXml(String(bar.label ?? "?"))}</words></direction-type><staff>1</staff></direction>`;
             for (const timing of bar.timing)
               body += `<direction placement="above"><direction-type><words color="${SCORE_COLORS.review}" font-size="10">Timing review (${timing.ratio}x)</words></direction-type><offset>${Math.round((timing.beat - bar.start) * DIVISIONS)}</offset><staff>1</staff></direction>`;
-            if (!lanes.length)
-              body += `<note><rest measure="yes"/><duration>${length}</duration><voice>1</voice><staff>1</staff></note>`;
+            if (!lanes.length) {
+              const printObject = bar.notes.length ? "" : ' print-object="no"';
+              body += `<note${printObject}><rest measure="yes"/><duration>${length}</duration><voice>1</voice><staff>1</staff></note>`;
+            }
             lanes.forEach((lane, i) => {
               const rendered = voiceXml(
                 lane,

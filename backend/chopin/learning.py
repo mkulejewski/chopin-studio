@@ -772,7 +772,8 @@ class Learning:
                 self.staff_attempt = attempt_id
                 self.staff_matcher = LiveStaffMatcher(self.lesson(), target)
             self.staff_matcher.feed(observed[self.staff_matcher.count:])
-            projection = self.staff_matcher.comparison(not active and row['status']=='evaluated', first_measure)
+            projection = self.staff_matcher.comparison(
+                not active and row['status']=='evaluated', first_measure, live=active)
             if not expected_visible:
                 projection = played_only(projection)
             follow_page = None

@@ -49,7 +49,7 @@ PDF score collections, imported MusicXML references and sound libraries are **no
 - **Peek at score** stays open during an immediate retake, including pedal and automatic retries. Retakes after peeking remain assisted; finish or pause and start a fresh attempt for unassisted recall.
 - Set repetition counts, automatically finish correct passages and continue to the next attempt, or finish, pause and restart manually.
 - Review learned chunks individually or together without changing your place in the lesson.
-- See a live staff comparison and review pitch differences after a take. During hidden recall, upcoming notes and error hints stay hidden unless you peek.
+- Follow the live staff into the next measure as soon as you play the current measure's required notes, then review pitch differences after the take. During hidden recall, upcoming notes and error hints stay hidden unless you peek.
 - Save personal note adaptations, correct individual local reference notes, or explicitly count a take or stage by your own assessment. Automatic results and past attempts remain in history.
 - Use the middle pedal to repeat an attempt and keep the score beside an adjustable controls panel, including in fullscreen. Learning preloads and renders the assigned PDF pages during hidden recall, keeping them concealed until you peek or return to visible study.
 
@@ -59,7 +59,7 @@ Learning records **MIDI only**. It checks note recall across the assigned passag
 
 ### Digitize and review a score
 
-In **Score Library**, choose **Digitize/Review score** on a piece, then **Review against Library scan** beside the MusicXML copy you want to compare. Tap a note in the engraving to select it in the measure editor. Corrections are saved as separate revisions with undo, redo and MusicXML export. Open **Score Review** to track digitization jobs or resume a review in progress.
+In **Score Library**, choose **Digitize/Review score** on a piece, then **Review against Library scan** beside the MusicXML copy you want to compare. Tap a note in the engraving to select it in the measure editor. Corrections are saved as separate revisions with undo, redo and MusicXML export. Open **Score Review** to track digitization jobs or resume a review in progress. During a **MIDI read-through**, the live staff also moves to the next measure when you complete the current one.
 
 Score Library starts with **All** and **Learnt** visible. **Show more filters** reveals the composer, repertoire, genre and score-tag controls.
 

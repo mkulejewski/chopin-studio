@@ -169,6 +169,8 @@ order above is unchanged):
 
 ## Learning: display and acquisition
 
+- [x] Advance the Linux Learning and Score Certification live staves at the last required note of each measure, including rolled chords. Keep upcoming pitches hidden during recall.
+
 - [x] Show the aligned measure or barline for extra notes in finished Linux Learning results.
 
 - [x] Let Linux Learning choose whether CC66 restarts a review from its beginning or retakes the current measure. Restart from the beginning is the default.

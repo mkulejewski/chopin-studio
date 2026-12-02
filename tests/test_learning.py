@@ -1022,7 +1022,19 @@ def test_live_staves_incremental_matches_expected_chunk_and_no_future_missing(ap
         assert all(not g['live_missing'] for g in initial['groups'])
         assert {g['measure'] for g in initial['groups']} == {0}
         notes = attacks(lesson(), 0, 2)
-        play(app.state.recorder, notes[:24])
+        pickup = attacks(lesson(), 0, 0)
+        play(app.state.recorder, pickup)
+        following = client.get(url).json()
+        assert following['played_attacks'] == len(pickup)
+        assert following['first_measure'] == 1
+        assert {g['measure'] for g in following['groups']} == {1}
+        assert all(not g['observed'] for g in following['groups'])
+        manual = client.get(url+'?first_measure=0').json()
+        assert manual['first_measure'] == 0
+        assert any(g['observed'] for g in manual['groups'])
+        played = client.get(url+'?show_expected=false').json()
+        assert played['first_measure'] == 1 and played['groups'] == []
+        play(app.state.recorder, notes[len(pickup):24])
         deadline = time.monotonic()+3
         while time.monotonic() < deadline:
             projection = client.get(url).json()
@@ -1089,6 +1101,40 @@ def test_live_staff_matcher_marks_missing_and_extra_pitches_in_correct_staves():
     baseline = LiveStaffMatcher(lesson(), target)
     baseline.feed(notes)
     assert all(not g['live_missing'] for g in baseline.comparison(True, 0)['groups'])
+
+
+def test_live_staff_waits_for_selected_hands_and_every_key_in_ending_chord():
+    from chopin.learning_staves import LiveStaffMatcher
+
+    bundle = {'measures': [
+        {'number': 1, 'staves': [[('0', [60]), ('3', [64, 67])], [('0', [48])]]},
+        {'number': 2, 'staves': [[('0', [72])], [('0', [50])]]},
+    ]}
+    target = {'start': 1, 'end': 2}
+    both = LiveStaffMatcher(bundle, target)
+    both.feed([60, 67, 1, 64])
+    assert both.comparison(live=True)['first_measure'] == 1  # Bass still pending.
+    both.feed([72])
+    assert both.comparison(live=True)['first_measure'] == 1  # Treble already crossed.
+    both.feed([48])
+    following = both.comparison(live=True)
+    assert following['first_measure'] == 2
+    assert following['groups'][0]['observed'] == [72]
+    both.feed([50])
+    assert both.comparison(live=True)['first_measure'] == 2
+
+    right = LiveStaffMatcher(bundle, {**target, 'hand': 'right'})
+    right.feed([60, 67])
+    assert right.comparison(live=True)['first_measure'] == 1  # One chord key pending.
+    right.feed([64])
+    assert right.comparison(live=True)['first_measure'] == 2
+    assert right.comparison(finished=True)['first_measure'] == 1
+
+    skipped = LiveStaffMatcher(bundle, {**target, 'hand': 'right'})
+    skipped.feed([64, 67, 1])  # The first pitch was omitted.
+    assert skipped.comparison(live=True)['first_measure'] == 1
+    skipped.feed([72])
+    assert skipped.comparison(live=True)['first_measure'] == 2
 
 
 def test_completed_chunk_map_review_targets_selected_chunk_and_preserves_interrupted_streak(app):

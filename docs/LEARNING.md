@@ -445,7 +445,7 @@ unsupported or denied.
 
 ### Nocturne Op. 15 No. 1
 
-Linux offers a recall review of each chunk when its hidden stage completes. **Auto continue** starts the review after the countdown. A correct review resumes the course, and **Return to learning** skips the review. **Review learned passages** reviews learned passages in score order, skipping any unlearned measures. Startup offers the same review, beginning at the pickup if you’ve learned it. Click any recalled or manually marked chunk to review it by itself. Reviews preserve stage progress and streaks.
+After hidden recall, Linux continues to the next planned assignment. Connection stages play from the beginning of the current section through the newly learned chunk. **Review learned passages** reviews learned passages in score order, skipping any unlearned measures. Startup offers the same review, beginning at the pickup if you’ve learned it. Click any recalled or manually marked chunk to review it by itself. Reviews preserve stage progress and streaks.
 
 [The Paderewski course](nocturne_op15_no1_learning.md) has 25 editable default Linux
 chunks. The opening and return use four full measures per chunk, with a short

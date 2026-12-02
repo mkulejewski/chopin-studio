@@ -32,9 +32,9 @@ exposed by each host.
 
 The Linux Nocturne Op. 15 No. 1 course uses four-measure chunks in its opening
 and return. Android uses its bundled 37-chunk plan. Manual flags transfer only
-between matching ranges. Linux also offers a review after completing each
-Nocturne hidden-recall stage. Finished Linux Learning results show the aligned
-measure for extra notes. The Linux middle-pedal control offers whole-review
+between matching ranges. The Nocturne follows its planned chunk progression
+after hidden recall. Finished Linux Learning results show the aligned measure
+for extra notes. The Linux middle-pedal control offers whole-review
 restart (the default) or current-measure retake. Startup and on-demand review cover all learned
 passages in score order. See the [Linux Nocturne plan](nocturne_op15_no1_learning.md#reviewing-learned-chunks).
 

@@ -100,12 +100,6 @@ class Learning:
     def _nocturne_reviews(self):
         return self.desktop_plan and self.piece_id == 'n15-1'
 
-    def _review_after_chunk(self, profile, target):
-        if not self._nocturne_reviews() or target['kind'] != 'hidden':
-            return None
-        review = self.review_assignment(profile, target['start'], target['end'], target['chunk'])
-        return {**review, 'review_mode': 'after-chunk'}
-
     def _learned_passage_review(self, profile, learned):
         spans = []
         for index, chunk in enumerate(profile['chunks']):
@@ -391,7 +385,6 @@ class Learning:
             is_review = active['target']['kind'] == 'review'
             if is_review:
                 result['notice'] += ' Review preserves Learning position and streak.'
-            completed_chunk_review = None
             if not is_review and result['passed']:
                 profile['streak'] += 1
                 kind = active['target']['kind']
@@ -406,14 +399,13 @@ class Learning:
                             'method': result['version'], 'reference': reference_fingerprint(self.lesson(), profile['corrections']),
                         }
                     profile['completed'].append(stage_id)
-                    completed_chunk_review = self._review_after_chunk(profile, active['target'])
                     profile['stage_index'] += 1
                     profile.update(streak=0, manual_streak=False)
                 else:
                     profile.setdefault('manual_streak', profile['streak'] > 1)
             elif not is_review and not restarted and not preserve_streak:
                 profile.update(streak=0, manual_streak=False)
-            next_review = self.review_target if is_review else completed_chunk_review
+            next_review = self.review_target
             review_expanded = False
             # A rewind records from the affected bar through the original end;
             # its assessment remains distinct from the interrupted full range.
@@ -432,15 +424,11 @@ class Learning:
                 else:
                     result_notice = ' Expanding review complete: all learned chunks recalled.'
                 result['notice'] += result_notice
-            review_finished = (is_review and result['passed'] and not original_review
-                               and (next_review or {}).get('review_mode') == 'after-chunk')
             if (is_review and result['passed'] and not original_review
                     and (next_review or {}).get('review_remaining')):
                 next_review = self._passage_review_assignment(profile, next_review['review_remaining'])
                 review_expanded = True
                 result['notice'] += ' The next learned passage is ready to review.'
-            if review_finished:
-                next_review = None
             # The desktop commits history and progress together. The phone
             # retains attempt evidence only in its memory-backed store.
             with self.store.transaction():
@@ -453,11 +441,9 @@ class Learning:
             retry_after_peek = self.auto_continue_reviews_and_peeks and assisted and not restarted
             if profile['config']['auto_continue'] and not aborted and source_ok and capture_ok:
                 if is_review:
-                    if review_finished and profile['stage_index'] < len(stages(profile['chunks'], self.lesson())):
-                        self.pending = time.time() + REVIEW_PAUSE_SECONDS
-                    elif review_expanded or retry_after_peek:
+                    if review_expanded or retry_after_peek:
                         self.pending = self._review_continuation(profile, next_review)
-                elif (result['passed'] or retry_after_peek) and (completed_chunk_review or profile['stage_index'] < len(stages(profile['chunks'], self.lesson()))):
+                elif (result['passed'] or retry_after_peek) and profile['stage_index'] < len(stages(profile['chunks'], self.lesson())):
                     self.pending = time.time() + REVIEW_PAUSE_SECONDS
             return self.snapshot()
 
@@ -656,9 +642,7 @@ class Learning:
                 except Exception:
                     self.store.db.rollback()
                     raise
-            if target['id'] in profile['completed']:
-                self.review_target = self._review_after_chunk(profile, target)
-            self.pending = time.time()+REVIEW_PAUSE_SECONDS if profile['config']['auto_continue'] and (self.review_target or profile['stage_index'] < len(sequence)) else None
+            self.pending = time.time()+REVIEW_PAUSE_SECONDS if profile['config']['auto_continue'] and profile['stage_index'] < len(sequence) else None
             return self.snapshot()
 
     def advance_stage(self, stage_id, generation):
@@ -689,8 +673,7 @@ class Learning:
             profile['stage_index'] += 1
             profile.update(streak=0, manual_streak=False)
             self.save(profile)
-            self.review_target = self._review_after_chunk(profile, current)
-            self.pending = time.time()+REVIEW_PAUSE_SECONDS if profile['config']['auto_continue'] and (self.review_target or profile['stage_index'] < len(sequence)) else None
+            self.pending = time.time()+REVIEW_PAUSE_SECONDS if profile['config']['auto_continue'] and profile['stage_index'] < len(sequence) else None
             return self.snapshot()
 
     def pause(self):

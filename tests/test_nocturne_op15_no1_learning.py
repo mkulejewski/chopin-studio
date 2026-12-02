@@ -9,6 +9,7 @@ import xml.etree.ElementTree as ET
 
 from fastapi.testclient import TestClient
 import mido
+import pytest
 
 from chopin.app import create_app
 from chopin.learning import Learning, desktop_lesson, evaluate, lesson, reference_groups, stages
@@ -197,14 +198,15 @@ def test_authoritative_capture_grants_reviewed_pass(tmp_path,monkeypatch):
         assert finished['profile']['stage_index']==1
 
 
-def test_review_follows_hidden_pass_and_remains_available_across_sections(tmp_path, monkeypatch):
+@pytest.mark.parametrize('auto_continue', [False, True])
+def test_hidden_pass_continues_plan_and_manual_review_remains_available(tmp_path, monkeypatch, auto_continue):
     monkeypatch.setattr(Learning, 'source_status', lambda self: (True, 'Synthetic exact-scan fixture'))
     app = create_app(tmp_path, hardware=False)
     path = '/api/learning/n15-1'
     with TestClient(app) as client:
         client.post('/api/learning/selection', json={'piece_id': 'n15-1'})
         snap = client.get(path).json()
-        config = {**snap['profile']['config'], 'hidden': 1, 'auto_continue': False, 'auto_finish': False}
+        config = {**snap['profile']['config'], 'hidden': 1, 'auto_continue': auto_continue, 'auto_finish': False}
         client.put(path, json={'config': config})
 
         client.put(path+'/manual/6', json={'learnt': True})
@@ -228,18 +230,18 @@ def test_review_follows_hidden_pass_and_remains_available_across_sections(tmp_pa
             return client.post(path+'/finish').json()
 
         advance(client.get(path).json())
-        review = play_opening()
-        assert review['target']['review_mode'] == 'after-chunk'
-        assert (review['target']['start'], review['target']['end']) == (0, 4)
-        assert review['pending_at'] is None
         resumed = play_opening()
         assert resumed['history'][0]['result']['passed']
-        assert resumed['profile'] == review['profile']
+        assert not resumed['review']['active']
+        assert (resumed['pending_at'] is not None) == auto_continue
+        client.post(path+'/pause')
         assert resumed['target']['kind'] == 'visible'
-        review = advance(advance(resumed))
-        assert review['target']['review_mode'] == 'after-chunk'
-        client.post(path+'/review/leave')
-        next_section = advance(client.get(path).json())
+        assert (resumed['target']['start'], resumed['target']['end']) == (5, 8)
+        connection = advance(advance(resumed))
+        assert not connection['review']['active']
+        assert connection['target']['kind'] == 'connection'
+        assert (connection['target']['start'], connection['target']['end']) == (0, 8)
+        next_section = advance(connection)
         assert next_section['target']['start'] == 9
         assert (next_section['review']['learned_start'], next_section['review']['learned_end']) == (0, 8)
         client.put(path+'/manual/6', json={'learnt': True})

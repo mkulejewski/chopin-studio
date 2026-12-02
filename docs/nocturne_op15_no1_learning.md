@@ -76,9 +76,11 @@ Inputs are hash-pinned; changed inputs are rejected rather than silently accepte
 
 ## Reviewing learned chunks
 
-On Linux, completing a hidden-recall stage offers a review of that chunk.
-With automatic continuation enabled, review starts after the countdown and
-a correct attempt resumes the course. Choose **Return to learning** to skip it.
+On Linux, completing a hidden-recall stage advances to the next assignment.
+A connection starts at the beginning of the current section and continues
+through the newly learned chunk. With automatic continuation enabled, the next
+assignment starts after the countdown.
+
 Use **Review learned passages** for all learned ranges in score order, skipping
 gaps, or select any recalled or manually marked chunk for individual review.
 Startup offers the same review, beginning at the pickup when it has been learned.

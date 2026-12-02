@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { TouchButton } from "../TouchButton";
 import { api, type Piece } from "../api";
+import { referenceEdition } from "../referenceLabels";
+import type { CopyReview } from "./DigitalCopies";
 
 export type DigitizationJob = {
   id: string;
@@ -34,14 +36,15 @@ export function JobSummary({ job }: { job: DigitizationJob }) {
   );
 }
 
-type LibraryJob = DigitizationJob & { piece_id: string };
+type ReviewJob = DigitizationJob | CopyReview;
+type LibraryJob = ReviewJob & { piece_id: string };
 
 export function DigitizationJobs({
   pieces,
   open,
 }: {
   pieces: Piece[];
-  open: (piece: Piece, job: DigitizationJob) => void;
+  open: (piece: Piece, job: ReviewJob) => void;
 }) {
   const [jobs, setJobs] = useState<LibraryJob[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -51,9 +54,12 @@ export function DigitizationJobs({
     let timer: ReturnType<typeof setTimeout>;
     async function update() {
       try {
-        const result = await api<LibraryJob[]>("/digital-studio/jobs", {
-          signal: controller.signal,
-        });
+        const result = await api<LibraryJob[]>(
+          "/digital-studio/jobs?include_reviews=true",
+          {
+            signal: controller.signal,
+          },
+        );
         if (controller.signal.aborted) return;
         setJobs(result);
         setFailed(false);
@@ -82,31 +88,79 @@ export function DigitizationJobs({
     })
     .sort(
       (a, b) =>
-        Number(b.job.running) - Number(a.job.running) ||
+        Number("running" in b.job && b.job.running) -
+          Number("running" in a.job && a.job.running) ||
         a.title.localeCompare(b.title) ||
         a.job.id.localeCompare(b.job.id),
     );
 
+  const digitizationJobs = entries.flatMap(({ job, piece, title }) =>
+    "copy_edition" in job
+      ? []
+      : [
+          <article className="studio-job" key={job.id} aria-label={title}>
+            <h3>{title}</h3>
+            <JobSummary job={job} />
+            {piece && (
+              <TouchButton
+                className="secondary"
+                onClick={() => open(piece, job)}
+              >
+                {job.status === "needs review"
+                  ? "Review digital score"
+                  : "Open Digital Score Studio"}
+              </TouchButton>
+            )}
+          </article>,
+        ],
+  );
+  const currentReviews = entries.flatMap(({ job, piece, title }) =>
+    "copy_edition" in job
+      ? [
+          <article className="studio-job" key={job.id} aria-label={title}>
+            <h3>{title}</h3>
+            <p>Digital copy · {referenceEdition(job.copy_edition)}</p>
+            <p>
+              Library scan · {job.edition} · pages {job.first}–{job.last}
+            </p>
+            {piece && (
+              <TouchButton
+                className="secondary"
+                onClick={() => open(piece, job)}
+              >
+                Continue review
+              </TouchButton>
+            )}
+          </article>,
+        ]
+      : [],
+  );
   return (
-    <section aria-label="Digitization job list">
-      {failed && <p role="status">Could not refresh digitization jobs.</p>}
+    <>
+      {failed && <p role="status">Could not refresh jobs and reviews.</p>}
       {!failed && jobs === null && (
-        <p role="status">Loading digitization jobs…</p>
+        <p role="status">Loading jobs and reviews…</p>
       )}
-      {!failed && jobs?.length === 0 && <p>No digitization jobs yet.</p>}
-      {entries.map(({ job, piece, title }) => (
-        <article className="studio-job" key={job.id} aria-label={title}>
-          <h2>{title}</h2>
-          <JobSummary job={job} />
-          {piece && (
-            <TouchButton className="secondary" onClick={() => open(piece, job)}>
-              {job.status === "needs review"
-                ? "Review digital score"
-                : "Open Digital Score Studio"}
-            </TouchButton>
-          )}
-        </article>
-      ))}
-    </section>
+      {jobs !== null && (
+        <>
+          <section aria-label="Digitization job list">
+            <h2>Digitization jobs</h2>
+            {digitizationJobs.length ? (
+              digitizationJobs
+            ) : (
+              <p>No digitization jobs yet.</p>
+            )}
+          </section>
+          <section aria-label="Current score reviews">
+            <h2>Current score reviews</h2>
+            {currentReviews.length ? (
+              currentReviews
+            ) : (
+              <p>No score reviews in progress.</p>
+            )}
+          </section>
+        </>
+      )}
+    </>
   );
 }

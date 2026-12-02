@@ -8,10 +8,9 @@ import {
   Upload,
 } from "lucide-react";
 import React from "react";
-import { DigitalCopies, type CopyReview } from "../digitization/DigitalCopies";
+import type { CopyReview } from "../digitization/DigitalCopies";
 import { DigitalStudio } from "../digitization/DigitalStudio";
 import { DigitizationJobs } from "../digitization/DigitizationJobs";
-import { StudioReview } from "../digitization/StudioReview";
 import type { LibraryView } from "../appTypes";
 import { FilterChips } from "../FilterChips";
 import {
@@ -207,9 +206,6 @@ export function LibraryPage({
     jobId?: string;
     copy?: CopyReview;
   } | null>(null);
-  const [reviewView, setReviewView] = React.useState<"copies" | "jobs">(
-    "copies",
-  );
   const [filtersExpanded, setFiltersExpanded] = React.useState(false);
   const [composer, setComposer] = React.useState(
     () => localStorage.getItem("library-composer") ?? chopin,
@@ -290,28 +286,12 @@ export function LibraryPage({
     setStudio(null);
     void refresh().catch(fail);
   }
-  if (studio?.copy)
-    return (
-      <section className="content">
-        <button onClick={closeStudio}>Back to Score Review</button>
-        <h1>
-          {studio.piece.title} {studio.piece.opus}
-        </h1>
-        <StudioReview
-          key={studio.copy.id}
-          job={studio.copy}
-          openRule={(id, correction) =>
-            onLearningRule(studio.piece.id, id, correction)
-          }
-          fail={fail}
-        />
-      </section>
-    );
   if (studio)
     return (
       <DigitalStudio
         piece={studio.piece}
         initialJobId={studio.jobId}
+        initialReview={studio.copy}
         backLabel={
           libraryView === "digitization"
             ? "Back to Score Review"
@@ -390,28 +370,16 @@ export function LibraryPage({
         ))}
       </div>
       {libraryView === "digitization" ? (
-        <>
-          <FilterChips
-            label="Score review sources"
-            values={["Digital copies", "OMR jobs"]}
-            active={[reviewView === "copies" ? "Digital copies" : "OMR jobs"]}
-            select={(value) =>
-              setReviewView(value === "Digital copies" ? "copies" : "jobs")
-            }
-          />
-          {reviewView === "copies" ? (
-            <DigitalCopies
-              pieces={pieces}
-              open={(piece, copy) => setStudio({ piece, copy })}
-              fail={fail}
-            />
-          ) : (
-            <DigitizationJobs
-              pieces={pieces}
-              open={(piece, job) => setStudio({ piece, jobId: job.id })}
-            />
-          )}
-        </>
+        <DigitizationJobs
+          pieces={pieces}
+          open={(piece, job) =>
+            setStudio(
+              "copy_edition" in job
+                ? { piece, copy: job }
+                : { piece, jobId: job.id },
+            )
+          }
+        />
       ) : libraryView === "recordings" ? (
         <RecordingsLibrary
           pieces={pieces}
@@ -553,10 +521,7 @@ export function LibraryPage({
               </TouchButton>
               <TouchButton
                 className="secondary"
-                onClick={() => {
-                  setReviewView("jobs");
-                  setLibraryView("digitization");
-                }}
+                onClick={() => setLibraryView("digitization")}
               >
                 View OMR jobs
               </TouchButton>
@@ -674,14 +639,14 @@ export function LibraryPage({
                           Open in Learning
                         </TouchButton>
                       )}
-                      {(v?.filename || p.omr_jobs) && (
+                      {(v?.filename ||
+                        !!p.omr_jobs ||
+                        !!p.musicxml_reference_count) && (
                         <TouchButton
                           className="secondary"
                           onClick={() => setStudio({ piece: p })}
                         >
-                          {p.omr_jobs
-                            ? "Review digital score"
-                            : "Digitize score"}
+                          Digitize/Review score
                         </TouchButton>
                       )}
                       {certificationPieceIds.includes(p.id) && (

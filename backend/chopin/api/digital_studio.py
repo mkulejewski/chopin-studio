@@ -195,10 +195,10 @@ def router(studio, selection):
         return copies.open_review(store, studio.copy_root, reference_id)
 
     @api.get("/jobs")
-    def all_jobs():
+    def all_jobs(include_reviews: bool = False):
         with studio.lock:
             pending = studio.pending.copy()
-        return [
+        jobs = [
             {
                 **{
                     key: job[key]
@@ -217,6 +217,9 @@ def router(studio, selection):
             }
             for job in studio.jobs()
         ]
+        if include_reviews:
+            jobs.extend(copies.current_reviews(store, studio.copy_root))
+        return jobs
 
     @api.get("/pieces/{piece}")
     def jobs(piece: str):
@@ -234,6 +237,7 @@ def router(studio, selection):
                 if job["piece_id"] == piece
             ],
             "engines": availability,
+            "copies": copies.inventory(store, studio.copy_root, piece_id=piece),
         }
 
     @api.post("/pieces/{piece}")

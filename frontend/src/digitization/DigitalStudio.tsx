@@ -1,15 +1,21 @@
 import { useEffect, useState } from "react";
 import { api, json, type Piece, type Volume } from "../api";
+import { DigitalCopies, type Copy, type CopyReview } from "./DigitalCopies";
 import { JobSummary, type DigitizationJob } from "./DigitizationJobs";
 import { StudioReview } from "./StudioReview";
 
-type Inventory = { jobs: DigitizationJob[]; engines: Record<string, string> };
+type Inventory = {
+  jobs: DigitizationJob[];
+  engines: Record<string, string>;
+  copies?: Copy[];
+};
 export function DigitalStudio({
   piece,
   volumes,
   back,
   backLabel,
   initialJobId,
+  initialReview,
   openRule,
   fail,
 }: {
@@ -18,12 +24,16 @@ export function DigitalStudio({
   back: () => void;
   backLabel: string;
   initialJobId?: string;
+  initialReview?: CopyReview;
   openRule: (noteId: string, correction: boolean) => void;
   fail: (e: unknown) => void;
 }) {
   const [inventory, setInventory] = useState<Inventory | null>(null),
     [jobId, setJobId] = useState(initialJobId ?? ""),
     [refresh, setRefresh] = useState(0);
+  const [copyReview, setCopyReview] = useState<CopyReview | undefined>(
+    initialReview,
+  );
   const [volume, setVolume] = useState(piece.volume_id ?? ""),
     [first, setFirst] = useState(piece.start_page ?? 1),
     [last, setLast] = useState(piece.end_page ?? 1);
@@ -36,6 +46,7 @@ export function DigitalStudio({
     [busy, setBusy] = useState(false);
   const base = "/digital-studio/pieces/" + piece.id;
   useEffect(() => {
+    if (initialReview) return;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     async function update() {
@@ -53,7 +64,7 @@ export function DigitalStudio({
       controller.abort();
       clearTimeout(timer);
     };
-  }, [base, refresh]);
+  }, [base, refresh, initialReview]);
   async function perform(fn: () => Promise<unknown>) {
     setBusy(true);
     try {
@@ -66,6 +77,33 @@ export function DigitalStudio({
     }
   }
   const job = inventory?.jobs.find((j) => j.id === jobId);
+  if (copyReview) {
+    return (
+      <section className="content">
+        <button
+          onClick={
+            initialReview
+              ? back
+              : () => {
+                  setCopyReview(undefined);
+                  setRefresh((value) => value + 1);
+                }
+          }
+        >
+          {initialReview ? backLabel : "Back to Digitize/Review score"}
+        </button>
+        <h1>
+          {piece.title} {piece.opus}
+        </h1>
+        <StudioReview
+          key={copyReview.id}
+          job={copyReview}
+          openRule={openRule}
+          fail={fail}
+        />
+      </section>
+    );
+  }
   return (
     <section className="content">
       <button onClick={back}>{backLabel}</button>
@@ -73,6 +111,14 @@ export function DigitalStudio({
         {piece.composer} · {piece.title} {piece.opus}
       </p>
       <h1>Digital Score Studio</h1>
+      {!!inventory?.copies?.length && (
+        <DigitalCopies
+          copies={inventory.copies}
+          open={setCopyReview}
+          fail={fail}
+        />
+      )}
+      <h2>Digitize from a scan</h2>
       <form
         onSubmit={(e) => {
           e.preventDefault();

@@ -2137,6 +2137,18 @@
     "/api/digital-studio/jobs": {
       "get": {
         "operationId": "all_jobs_api_digital_studio_jobs_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "include_reviews",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Reviews",
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -2145,6 +2157,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "All Jobs"

@@ -13,7 +13,7 @@ from .engines import digest, save_json
 from .jobs import snapshot_source
 
 
-def installed(store, reference_id=None):
+def installed(store, *, reference_id=None, piece_id=None):
     sql = """SELECT s.id,s.piece_id,s.filename,s.source,s.licence,s.edition,s.quality,
              p.start_page AS first,p.end_page AS last,p.volume_id,
              v.edition AS scan_edition,v.filename AS scan_file,v.pages AS scan_pages
@@ -22,7 +22,11 @@ def installed(store, reference_id=None):
              WHERE lower(s.filename) LIKE '%.musicxml'"""
     if reference_id is not None:
         return store.query(sql + " AND s.id=?", (reference_id,))
-    return store.query(sql + " ORDER BY s.created DESC,s.id")
+    values = ()
+    if piece_id is not None:
+        sql += " AND s.piece_id=?"
+        values = (piece_id,)
+    return store.query(sql + " ORDER BY s.created DESC,s.id", values)
 
 
 def unavailable(store, copy):
@@ -45,11 +49,31 @@ def summary(job):
     return {key: job[key] for key in ("id", "edition", "first", "last", "copy_edition")}
 
 
-def inventory(store, root):
-    saved = {}
+def saved_reviews(root):
     for path in root.glob("*/job.json"):
-        job = json.loads(path.read_text())
-        saved.setdefault(job["reference_id"], []).append(summary(job))
+        yield json.loads(path.read_text())
+
+
+def current_reviews(store, root):
+    completed = {
+        row["job_id"]
+        for row in store.query(
+            """SELECT r.job_id FROM studio_reviews r WHERE EXISTS
+            (SELECT 1 FROM studio_approvals a WHERE a.revision=r.head)"""
+        )
+    }
+    return [
+        {**summary(job), "piece_id": job["piece_id"]}
+        for job in saved_reviews(root)
+        if job["id"] not in completed
+    ]
+
+
+def inventory(store, root, *, piece_id=None):
+    saved = {}
+    for job in saved_reviews(root):
+        if piece_id is None or job["piece_id"] == piece_id:
+            saved.setdefault(job["reference_id"], []).append(summary(job))
     return [
         {
             **{
@@ -68,7 +92,7 @@ def inventory(store, root):
             "unavailable": unavailable(store, copy),
             "reviews": sorted(saved.get(copy["id"], []), key=lambda job: job["id"]),
         }
-        for copy in installed(store)
+        for copy in installed(store, piece_id=piece_id)
     ]
 
 
@@ -88,7 +112,7 @@ def partwise(root):
 
 
 def open_review(store, root, reference_id):
-    rows = installed(store, reference_id)
+    rows = installed(store, reference_id=reference_id)
     if not rows:
         raise HTTPException(404, "Installed MusicXML copy not found")
     copy = rows[0]

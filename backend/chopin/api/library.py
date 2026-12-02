@@ -30,6 +30,7 @@ def router(store, save_upload, digital=None):
     def library():
         pieces = store.query(
             "SELECT p.*, (SELECT COUNT(*) FROM symbolic_scores s WHERE s.piece_id=p.id) AS reference_count, "
+            "(SELECT COUNT(*) FROM symbolic_scores s WHERE s.piece_id=p.id AND lower(s.filename) LIKE '%.musicxml') AS musicxml_reference_count, "
             "(SELECT COUNT(*) FROM practice_scores s WHERE s.piece_id=p.id AND s.quality='verified') AS verified_reference_count, "
             "(SELECT COUNT(*) FROM symbolic_scores s WHERE s.piece_id=p.id AND s.quality='provisional') AS provisional_reference_count "
             "FROM pieces p ORDER BY composer, genre, collection, opus, title"

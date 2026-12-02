@@ -24,10 +24,12 @@ test("touch a specific written note and correct its pitch", async ({
       },
     }),
   );
-  await page.route("**/api/digital-studio/jobs", (route) =>
-    route.fulfill({
-      json: [{ ...job, status, running: status === "audiveris" }],
-    }),
+  await page.route(
+    /\/api\/digital-studio\/jobs\?include_reviews=true$/,
+    (route) =>
+      route.fulfill({
+        json: [{ ...job, status, running: status === "audiveris" }],
+      }),
   );
   await page.route("**/api/digital-studio/*/pdf", (route) =>
     route.fulfill({ body: scorePdf(), contentType: "application/pdf" }),
@@ -251,8 +253,34 @@ test("review an installed MusicXML copy against its mapped scan", async ({
 
   await page.goto("/");
   await page.getByRole("button", { name: "Library", exact: true }).click();
-  await page.getByRole("button", { name: "Score Review", exact: true }).tap();
-  await page.getByLabel("Search digital copies").fill(title);
+  const scoreReview = page.getByRole("button", {
+    name: "Score Review",
+    exact: true,
+  });
+  const currentReviews = page.getByRole("region", {
+    name: "Current score reviews",
+  });
+  const review = currentReviews.getByRole("article", {
+    name: title,
+    exact: true,
+  });
+  await scoreReview.tap();
+  await expect(currentReviews).toBeVisible();
+  await expect(review).toHaveCount(0);
+  await expect(
+    page.getByRole("region", { name: "Installed digital copies" }),
+  ).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Score Library", exact: true }).tap();
+  await page.getByRole("button", { name: "All", exact: true }).tap();
+  await page.getByLabel("Search pieces").fill(title);
+  await page
+    .locator(`[data-piece-id="${pieceId}"]`)
+    .getByRole("button", { name: "Digitize/Review score", exact: true })
+    .tap();
+  await expect(
+    page.getByRole("button", { name: "Generate digital score" }),
+  ).toBeVisible();
   const open = page.getByRole("button", {
     name: "Review against Library scan",
   });
@@ -283,14 +311,27 @@ test("review an installed MusicXML copy against its mapped scan", async ({
     .selectOption("0");
   await note.tap();
   await page.getByRole("button", { name: "Pitch up" }).tap();
+  const saved = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      response.url().endsWith("/review"),
+  );
   await page.getByRole("button", { name: "Save corrected measure" }).tap();
-  await expect(page.getByLabel("Musical event")).toContainText("C♯4");
-  await page.getByRole("button", { name: "Back to Score Review" }).tap();
-  await page.getByLabel("Search digital copies").fill(title);
-  await open.tap();
+  expect((await saved).ok()).toBeTruthy();
+  await page
+    .getByRole("button", { name: "Back to Digitize/Review score" })
+    .tap();
+  await expect(open).toBeVisible();
+  await page.getByRole("button", { name: "Back to Score Library" }).tap();
+  await scoreReview.tap();
+  await review.getByRole("button", { name: "Continue review" }).tap();
   await expect(page.getByLabel("Musical event")).toContainText("C♯4");
   await page.getByRole("button", { name: "Undo correction" }).tap();
   await expect(page.getByLabel("Musical event")).toContainText("C4");
+  await page.getByRole("button", { name: "Back to Score Review" }).tap();
+  await expect(
+    review.getByRole("button", { name: "Continue review" }),
+  ).toBeVisible();
   const unchanged = await page.request.get(
     `/api/references/${referenceId}/musicxml`,
   );

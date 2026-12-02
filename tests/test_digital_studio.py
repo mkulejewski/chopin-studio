@@ -241,6 +241,24 @@ def test_installed_copy_keeps_source_scan_and_revision_history(tmp_path):
         assert copies[0]["unavailable"]
         assert client.post(open_url).status_code == 400
         assert client.post(copies_url + "/midi-fixture").status_code == 404
+        other_copy = client.post(
+            "/api/pieces/n9-2/references",
+            files={"file": ("other.musicxml", XML.encode(), "application/xml")},
+        ).json()["id"]
+        piece_studio = base + "pieces/p28-4"
+        assert client.get(piece_studio).json()["copies"] == copies
+        assert [
+            row["id"] for row in client.get(base + "pieces/n9-2").json()["copies"]
+        ] == [other_copy]
+        library_piece = next(
+            row
+            for row in client.get("/api/library").json()["pieces"]
+            if row["id"] == "p28-4"
+        )
+        assert library_piece["reference_count"] == 2
+        assert library_piece["musicxml_reference_count"] == 1
+        current = base + "jobs?include_reviews=true"
+        assert client.get(current).json() == []
 
         volume = client.post(
             "/api/volumes", json={"title": "Scan", "edition": "Printed edition"}
@@ -263,6 +281,7 @@ def test_installed_copy_keeps_source_scan_and_revision_history(tmp_path):
         assert opened["edition"] == "Printed edition"
         assert opened["copy_edition"] != opened["edition"]
         assert client.get(base + "jobs").json() == []
+        assert client.get(current).json() == [{**opened, "piece_id": "p28-4"}]
         assert client.post(base + ident + "/retry").status_code == 404
         assert client.get(base + ident + "/pdf").content == source.read_bytes()
         path = base + ident + "/review"
@@ -285,7 +304,7 @@ def test_installed_copy_keeps_source_scan_and_revision_history(tmp_path):
         assert change("edit", **edit).status_code == 409
         review = response.json()
         assert client.post(open_url).json() == opened
-        assert client.get(copies_url).json()[0]["reviews"] == [opened]
+        assert client.get(piece_studio).json()["copies"][0]["reviews"] == [opened]
         assert client.get(path).json()["head"] == review["head"]
         assert (
             "<step>D</step>"
@@ -303,6 +322,13 @@ def test_installed_copy_keeps_source_scan_and_revision_history(tmp_path):
         for dimension in review["dimensions"]:
             review = change("coverage", dimension=dimension, page=2).json()
         assert change("approve", reason="Fixture reviewer").is_success
+        assert client.get(current).json() == []
+        installed = next(
+            row
+            for row in client.get(piece_studio).json()["copies"]
+            if row["id"] == copy_id
+        )
+        assert installed["reviews"] == [opened]
         approved = store.query(
             "SELECT * FROM practice_scores WHERE quality='verified'"
         )[0]

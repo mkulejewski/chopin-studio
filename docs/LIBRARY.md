@@ -26,6 +26,8 @@ For each piece, use its edit button to set the first and last **PDF page, counte
 
 Title, composer, genre, opus, key, collection, parent work, linked volume, notes, favourite, learning status, personal mastery, liking, forgotten flag, intention and preferred-edition text are editable. Use Score editions & volumes to add a named source with provenance. Practice opens at the piece's first configured PDF page or page 1 without a range. Zoom, crop and page layout are saved per piece. Learning uses lesson-controlled navigation.
 
+At startup, Linux Practice picks a random piece from the Learnt repertoire. If there are no Learnt pieces, it restores the last selected piece if it is still in the Library. When reconnecting to a recording, Practice opens with the recording’s current piece.
+
 ## Digital references
 
 **Reviewed digital scores** have been checked against their stated edition.

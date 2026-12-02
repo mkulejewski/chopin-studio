@@ -191,6 +191,7 @@ test("Heroic restores its separate routine, hand and startup selection", async (
     data: { config: { ...heroic.profile.config, visible: 4 } },
   });
   await page.reload();
+  await page.getByRole("button", { name: "Learning", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Learning", exact: true }),
   ).toBeVisible();

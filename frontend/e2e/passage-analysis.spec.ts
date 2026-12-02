@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { setLearntPieces } from "./repertoire-fixture";
 import { musicXml, pitches } from "./music-fixture";
 
 test("score-aligned analysis, two takes and technical problem time", async ({
@@ -240,6 +241,7 @@ test("Practice auto-open waits for stable recognition and ignores assumptions", 
       },
     }),
   );
+  await setLearntPieces(page, []);
   await page.addInitScript(() => {
     localStorage.removeItem("chopin-learning-piece");
     localStorage.setItem("chopin-piece", "n72-1");

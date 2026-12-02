@@ -16,6 +16,7 @@ import type { Status } from "../appTypes";
 
 type Props = {
   piece: Piece | null;
+  pieceId: string | null | undefined;
   setTab: (next: string) => void;
   hidden: boolean;
   scoreFullscreenHost: HTMLElement | null;
@@ -68,6 +69,7 @@ type Props = {
 
 export function PracticePage({
   piece,
+  pieceId,
   setTab,
   hidden,
   scoreFullscreenHost,
@@ -95,6 +97,7 @@ export function PracticePage({
   command,
   setHidden,
 }: Props) {
+  const contextReady = pieceId !== undefined;
   return (
     <section className="practice">
       <div className="page-heading">
@@ -134,17 +137,19 @@ export function PracticePage({
             {piece ? "Change piece" : "Choose a piece"}
           </TouchButton>
         </div>
-        <LivePanel
-          overlay={hidden || !!scoreFullscreenHost}
-          portalTarget={scoreFullscreenHost}
-          currentPiece={piece}
-          pieces={pieces}
-          settings={settings}
-          onSettings={setSettings}
-          onChoose={choose}
-          onPage={setAutomaticCommand}
-          onError={fail}
-        />
+        {(pieceId === null || piece) && (
+          <LivePanel
+            overlay={hidden || !!scoreFullscreenHost}
+            portalTarget={scoreFullscreenHost}
+            currentPiece={piece}
+            pieces={pieces}
+            settings={settings}
+            onSettings={setSettings}
+            onChoose={choose}
+            onPage={setAutomaticCommand}
+            onError={fail}
+          />
+        )}
         <div className="chart-panel" aria-label="Recording sources">
           <h2>Recording sources</h2>
           <label className="toggle-row">
@@ -180,7 +185,7 @@ export function PracticePage({
           {!status?.active && (
             <TouchButton
               className="record-button"
-              disabled={busy || !status || status.saving}
+              disabled={busy || !contextReady || !status || status.saving}
               onClick={() => {
                 setRecordMicrophone(true);
                 void record(true);
@@ -220,6 +225,7 @@ export function PracticePage({
                   className="record-button"
                   disabled={
                     busy ||
+                    !contextReady ||
                     !status ||
                     status.saving ||
                     (!recordMidi && !recordMicrophone)
@@ -272,6 +278,7 @@ export function PracticePage({
                 className="record-button"
                 disabled={
                   busy ||
+                  !contextReady ||
                   !status ||
                   status.saving ||
                   (!recordMidi && !recordMicrophone)

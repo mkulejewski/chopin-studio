@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { setLearntPieces } from "./repertoire-fixture";
 
 test("unrecognised live notes fall back to the open score without a page request", async ({
   page,
@@ -25,7 +26,7 @@ test("unrecognised live notes fall back to the open score without a page request
   });
   expect(imported.ok()).toBeTruthy();
   const { id } = await imported.json();
-  await page.addInitScript(() => localStorage.setItem("chopin-piece", "n72-1"));
+  await setLearntPieces(page, ["n72-1"]);
   const context = page.waitForRequest(
     (request) =>
       request.url().endsWith("/api/live/context") &&

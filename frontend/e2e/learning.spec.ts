@@ -1282,5 +1282,6 @@ test("peek page turning defaults on and can be disabled persistently", async ({
   await page.getByRole("button", { name: "Hide score", exact: true }).click();
   await expect(page.locator(".learning-pdf canvas")).toHaveCount(0);
   await page.reload();
+  await page.getByRole("button", { name: "Learning", exact: true }).click();
   await expect(option).not.toBeChecked();
 });

@@ -12,6 +12,10 @@ Reviewed against the working tree on **2026-11-20**. Unchecked items below are d
 - [x] Put local validation in a single resource-capped systemd scope with CPU,
   memory, swap and process limits and lower scheduling priority.
 
+## Linux Practice startup
+
+- [x] Open in Practice with a random Learnt piece. Keep the current piece when reopening during a recording.
+
 ## Piano LED lighting
 
 - [ ] Add optional reactive lighting in Linux Practice so key LEDs follow the

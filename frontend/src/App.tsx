@@ -45,6 +45,7 @@ import { resolveVoiceCommand } from "./voiceCommands";
 
 import type { LibraryView, SessionSummary, Status } from "./appTypes";
 import { useAppStatus } from "./hooks/useAppStatus";
+import { learnt } from "./libraryFilters";
 const defaults: Settings = {
   preferred_device: "",
   pedal_enabled: false,
@@ -85,15 +86,12 @@ export function App() {
     noteId: string;
     correction: boolean;
   } | null>(null);
-  const [tab, setTabState] = useState(
-      localStorage.getItem("chopin-learning-piece") ? "Learning" : "Practice",
-    ),
+  const [libraryReady, setLibraryReady] = useState(false);
+  const [tab, setTabState] = useState("Practice"),
     [pieces, setPieces] = useState<Piece[]>([]),
     [volumes, setVolumes] = useState<Volume[]>([]),
     [sessions, setSessions] = useState<Session[]>([]),
-    [pieceId, setPieceId] = useState<string | null>(
-      localStorage.getItem("chopin-piece"),
-    );
+    [pieceId, setPieceId] = useState<string | null>();
   const [scoreFullscreenHost, setScoreFullscreenHost] =
     useState<HTMLElement | null>(null);
   const [settings, setSettings] = useState<Settings>(defaults),
@@ -165,13 +163,15 @@ export function App() {
     (item) => item.id === certification?.pieceId,
   );
   const refresh = async () => {
-    const [library, saved] = await Promise.all([
-      api<{ pieces: Piece[]; volumes: Volume[] }>("/library"),
-      api<Session[]>("/sessions"),
+    await Promise.all([
+      api<{ pieces: Piece[]; volumes: Volume[] }>("/library")
+        .then(({ pieces, volumes }) => {
+          setPieces(pieces);
+          setVolumes(volumes);
+        })
+        .finally(() => setLibraryReady(true)),
+      api<Session[]>("/sessions").then(setSessions),
     ]);
-    setPieces(library.pieces);
-    setVolumes(library.volumes);
-    setSessions(saved);
   };
   const { status, setStatus } = useAppStatus(
     service,
@@ -180,6 +180,20 @@ export function App() {
     refresh,
     fail,
   );
+  useEffect(() => {
+    if (pieceId !== undefined || !libraryReady || !status) return;
+    if (status.active) {
+      if (status.context_piece_id !== undefined)
+        setPieceId(status.context_piece_id);
+      return;
+    }
+    const candidates = pieces.filter(learnt);
+    const selected = candidates[Math.floor(Math.random() * candidates.length)];
+    const previous = localStorage.getItem("chopin-piece");
+    setPieceId(
+      selected?.id ?? pieces.find((p) => p.id === previous)?.id ?? null,
+    );
+  }, [libraryReady, pieceId, pieces, status]);
   useEffect(() => {
     if (service !== "running") return;
     void Promise.all([
@@ -303,7 +317,7 @@ export function App() {
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [status?.active, status?.certification_piece_id, service, tab]);
+  }, [status?.active, status?.certification_piece_id, service, tab, pieceId]);
   const run = async (action: () => Promise<unknown>) => {
     setBusy(true);
     setError("");
@@ -334,8 +348,9 @@ export function App() {
       );
     };
   }, [hidden, tab]);
-  const record = (microphoneOverride = recordMicrophone) =>
-    run(async () => {
+  const record = async (microphoneOverride = recordMicrophone) => {
+    if (pieceId === undefined) return;
+    await run(async () => {
       await api("/live/context", json("PUT", { piece_id: piece?.id || null }));
       await api(
         "/record/start",
@@ -350,6 +365,7 @@ export function App() {
         "Recording started. Everything received is saved, even if you close this window.",
       );
     });
+  };
   const stop = () =>
     run(async () => {
       const result = await api<{ id: string }>("/record/stop", {
@@ -613,6 +629,7 @@ export function App() {
         {tab === "Practice" ? (
           <PracticePage
             piece={piece}
+            pieceId={pieceId}
             setTab={setTab}
             hidden={hidden}
             scoreFullscreenHost={scoreFullscreenHost}
@@ -834,6 +851,7 @@ export function App() {
             <TouchButton
               disabled={
                 busy ||
+                pieceId === undefined ||
                 !status ||
                 status.saving ||
                 (!recordMidi && !recordMicrophone)

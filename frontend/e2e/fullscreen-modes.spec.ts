@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { setLearntPieces } from "./repertoire-fixture";
 import { scorePdf } from "./pdf-fixture";
 
 test("app fullscreen and score fullscreen have distinct controls", async ({
@@ -21,6 +22,7 @@ test("app fullscreen and score fullscreen have distinct controls", async ({
   await page.request.put("/api/pieces/n9-1/view", {
     data: { page: 1, zoom: 1, two_pages: true, crop: 0 },
   });
+  await setLearntPieces(page, []);
   await page.addInitScript(() => {
     if (!sessionStorage.getItem("fullscreen-fixture-opened")) {
       localStorage.setItem("chopin-piece", "n9-1");

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { setLearntPieces } from "./repertoire-fixture";
 import { scorePdf } from "./pdf-fixture";
 
 test("cached spreads contain both rendered pages and advance one page through rapid turns and resize", async ({
@@ -31,7 +32,7 @@ test("cached spreads contain both rendered pages and advance one page through ra
   await page.request.put("/api/pieces/n9-1/view", {
     data: { page: 1, zoom: 1, two_pages: true, crop: 0 },
   });
-  await page.addInitScript(() => localStorage.setItem("chopin-piece", "n9-1"));
+  await setLearntPieces(page, ["n9-1"]);
   await page.goto("/");
   const spread = async (first: number) => {
     for (const number of [first, first + 1].filter((n) => n <= 10)) {

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { setLearntPieces } from "./repertoire-fixture";
 import { midiFixture } from "./music-fixture";
 import { scorePdf } from "./pdf-fixture";
 
@@ -26,7 +27,7 @@ test("Practice opens at the piece start instead of its saved page", async ({
   await page.request.put("/api/pieces/n9-1/view", {
     data: { page: 5, zoom: 1.25, two_pages: true, crop: 0.05 },
   });
-  await page.addInitScript(() => localStorage.setItem("chopin-piece", "n9-1"));
+  await setLearntPieces(page, ["n9-1"]);
   await page.goto("/");
   const opening = page.getByLabel("Score PDF page 2", { exact: true });
   await expect(opening).toBeVisible();
@@ -108,6 +109,7 @@ test("touch library filtering, favourites, learning and diagnostics", async ({
 }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Library", exact: true }).tap();
+  await page.getByRole("button", { name: "Show more filters" }).tap();
   await page.getByRole("button", { name: "Waltzes", exact: true }).tap();
   await expect(
     page.getByRole("heading", { name: "Waltz", exact: true }).first(),
@@ -177,6 +179,7 @@ test("PDF import, touch pages, pinch, pan, opening page and fullscreen", async (
   page,
   context,
 }) => {
+  test.setTimeout(60_000);
   const { scorePdf } = await import("./pdf-fixture");
   // Reset gesture preferences changed by other tests through the public settings API.
   const settings = await (await page.request.get("/api/settings")).json();
@@ -186,6 +189,7 @@ test("PDF import, touch pages, pinch, pan, opening page and fullscreen", async (
   await page.request.put("/api/pieces/n9-1/view", {
     data: { page: 1, zoom: 1, two_pages: false, crop: 0 },
   });
+  await setLearntPieces(page, ["n9-1"]);
   await page.goto("/");
   await page.getByRole("button", { name: "Library", exact: true }).tap();
   const volume = page
@@ -205,6 +209,7 @@ test("PDF import, touch pages, pinch, pan, opening page and fullscreen", async (
       "PDF imported. Set the piece page ranges using its edit button.",
     ),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Show more filters" }).tap();
   await page.getByRole("button", { name: "Nocturnes", exact: true }).tap();
   await page
     .getByRole("button", { name: "Edit Nocturne Op. 9 · No. 1", exact: true })

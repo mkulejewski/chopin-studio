@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { setLearntPieces } from "./repertoire-fixture";
 import { writeFile } from "node:fs/promises";
 import { scorePdf } from "./pdf-fixture";
 
@@ -27,7 +28,7 @@ test("repeated score navigation reuses the PDF and records workload measurements
   await page.request.put("/api/pieces/n9-1/view", {
     data: { page: 1, zoom: 1, two_pages: false, crop: 0 },
   });
-  await page.addInitScript(() => localStorage.setItem("chopin-piece", "n9-1"));
+  await setLearntPieces(page, ["n9-1"]);
   let requests = 0;
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));

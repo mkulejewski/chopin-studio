@@ -156,9 +156,8 @@ as independent musical evidence.
 
 ## Separate persistence and review
 
-Choose a piece with **Learning piece**. The server remembers the last selection;
-the same browser opens Learning on the next app startup after Learning has been
-viewed. Each piece retains its chunks, repetition settings, selected hand,
+Choose a piece with **Learning piece**. The server restores the last selection
+when you open **Learning**. Each piece retains its chunks, repetition settings, selected hand,
 per-hand stage/streak/completion, personal rules, reference corrections and history
 independently. Existing Aeolian profiles retain their revision and stage IDs.
 No schema migration is needed: profiles and attempts were already keyed by piece.

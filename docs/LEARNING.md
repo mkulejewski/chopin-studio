@@ -18,8 +18,8 @@ documentation and downloaded references use these stems, with descriptive suffix
 such as `_scan_review` or `_paderewski_attacks`. Stable catalogue IDs (`e25-1`,
 `p53`, `n15-1`) continue to identify saved progress and history.
 
-Choose **Learning piece** to switch. The server saves the last choice; after
-Learning has been viewed, the same browser opens Learning at the next startup.
+Choose **Learning piece** to switch. The server saves the last choice and restores
+it when you open **Learning**.
 Library cards for available lessons also have **Open in Learning**, which selects
 that piece and opens its saved Learning workspace without starting capture.
 Each piece keeps its routine, chunks, selected hand, per-hand progression,

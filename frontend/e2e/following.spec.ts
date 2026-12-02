@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { setLearntPieces } from "./repertoire-fixture";
 import { musicXml, pitches } from "./music-fixture";
 import { scorePdf } from "./pdf-fixture";
 
@@ -68,7 +69,7 @@ test("calibrate PDF pages and follow real simulated bass MIDI with inferred temp
   });
   expect(take.ok()).toBeTruthy();
   const session = await take.json();
-  await page.addInitScript(() => localStorage.setItem("chopin-piece", "n55-1"));
+  await setLearntPieces(page, ["n55-1"]);
   await page.goto("/");
   await expect(
     page.getByLabel("Score PDF page 1", { exact: true }),

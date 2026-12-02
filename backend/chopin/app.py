@@ -162,7 +162,8 @@ def create_app(root=None, hardware=True, shutdown=None, *, platform: StudioPlatf
         if idle and request.headers.get('x-chopin-frontend') == '1':
             idle.frontend_open()
         certification = studio.certification.active
-        return {**recorder.status(), 'certification_piece_id': certification[0] if certification else None, 'devices': midi.devices if midi else [], 'connected': midi.connected if midi else None,
+        return {**recorder.status(), 'context_piece_id': recorder.context_piece_id,
+                'certification_piece_id': certification[0] if certification else None, 'devices': midi.devices if midi else [], 'connected': midi.connected if midi else None,
                 'device_error': midi.error if midi else None, 'simulation': simulation.running,
                 'shutting_down': studio.shutting_down}
 

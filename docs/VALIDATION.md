@@ -866,3 +866,5 @@ TypeScript, the Vite production build and 53 frontend unit tests passed. Twelve 
 The capped staged checkout passed 156 backend tests, including the Learning, mobile companion and shutdown suites. Regression checks cover manual completion through both Next stage and take acceptance, bookmark reversal after completed recall, preservation of saved stage and take evidence, and omission of unmarked chunks from Nocturne passage review.
 
 TypeScript, the Vite production build and 53 frontend unit tests passed. Nine isolated Chrome checks passed across 1920×1080, 1280×900 and 820×1180, including the bookmark label and review control after clearing a completed chunk.
+
+The teaching-order resume follow-up passed 157 backend tests. The Nocturne regression starts from a saved 53–56 assignment, reopens 71–74 before 49–52, preserves the visible-to-hidden transition across a service restart and restores the original course streak. The rebuilt frontend passed 53 unit tests and nine isolated Learning browser checks.

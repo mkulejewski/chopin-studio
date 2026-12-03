@@ -14,6 +14,7 @@ import pytest
 from chopin.app import create_app
 from chopin.learning import Learning, desktop_lesson, evaluate, lesson, reference_groups, stages
 from chopin.learning_profiles import load_profile, save_profile
+from chopin.learning_transfer import mark
 from chopin.store import Store
 from chopin.learning_score import attack_score_xml
 
@@ -290,6 +291,64 @@ def test_learned_passage_review_skips_unmarked_completed_nocturne_chunks(tmp_pat
             (0, 48), (53, 70),
         ]
         client.post(path+'/review/leave').raise_for_status()
+
+
+def test_unlearnt_chunks_resume_in_teaching_order_then_return_to_course(tmp_path, monkeypatch):
+    monkeypatch.setattr(Learning, 'source_status', lambda self: (True, 'Synthetic exact-scan fixture'))
+    bundle = desktop_lesson('n15-1')
+    store = Store(tmp_path)
+    profile = load_profile(store, bundle)
+    sequence = stages(profile['chunks'], bundle)
+    cursor = next(i for i, stage in enumerate(sequence) if stage['start'] == 53 and stage['kind'] == 'visible')
+    completed = [stage['id'] for stage in sequence[:cursor]]
+    profile.update(stage_index=cursor, completed=completed, streak=1)
+    profile['config'] = {**profile['config'], 'hidden': 1, 'auto_continue': False, 'auto_finish': False}
+    save_profile(store, bundle, profile)
+    for i, chunk in enumerate(profile['chunks']):
+        if (chunk['start'], chunk['end']) in {(49, 52), (71, 74)}:
+            mark(store, bundle, profile, i, False)
+    store.set_setting('learning_piece', 'n15-1')
+    store.db.close()
+
+    path = '/api/learning/n15-1'
+
+    def assert_target(snapshot, kind, start, end):
+        target = snapshot['target']
+        assert (target['kind'], target['start'], target['end']) == (kind, start, end)
+        assert snapshot['profile']['stage_index'] == cursor
+        assert snapshot['profile']['completed'] == completed
+
+    def advance(client, snapshot):
+        response = client.post(path+'/advance', json={
+            'stage_id': snapshot['target']['id'], 'generation': snapshot['profile']['generation'],
+        })
+        assert response.is_success, response.text
+        return response.json()
+
+    with TestClient(create_app(tmp_path, hardware=False)) as client:
+        opening = client.get(path).json()
+        assert_target(opening, 'visible', 71, 74)
+        assert opening['profile']['streak'] == 0
+        assert_target(advance(client, opening), 'hidden', 71, 74)
+
+    app = create_app(tmp_path, hardware=False)
+    with TestClient(app) as client:
+        reopened = client.get(path).json()
+        assert_target(reopened, 'hidden', 71, 74)
+        assert_target(client.post(path+'/start').json(), 'hidden', 71, 74)
+        for pitch in observed(lesson('n15-1'), 71, 74):
+            app.state.recorder.receive(mido.Message('note_on', note=pitch, velocity=64))
+            app.state.recorder.receive(mido.Message('note_off', note=pitch))
+        after_ending = client.post(path+'/finish').json()
+        assert after_ending['history'][0]['result']['passed']
+        assert_target(after_ending, 'visible', 49, 52)
+        hidden_return = advance(client, after_ending)
+        assert_target(hidden_return, 'hidden', 49, 52)
+        resumed = advance(client, hidden_return)
+        assert_target(resumed, 'visible', 53, 56)
+        assert resumed['profile']['streak'] == 1
+        assert resumed['manual_chunks'][after_ending['target']['chunk']]['learnt']
+        assert resumed['manual_chunks'][opening['target']['chunk']]['learnt']
 
 
 def test_startup_offers_contiguous_review_from_pickup_across_sections(tmp_path, monkeypatch):

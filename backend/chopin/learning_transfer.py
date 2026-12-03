@@ -81,7 +81,7 @@ def new_change(store, target, learnt, previous):
             'target': target, 'learnt': learnt, 'parents': sorted(c['id'] for c in previous)}
 
 
-def chunk_flags(store, bundle, profile, *, recalled=()):
+def chunk_flags(store, bundle, profile, *, recalled=(), include_relearning=False):
     changes = [c for c in store.setting(KEY, []) if c['target']['piece'] == bundle['piece_id']
                and c['target']['hand'] == profile['hand']]
     grouped = group_by_flag(changes)
@@ -95,6 +95,8 @@ def chunk_flags(store, bundle, profile, *, recalled=()):
         flags.append({'learnt': learnt,
                       'review': not current and not learnt and any(c != target and c['start'] <= chunk['end']
                                                     and c['end'] >= chunk['start'] for c in stale)})
+        if include_relearning and index in recalled and current and not learnt:
+            flags[-1]['relearning'] = digest(sorted(change['id'] for change in current))
     return flags
 
 

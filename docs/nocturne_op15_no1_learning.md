@@ -121,6 +121,10 @@ original ranges.
 
 ## Proposed acquisition order
 
+Marking a completed chunk **Unlearnt** returns it to this teaching order.
+The ending at 71–74 is relearned before 49–52 if both have been cleared.
+Learning then resumes the saved course position.
+
 1. **Pickup–8 → 9–16 → 17–24.** Sing the melody first; learn bass destinations
    and accompaniment separately. Coordinate slowly, listening for a sustained
    melody above even, quiet triplets. For ornaments, learn the landing note,

@@ -87,11 +87,62 @@ class Learning:
     def mark_chunk(self, index, learnt):
         with self.lock:
             mark(self.profile_store, self.lesson(), self.profile(), index, learnt)
-            return self.snapshot()
+            snapshot = self.snapshot()
+            if (self.desktop_plan and not learnt and not self.active
+                    and (self.review_target or self.pending)
+                    and (snapshot['learning_target'] or {}).get('relearning')):
+                self.review_target = None
+                self.pending = None
+                return self.snapshot()
+            return snapshot
 
-    def _mark_manual_recall(self, profile, stage):
-        if self.desktop_plan and stage['kind'] == 'hidden':
-            mark(self.profile_store, self.lesson(), profile, stage['chunk'], True)
+    def _learning_state(self, profile):
+        bundle = self.lesson()
+        sequence = stages(profile['chunks'], bundle)
+        completed = set(profile['completed'])
+        recalled = {stage['chunk'] for stage in sequence
+                    if stage['kind'] == 'hidden' and stage['id'] in completed}
+        flags = chunk_flags(
+            self.profile_store, bundle, profile,
+            recalled=recalled if self.desktop_plan else (),
+            include_relearning=self.desktop_plan,
+        )
+        index = profile['stage_index']
+        target = sequence[index] if index < len(sequence) else None
+        for stage in sequence:
+            token = flags[stage['chunk']].get('relearning')
+            if not token:
+                continue
+            progress = profile.get('relearning', {}).get(token, {})
+            kind = 'hidden' if progress.get('visible_complete') else 'visible'
+            if stage['kind'] == kind:
+                target = {**stage, 'id': f"relearn:{token}:{stage['id']}", 'relearning': token}
+                break
+        return sequence, flags, target, recalled
+
+    @staticmethod
+    def _stage_progress(profile, target):
+        if token := target.get('relearning'):
+            return profile.setdefault('relearning', {}).setdefault(token, {'streak': 0})
+        return profile
+
+    def _complete_stage(self, profile, target, *, manual=False):
+        progress = self._stage_progress(profile, target)
+        progress.update(streak=0, manual_streak=False)
+        if token := target.get('relearning'):
+            if target['kind'] == 'visible':
+                progress['visible_complete'] = True
+            else:
+                flags = self._learning_state(profile)[1]
+                if flags[target['chunk']].get('relearning') == token:
+                    mark(self.profile_store, self.lesson(), profile, target['chunk'], True)
+                profile['relearning'].pop(token, None)
+            return
+        profile['completed'].append(target['id'])
+        profile['stage_index'] += 1
+        if self.desktop_plan and target['kind'] == 'hidden' and (
+                manual or self._learning_state(profile)[1][target['chunk']].get('relearning')):
+            mark(self.profile_store, self.lesson(), profile, target['chunk'], True)
 
     def source_status(self):
         return self.source.status(self.lesson())
@@ -125,20 +176,16 @@ class Learning:
         with self.lock:
             bundle = self.lesson()
             profile = self.profile()
-            sequence = stages(profile['chunks'], self.lesson())
-            learning_target = sequence[profile['stage_index']] if profile['stage_index'] < len(sequence) else None
+            sequence, manual_chunks, learning_target, recalled = self._learning_state(profile)
+            # Decision identifiers match pending relearning work internally.
+            for flag in manual_chunks:
+                flag.pop('relearning', None)
             independent = bundle.get('connection_strategy') == 'independent-sections'
             current_section = profile['chunks'][learning_target['chunk']]['section'] if learning_target else bundle.get('section_order', [0])[-1]
             review_chunks = [(i, c) for i, c in enumerate(profile['chunks'])
                              if not independent or c['section'] == current_section]
             if independent and current_section in bundle.get('backward_sections', []):
                 review_chunks = list(reversed(review_chunks))
-            completed = set(profile['completed'])
-            recalled = {t['chunk'] for t in sequence if t['kind'] == 'hidden' and t['id'] in completed}
-            manual_chunks = chunk_flags(
-                self.profile_store, bundle, profile,
-                recalled=recalled if self.desktop_plan else (),
-            )
             learned = (
                 {i for i, flag in enumerate(manual_chunks) if flag['learnt']}
                 if self.desktop_plan else recalled
@@ -166,12 +213,21 @@ class Learning:
             ready, source_notice = self.source_status()
             if self.initial_view:
                 self.initial_view = False
-                if self._nocturne_reviews():
+                if learning_target and learning_target.get('relearning'):
+                    self.review_target = None
+                elif self._nocturne_reviews():
                     if ready:
                         self.review_target = passage_review
                 elif learned_end is not None:
                     self.review_target = self.review_assignment(profile, learned_start, learned_end)
             target = self.review_target or learning_target
+            if self.desktop_plan and self.active and not self.review_target:
+                running = self.active['target']
+                if running.get('relearning') or (learning_target or {}).get('relearning'):
+                    target = running
+            if target and target.get('relearning'):
+                progress = profile.get('relearning', {}).get(target['relearning'], {})
+                profile = {**profile, 'streak': progress.get('streak', 0)}
             history = self.store.query("SELECT * FROM learning_attempts WHERE piece_id=? AND COALESCE(json_extract(target, '$.hand'), 'both')=? ORDER BY created DESC LIMIT 12", (bundle['piece_id'], profile['hand']))
             for row in history:
                 row['target'] = json.loads(row['target'])
@@ -232,12 +288,13 @@ class Learning:
                     c['label'] = f"{c['start']}–{c['end']}"
                 same = [(c['start'], c['end'], c['focus']) for c in chunks] == [(c['start'], c['end'], c['focus']) for c in profile['chunks']]
                 if not same:
-                    profile.update(chunks=chunks, stage_index=0, streak=0, completed=[], automatic_completed={}, hand_progress={})
+                    profile.update(chunks=chunks, stage_index=0, streak=0, completed=[], automatic_completed={}, hand_progress={}, relearning={})
                     profile['generation'] += 1
             # Repetition requirements are shared across all hand modes.
-            profile.update(streak=0, manual_streak=False)
-            for progress in profile['hand_progress'].values():
+            for progress in [profile, *profile['hand_progress'].values()]:
                 progress.update(streak=0, manual_streak=False)
+                for retry in progress.get('relearning', {}).values():
+                    retry.update(streak=0, manual_streak=False)
             self.save(profile)
             return self.snapshot()
 
@@ -392,29 +449,29 @@ class Learning:
             elif assisted:
                 result['notice'] = 'Score consulted. Repeat without assistance to count toward recall.'
             profile = self.profile()
-            is_review = active['target']['kind'] == 'review'
+            target = active['target']
+            is_review = target['kind'] == 'review'
+            progress = self._stage_progress(profile, target)
+            stage_completed = False
             if is_review:
                 result['notice'] += ' Review preserves Learning position and streak.'
             if not is_review and result['passed']:
-                profile['streak'] += 1
-                kind = active['target']['kind']
+                progress['streak'] += 1
+                kind = target['kind']
                 required = profile['config'][kind] if kind in ('visible', 'hidden') else profile['config']['connections']
-                if profile['streak'] >= required:
-                    stage_id = active['target']['id']
-                    if not profile.get('manual_streak') and (
-                            not self.recorder.retains_history or profile['streak'] == 1
-                            or active['target'].get('manual_streak_known')):
-                        profile.setdefault('automatic_completed', {})[stage_id] = {
+                stage_completed = progress['streak'] >= required
+                if stage_completed:
+                    if not target.get('relearning') and not progress.get('manual_streak') and (
+                            not self.recorder.retains_history or progress['streak'] == 1
+                            or target.get('manual_streak_known')):
+                        profile.setdefault('automatic_completed', {})[target['id']] = {
                             'hand': profile['hand'], 'at': datetime.now(timezone.utc).isoformat(),
                             'method': result['version'], 'reference': reference_fingerprint(self.lesson(), profile['corrections']),
                         }
-                    profile['completed'].append(stage_id)
-                    profile['stage_index'] += 1
-                    profile.update(streak=0, manual_streak=False)
                 else:
-                    profile.setdefault('manual_streak', profile['streak'] > 1)
+                    progress.setdefault('manual_streak', progress['streak'] > 1)
             elif not is_review and not restarted and not preserve_streak:
-                profile.update(streak=0, manual_streak=False)
+                progress.update(streak=0, manual_streak=False)
             next_review = self.review_target
             review_expanded = False
             # A rewind records from the affected bar through the original end;
@@ -442,6 +499,8 @@ class Learning:
             # The desktop commits history and progress together. The phone
             # retains attempt evidence only in its memory-backed store.
             with self.store.transaction():
+                if stage_completed:
+                    self._complete_stage(profile, target)
                 self.store.execute('UPDATE learning_attempts SET status=?,result=? WHERE id=?',
                     ('restarted' if restarted else 'paused' if aborted else 'evaluated', json.dumps(result), active['id']))
                 self.save(profile)
@@ -453,7 +512,7 @@ class Learning:
                 if is_review:
                     if review_expanded or retry_after_peek:
                         self.pending = self._review_continuation(profile, next_review)
-                elif (result['passed'] or retry_after_peek) and profile['stage_index'] < len(stages(profile['chunks'], self.lesson())):
+                elif (result['passed'] or retry_after_peek) and self._learning_state(profile)[2]:
                     self.pending = time.time() + REVIEW_PAUSE_SECONDS
             return self.snapshot()
 
@@ -620,8 +679,7 @@ class Learning:
             if not result or row['status'] != 'evaluated' or result.get('passed') or result.get('aborted') or result.get('assisted') or not result.get('capture_ok'):
                 raise ValueError('Use a finished, unassisted take with intact MIDI for this memory judgement.')
             profile = self.profile()
-            sequence = stages(profile['chunks'], self.lesson())
-            current = sequence[profile['stage_index']] if profile['stage_index'] < len(sequence) else None
+            current = self._learning_state(profile)[2]
             if (row['revision'] != self.lesson()['revision'] or not current or current['id'] != target['id']
                     or profile['generation'] != target['generation'] or profile['config'] != target['config']):
                 raise ValueError('The lesson has changed since that take. Repeat the current assignment.')
@@ -631,26 +689,22 @@ class Learning:
             before = target.get('streak_before')
             if before is None:
                 raise ValueError('This older take has no saved streak snapshot. Make a new attempt to use memory judgement.')
-            profile['streak'] = before+1
-            profile['manual_streak'] = True
+            progress = self._stage_progress(profile, current)
+            progress.update(streak=before+1, manual_streak=True)
             kind = target['kind']
             required = profile['config'][kind] if kind in ('visible', 'hidden') else profile['config']['connections']
-            stage_completed = profile['streak'] >= required
-            if stage_completed:
-                profile['completed'].append(target['id'])
-                profile['stage_index'] += 1
-                profile.update(streak=0, manual_streak=False)
+            stage_completed = progress['streak'] >= required
             result.update(manual_accepted=True, accepted_at=datetime.now(timezone.utc).isoformat(),
                           acceptance_reason='Pianist declares the passage remembered despite accidental key errors.')
             # The original passed=False, errors and notice remain unchanged.
-            inherit_both_hands_progress(profile)
             with self.store.transaction():
                 if stage_completed:
-                    self._mark_manual_recall(profile, current)
+                    self._complete_stage(profile, current, manual=True)
+                inherit_both_hands_progress(profile)
                 self.store.execute('UPDATE learning_attempts SET result=? WHERE id=?', (json.dumps(result), ident))
                 self.store.execute('INSERT OR REPLACE INTO learning_profiles VALUES(?,?,?)',
                     (self.piece_id, self.lesson()['revision'], json.dumps(profile)))
-            self.pending = time.time()+REVIEW_PAUSE_SECONDS if profile['config']['auto_continue'] and profile['stage_index'] < len(sequence) else None
+            self.pending = time.time()+REVIEW_PAUSE_SECONDS if profile['config']['auto_continue'] and self._learning_state(profile)[2] else None
             return self.snapshot()
 
     def advance_stage(self, stage_id, generation):
@@ -659,12 +713,15 @@ class Learning:
             if self.review_target:
                 raise ValueError('Return to Learning before advancing a learning stage.')
             profile = self.profile()
-            sequence = stages(profile['chunks'], self.lesson())
+            sequence, _, current, _ = self._learning_state(profile)
+            if self.desktop_plan and self.active:
+                current = self.active['target']
             if generation != profile['generation']:
                 raise ValueError('The lesson changed. Review the current stage before advancing.')
-            current = sequence[profile['stage_index']] if profile['stage_index'] < len(sequence) else None
             if not current or current['id'] != stage_id:
-                if any(t['id'] == stage_id for t in sequence[:profile['stage_index']]):
+                if (any(t['id'] == stage_id for t in sequence[:profile['stage_index']])
+                        or any(record['stage_id'] == stage_id and record['generation'] == generation
+                               for record in profile.get('manual_advances', []))):
                     return self.snapshot()  # Already advanced; do not skip another stage.
                 raise ValueError('Unknown current stage.')
             ready, notice = self.source_status()
@@ -677,13 +734,10 @@ class Learning:
                 'stage_id': stage_id, 'generation': generation, 'revision': self.lesson()['revision'],
                 'accepted_at': datetime.now(timezone.utc).isoformat(),
                 'reason': 'Pianist chose the next stage by self-assessment.'})
-            profile['completed'].append(stage_id)
-            profile['stage_index'] += 1
-            profile.update(streak=0, manual_streak=False)
             with self.profile_store.transaction():
-                self._mark_manual_recall(profile, current)
+                self._complete_stage(profile, current, manual=True)
                 self.save(profile)
-            self.pending = time.time()+REVIEW_PAUSE_SECONDS if profile['config']['auto_continue'] and profile['stage_index'] < len(sequence) else None
+            self.pending = time.time()+REVIEW_PAUSE_SECONDS if profile['config']['auto_continue'] and self._learning_state(profile)[2] else None
             return self.snapshot()
 
     def pause(self):
@@ -699,6 +753,7 @@ class Learning:
             self.review_target = None
             p = self.profile()
             p.update(stage_index=0, streak=0, completed=[], generation=p['generation']+1, automatic_completed={}, manual_streak=False)
+            p.pop('relearning', None)
             self.save(p)
             return self.snapshot()
 

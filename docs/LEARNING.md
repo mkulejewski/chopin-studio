@@ -548,9 +548,12 @@ The review uses the saved manual correction snapshot.
 Linux's **Your chunk map** packs measure ranges and short status labels into
 compact tiles. The bookmark and manual completion of hidden recall set the same
 Learnt status for the selected hand. Earlier completed recall stages also count
-until you explicitly mark the chunk Unlearnt. The bookmark minus icon clears
-the status and excludes that chunk from new learnt reviews. The original stage
-progress, pitch results, takes and personal mastery stay in history.
+until you explicitly mark the chunk Unlearnt. Clearing an already completed
+chunk excludes it from new learnt reviews and reopens its visible and hidden
+stages in teaching order. On reopening Learning, that work takes priority over
+the usual startup review. After those chunks are learnt again, Learning
+continues at the saved course position. Earlier pitch results and takes remain
+available.
 
 Android's **Lesson controls** uses **Mark as learnt** and **Reverse learnt
 flag** for the selected hand. Android can browse and review any chunk without

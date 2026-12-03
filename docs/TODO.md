@@ -61,6 +61,7 @@ See [Android build, operation and acceptance](ANDROID_PORT.md).
 
 - [x] Compact the chunk map with responsive tiles, labelled bookmark icons for manual learnt flags and a shared action legend.
 - [x] Use the same learnt status for the Linux bookmark and manual hidden recall. Let the bookmark clear learnt-review eligibility while preserving stage and take evidence.
+- [x] Reopen completed chunks marked Unlearnt in teaching order, then resume the saved Linux Learning assignment.
 
 ## Completed saved-take alignment correction
 

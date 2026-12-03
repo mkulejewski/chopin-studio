@@ -89,6 +89,10 @@ class Learning:
             mark(self.profile_store, self.lesson(), self.profile(), index, learnt)
             return self.snapshot()
 
+    def _mark_manual_recall(self, profile, stage):
+        if self.desktop_plan and stage['kind'] == 'hidden':
+            mark(self.profile_store, self.lesson(), profile, stage['chunk'], True)
+
     def source_status(self):
         return self.source.status(self.lesson())
 
@@ -129,12 +133,16 @@ class Learning:
                              if not independent or c['section'] == current_section]
             if independent and current_section in bundle.get('backward_sections', []):
                 review_chunks = list(reversed(review_chunks))
-            manual_chunks = chunk_flags(self.profile_store, bundle, profile)
             completed = set(profile['completed'])
             recalled = {t['chunk'] for t in sequence if t['kind'] == 'hidden' and t['id'] in completed}
-            learned = recalled
-            if self._nocturne_reviews():
-                learned = recalled | {i for i, flag in enumerate(manual_chunks) if flag['learnt']}
+            manual_chunks = chunk_flags(
+                self.profile_store, bundle, profile,
+                recalled=recalled if self.desktop_plan else (),
+            )
+            learned = (
+                {i for i, flag in enumerate(manual_chunks) if flag['learnt']}
+                if self.desktop_plan else recalled
+            )
             span = []
             for index, chunk in review_chunks:
                 if index in learned:
@@ -269,7 +277,11 @@ class Learning:
                 if not 0 <= chunk_index < len(snap['profile']['chunks']):
                     raise ValueError('Unknown chunk.')
                 chunk = snap['profile']['chunks'][chunk_index]
-                if not snap['manual_chunks'][chunk_index]['learnt'] and not any(t['kind']=='hidden' and t['chunk']==chunk_index and t['id'] in snap['profile']['completed'] for t in snap['stages']):
+                if not snap['manual_chunks'][chunk_index]['learnt'] and (
+                        self.desktop_plan or not any(
+                            t['kind'] == 'hidden' and t['chunk'] == chunk_index
+                            and t['id'] in snap['profile']['completed'] for t in snap['stages']
+                        )):
                     raise ValueError('This chunk has not been learned yet.')
                 start, end = chunk['start'], chunk['end']
             if end is None or start is None:
@@ -279,9 +291,7 @@ class Learning:
             self.pending = None
             self.review_target = self.review_assignment(snap['profile'], start, end, chunk_index)
             if self._nocturne_reviews() and chunk_index is None and not include_current:
-                completed = set(snap['profile']['completed'])
-                learned = {t['chunk'] for t in snap['stages'] if t['kind'] == 'hidden' and t['id'] in completed}
-                learned.update(i for i, flag in enumerate(snap['manual_chunks']) if flag['learnt'])
+                learned = {i for i, flag in enumerate(snap['manual_chunks']) if flag['learnt']}
                 self.review_target = self._learned_passage_review(snap['profile'], learned)
             if mode == 'expanding':
                 chunks = [dict(start=c['start'], end=c['end']) for c in snap['profile']['chunks']
@@ -625,7 +635,8 @@ class Learning:
             profile['manual_streak'] = True
             kind = target['kind']
             required = profile['config'][kind] if kind in ('visible', 'hidden') else profile['config']['connections']
-            if profile['streak'] >= required:
+            stage_completed = profile['streak'] >= required
+            if stage_completed:
                 profile['completed'].append(target['id'])
                 profile['stage_index'] += 1
                 profile.update(streak=0, manual_streak=False)
@@ -633,15 +644,12 @@ class Learning:
                           acceptance_reason='Pianist declares the passage remembered despite accidental key errors.')
             # The original passed=False, errors and notice remain unchanged.
             inherit_both_hands_progress(profile)
-            with self.store.lock:
-                try:
-                    self.store.db.execute('UPDATE learning_attempts SET result=? WHERE id=?', (json.dumps(result), ident))
-                    self.store.db.execute('INSERT OR REPLACE INTO learning_profiles VALUES(?,?,?)',
-                        (self.piece_id, self.lesson()['revision'], json.dumps(profile)))
-                    self.store.db.commit()
-                except Exception:
-                    self.store.db.rollback()
-                    raise
+            with self.store.transaction():
+                if stage_completed:
+                    self._mark_manual_recall(profile, current)
+                self.store.execute('UPDATE learning_attempts SET result=? WHERE id=?', (json.dumps(result), ident))
+                self.store.execute('INSERT OR REPLACE INTO learning_profiles VALUES(?,?,?)',
+                    (self.piece_id, self.lesson()['revision'], json.dumps(profile)))
             self.pending = time.time()+REVIEW_PAUSE_SECONDS if profile['config']['auto_continue'] and profile['stage_index'] < len(sequence) else None
             return self.snapshot()
 
@@ -672,7 +680,9 @@ class Learning:
             profile['completed'].append(stage_id)
             profile['stage_index'] += 1
             profile.update(streak=0, manual_streak=False)
-            self.save(profile)
+            with self.profile_store.transaction():
+                self._mark_manual_recall(profile, current)
+                self.save(profile)
             self.pending = time.time()+REVIEW_PAUSE_SECONDS if profile['config']['auto_continue'] and profile['stage_index'] < len(sequence) else None
             return self.snapshot()
 

@@ -447,7 +447,7 @@ unsupported or denied.
 
 ### Nocturne Op. 15 No. 1
 
-After hidden recall, Linux continues to the next planned assignment. Connection stages play from the beginning of the current section through the newly learned chunk. **Review learned passages** reviews learned passages in score order, skipping any unlearned measures. Startup offers the same review, beginning at the pickup if you’ve learned it. Click any recalled or manually marked chunk to review it by itself. Reviews preserve stage progress and streaks.
+After hidden recall, Linux continues to the next planned assignment. Connection stages play from the beginning of the current section through the newly learned chunk. **Review learned passages** reviews learnt chunks in score order, skipping chunks marked Unlearnt. Startup offers the same review, beginning at the pickup if you’ve learned it. Click any learnt chunk to review it by itself. Reviews preserve stage progress and streaks.
 
 [The Paderewski course](nocturne_op15_no1_learning.md) has 25 editable default Linux
 chunks. The opening and return use four full measures per chunk, with a short
@@ -546,15 +546,16 @@ The review uses the saved manual correction snapshot.
 ## Mark chunks as learnt and transfer progress
 
 Linux's **Your chunk map** packs measure ranges and short status labels into
-compact tiles. Use the bookmark plus icon to mark a chunk as learnt and the
-bookmark minus icon to clear that manual flag. The legend repeats both actions.
-Android's **Lesson controls** uses the text buttons **Mark as learnt** and
-**Reverse learnt flag**. Both platforms record the flag for the selected hand.
-This personal status leaves stage order, pitch results, historical attempts
-and personal mastery intact. On Linux a flagged chunk can be selected
-for review directly. Android can browse and review any chunk without moving its
-saved stage. Reference corrections or changed boundaries can leave earlier flags
-requiring review for the new content.
+compact tiles. The bookmark and manual completion of hidden recall set the same
+Learnt status for the selected hand. Earlier completed recall stages also count
+until you explicitly mark the chunk Unlearnt. The bookmark minus icon clears
+the status and excludes that chunk from new learnt reviews. The original stage
+progress, pitch results, takes and personal mastery stay in history.
+
+Android's **Lesson controls** uses **Mark as learnt** and **Reverse learnt
+flag** for the selected hand. Android can browse and review any chunk without
+moving its saved stage. Reference corrections or changed boundaries can leave
+earlier flags requiring review for the new content.
 
 Use the import/export controls under the Linux chunk map or the Android
 **Progress** workspace to merge hand-specific manual flags over an offline

@@ -170,27 +170,25 @@ export function ChunkMap({
           const automatic = Object.keys(
             data.profile.automatic_completed ?? {},
           ).some((id) => id.includes(`:hidden:${c.start}:${c.end}`));
-          const manual = data.manual_chunks?.[i];
-          const learnt = manual?.learnt;
+          const chunkStatus = data.manual_chunks?.[i];
+          const learnt = !!chunkStatus?.learnt;
           const current = target?.chunk === i;
-          const className = `learning-chunk learning-chunk-card ${done || learnt ? "done" : ""} ${current ? "current" : ""}`;
-          const canReview = (done || learnt) && data.ready;
+          const className = `learning-chunk learning-chunk-card ${learnt ? "done" : ""} ${current ? "current" : ""}`;
+          const canReview = learnt && data.ready;
           const measures = range(c.start, c.end);
           const flagAction = learnt ? "Mark as unlearnt" : "Mark as learnt";
           const FlagIcon = learnt ? BookmarkMinus : BookmarkPlus;
           const StatusIcon = resumeLearning ? CornerUpLeft : RotateCcw;
-          const status = manual?.review
+          const status = chunkStatus?.review
             ? "Check flag"
             : learnt
               ? "Learnt"
-              : done
-                ? "Recalled"
-                : "Unstudied";
+              : "Unlearnt";
           const statusDetails = [
-            learnt && "Manually marked learnt",
+            status,
             done &&
               (automatic ? "Automatically completed" : "Recall stage complete"),
-            manual?.review && "Previous flag needs review",
+            chunkStatus?.review && "Previous flag needs review",
             current && "Current",
           ]
             .filter(Boolean)
@@ -268,7 +266,7 @@ export function ChunkMap({
             <p>
               {data.review.learned_end !== null
                 ? `Learned so far: ${range(data.review.learned_start ?? data.review.current_start, data.review.learned_end)}.`
-                : "No completed hidden-recall chunks yet."}
+                : "No learnt chunks yet."}
             </p>
             <label className="learning-checkbox">
               <input

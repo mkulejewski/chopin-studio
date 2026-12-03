@@ -210,8 +210,10 @@ advancement by approving the exact full-score counterpart on Linux and
 building an APK with that approved manifest.
 
 Use the bookmark plus and minus buttons in the compact Linux chunk map to
-mark or unmark a chunk for the selected hand. Android exposes the same actions
-as **Mark as learnt** and **Reverse learnt flag**. Transfer those changes
+mark or unmark a chunk for the selected hand. Manually completing hidden recall
+sets the same learnt status. Clearing it excludes the chunk from new learnt
+reviews and keeps the original takes. Android exposes **Mark as learnt** and
+**Reverse learnt flag**. Transfer those changes
 offline using the [Learning progress file](docs/LEARNING_PROGRESS_FORMAT.md).
 Android retains progress across compatible updates and discards temporary
 takes when you exit. Linux continues to retain its existing recording library.

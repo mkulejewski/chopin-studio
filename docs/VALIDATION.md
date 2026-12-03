@@ -860,3 +860,9 @@ The follow-up moved the entry point onto each Score Library card and limited **S
 The capped staged checkout passed 79 backend tests and matched the OpenAPI paths. Checks covered edition and review priority, preservation of superseded files, the full 75-entry Nocturne pitch and attack study, PDF fingerprint validation, the Practice approval guard, and reopening an archived digitization job with its original revisions and approval.
 
 TypeScript, the Vite production build and 53 frontend unit tests passed. Twelve targeted headless Chrome checks passed at 1920×1080, 1280×900 and 820×1180. The Learning browser fixture engraves the packaged notation beside a synthetic PDF and checks note selection and the linked scan-page change. The job fixture exercises removal from the list and the disabled action while processing.
+
+## Linux learnt chunk status — 2026-12-03
+
+The capped staged checkout passed 156 backend tests, including the Learning, mobile companion and shutdown suites. Regression checks cover manual completion through both Next stage and take acceptance, bookmark reversal after completed recall, preservation of saved stage and take evidence, and omission of unmarked chunks from Nocturne passage review.
+
+TypeScript, the Vite production build and 53 frontend unit tests passed. Nine isolated Chrome checks passed across 1920×1080, 1280×900 and 820×1180, including the bookmark label and review control after clearing a completed chunk.

@@ -106,3 +106,58 @@ test("finished review shows the measure for extra notes", async ({
   ).toBeVisible();
   await expect(page.getByText("Extra A3 · measure uncertain")).toBeVisible();
 });
+
+test("the bookmark clears a learnt chunk with a completed recall stage", async ({
+  page,
+  request,
+}) => {
+  const base = "/api/learning/e25-1";
+  await request.post("/api/learning/selection", {
+    data: { piece_id: "e25-1" },
+  });
+  const initial = await (await request.get(base)).json();
+  const { start, end } = initial.profile.chunks[0];
+  const stage = initial.stages.find(
+    (candidate: { kind: string; chunk: number }) =>
+      candidate.kind === "hidden" && candidate.chunk === 0,
+  );
+  let learnt = true;
+  await page.route(/\/api\/learning\/e25-1(?:\/manual\/0)?$/, async (route) => {
+    if (route.request().method() === "PUT") {
+      expect(route.request().postDataJSON()).toEqual({ learnt: false });
+      learnt = false;
+    }
+    await route.fulfill({
+      json: {
+        ...initial,
+        ready: true,
+        profile: { ...initial.profile, completed: [stage.id] },
+        manual_chunks: initial.manual_chunks.map(
+          (flag: { learnt: boolean }, index: number) =>
+            index ? flag : { learnt, review: false },
+        ),
+      },
+    });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Learning", exact: true }).tap();
+  const tile = page.locator(".learning-chunk-card").first();
+  await expect(tile.locator("small")).toHaveText("Learnt");
+  await expect(
+    tile.getByRole("button", { name: /Review learned chunk/ }),
+  ).toBeVisible();
+  await tile
+    .getByRole("button", {
+      name: `Mark as unlearnt for measures ${start}–${end}`,
+    })
+    .tap();
+  await expect(tile.locator("small")).toHaveText("Unlearnt");
+  await expect(
+    tile.getByRole("button", { name: /Review learned chunk/ }),
+  ).toHaveCount(0);
+  await expect(
+    tile.getByRole("button", {
+      name: `Mark as learnt for measures ${start}–${end}`,
+    }),
+  ).toBeVisible();
+});

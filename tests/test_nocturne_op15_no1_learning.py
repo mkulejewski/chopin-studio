@@ -260,6 +260,38 @@ def test_hidden_pass_continues_plan_and_manual_review_remains_available(tmp_path
         client.post(path+'/review/leave')
 
 
+def test_learned_passage_review_skips_unmarked_completed_nocturne_chunks(tmp_path, monkeypatch):
+    monkeypatch.setattr(Learning, 'source_status', lambda self: (True, 'Synthetic exact-scan fixture'))
+    bundle = desktop_lesson('n15-1')
+    store = Store(tmp_path)
+    profile = load_profile(store, bundle)
+    sequence = stages(profile['chunks'], bundle)
+    profile.update(stage_index=len(sequence), completed=[stage['id'] for stage in sequence])
+    save_profile(store, bundle, profile)
+    store.db.close()
+
+    app = create_app(tmp_path, hardware=False)
+    path = '/api/learning/n15-1'
+    with TestClient(app) as client:
+        client.post('/api/learning/selection', json={'piece_id': 'n15-1'}).raise_for_status()
+        original = client.get(path).json()
+        for bounds in ((49, 52), (71, 74)):
+            index = next(
+                i for i, chunk in enumerate(profile['chunks'])
+                if (chunk['start'], chunk['end']) == bounds
+            )
+            assert original['manual_chunks'][index]['learnt']
+            cleared = client.put(f'{path}/manual/{index}', json={'learnt': False}).json()
+            assert not cleared['manual_chunks'][index]['learnt']
+            assert cleared['profile'] == original['profile']
+            assert client.post(path+'/review', json={'chunk_index': index}).status_code == 400
+        review = client.post(path+'/review', json={}).json()['active']['target']
+        assert [(review['start'], review['end']), *map(tuple, review['review_remaining'])] == [
+            (0, 48), (53, 70),
+        ]
+        client.post(path+'/review/leave').raise_for_status()
+
+
 def test_startup_offers_contiguous_review_from_pickup_across_sections(tmp_path, monkeypatch):
     monkeypatch.setattr(Learning, 'source_status', lambda self: (True, 'Synthetic exact-scan fixture'))
     store = Store(tmp_path)

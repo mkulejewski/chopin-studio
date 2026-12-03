@@ -1,7 +1,9 @@
 # Portable Learning progress v1
 
 Use UTF-8 JSON with the schema identifier `chopin-learning-progress-v1`.
-Current applications export manual chunk confirmations and reversals.
+Current applications export manual chunk confirmations and reversals. On
+Linux, manually completing hidden recall records the same confirmation as
+marking the chunk learnt with the bookmark.
 Automatically assessed stages and their reference/hand provenance are kept
 locally. Linux also keeps its existing attempts and history.
 

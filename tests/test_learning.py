@@ -862,6 +862,57 @@ def test_self_assessed_next_stage_without_required_repetitions_is_saved_and_idem
         assert client.post('/api/learning/e25-1/advance', json=request).status_code == 400
 
 
+@pytest.mark.parametrize("method", ["advance", "accept"])
+def test_manual_hidden_completion_and_bookmark_share_learnt_status(app, method):
+    with TestClient(app) as client:
+        base = "/api/learning/e25-1"
+        configure(client, visible=1, hidden=1)
+        state = complete(client, app)
+        assert state["target"]["kind"] == "hidden"
+        index = state["target"]["chunk"]
+        hidden_id = state["target"]["id"]
+        mark = f"{base}/manual/{index}"
+        client.put(mark, json={"learnt": False}).raise_for_status()
+        if method == "advance":
+            state = client.post(base + "/advance", json={
+                "stage_id": hidden_id, "generation": state["profile"]["generation"],
+            }).json()
+        else:
+            failed = complete(client, app, attacks(lesson(), 0, 2)[:-1])
+            attempt_id = failed["history"][0]["id"]
+            state = client.post(f"{base}/attempts/{attempt_id}/accept").json()
+            assert state["history"][0]["result"]["manual_accepted"]
+            assert not state["history"][0]["result"]["passed"]
+        assert hidden_id in state["profile"]["completed"]
+        assert state["manual_chunks"][index]["learnt"]
+        changes = client.get("/api/learning/progress/export").json()["changes"]
+        assert [change["learnt"] for change in changes] == [False, True]
+
+        cleared = client.put(mark, json={"learnt": False}).json()
+        assert not cleared["manual_chunks"][index]["learnt"]
+        assert cleared["review"]["learned_end"] is None
+        assert cleared["profile"] == state["profile"]
+        assert cleared["history"] == state["history"]
+        assert client.post(base + "/review", json={"chunk_index": index}).status_code == 400
+        marked = client.put(mark, json={"learnt": True}).json()
+        assert marked["manual_chunks"][index]["learnt"]
+        assert marked["review"]["learned_end"] == state["review"]["learned_end"]
+        assert marked["profile"] == state["profile"]
+
+
+def test_unmark_overrides_existing_hidden_recall_without_removing_evidence(app):
+    with TestClient(app) as client:
+        configure(client, visible=1, hidden=1)
+        complete(client, app)
+        recalled = complete(client, app)
+        assert recalled["manual_chunks"][0]["learnt"]
+        cleared = client.put("/api/learning/e25-1/manual/0", json={"learnt": False}).json()
+        assert not cleared["manual_chunks"][0]["learnt"]
+        assert cleared["profile"]["automatic_completed"] == recalled["profile"]["automatic_completed"]
+        assert cleared["history"] == recalled["history"]
+        assert client.get("/api/learning/e25-1").json()["manual_chunks"][0]["learnt"] is False
+
+
 def test_next_stage_saves_current_take_as_paused_without_claiming_pitch_success(app):
     with TestClient(app) as client:
         configure(client, visible=3)

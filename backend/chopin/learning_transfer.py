@@ -81,18 +81,19 @@ def new_change(store, target, learnt, previous):
             'target': target, 'learnt': learnt, 'parents': sorted(c['id'] for c in previous)}
 
 
-def chunk_flags(store, bundle, profile):
+def chunk_flags(store, bundle, profile, *, recalled=()):
     changes = [c for c in store.setting(KEY, []) if c['target']['piece'] == bundle['piece_id']
                and c['target']['hand'] == profile['hand']]
     grouped = group_by_flag(changes)
     fingerprint = reference_fingerprint(bundle, profile['corrections'])
     stale = [c['target'] for group in grouped.values() for c in heads(group) if c['learnt']]
     flags = []
-    for chunk in profile['chunks']:
+    for index, chunk in enumerate(profile['chunks']):
         target = identity(bundle, profile, chunk, profile['hand'], fingerprint)
         current = heads(grouped.get(digest(target), []))
-        flags.append({'learnt': bool(current) and all(c['learnt'] for c in current),
-                      'review': not current and any(c != target and c['start'] <= chunk['end']
+        learnt = all(c['learnt'] for c in current) if current else index in recalled
+        flags.append({'learnt': learnt,
+                      'review': not current and not learnt and any(c != target and c['start'] <= chunk['end']
                                                     and c['end'] >= chunk['start'] for c in stale)})
     return flags
 

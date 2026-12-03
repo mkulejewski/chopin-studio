@@ -30,16 +30,17 @@ At startup, Linux Practice picks a random piece from the Learnt repertoire. If t
 
 ## Digital references
 
-**Reviewed digital scores** have been checked against their stated edition.
-When at least one is available, Linux Practice uses only the reviewed scores
-for piece recognition, following, digital score reading, fresh activity
-analysis and take comparisons.
-An uncertain match can still leave the passage unidentified or unscored.
-Unreviewed scores for that piece remain in **Machine references & page maps**
-as **legacy backups**. They can be opened directly from the reference manager.
-Saved analyses retain their original provenance. Where no reviewed score is
-available, unreviewed scores can still support recognition and personal review.
-Automatic turns on those scores require the Live controls opt-in.
+Linux Practice selects one MusicXML score per piece for recognition, following,
+digital score reading and new analysis. A reviewed score takes precedence. An
+active Studio approval, matching edition and creation date break ties. Uncertain
+matches can leave passages unidentified or unscored. Automatic turns on an
+unreviewed score require the Live controls opt-in.
+
+The score card and **Digitize/Review score** show the preferred copy for visual
+review. A reviewed Learning pitch and attack study takes precedence over an
+unreviewed full score there. Practice continues to use its timed MusicXML where
+available. Superseded files are archived, and saved analyses retain their
+original provenance. [Digital Score Studio](DIGITAL_SCORE_STUDIO.md)
 
 A PDF scan does not provide symbolic notes. Library → **Machine references** already supports MusicXML/XML/MXL import, source/edition/quality review, symbolic preview and corrections to the analysis-note representation. Imports begin as **Unreviewed digital scores**. Mark a score **Reviewed** after checking the full musical content against the intended printed edition. Previous analysis-note snapshots are retained when editing notes, while the source MusicXML download and preview retain the imported source representation.
 

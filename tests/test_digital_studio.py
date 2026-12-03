@@ -12,6 +12,7 @@ from chopin.digitization.comparison import compare
 from chopin.digitization.jobs import prepare
 from chopin.digitization.pages import audiveris_page_ends
 from chopin.digitization.engines import save_json
+from chopin.score_preference import practice_references
 
 XML = """<score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions></attributes><note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note></measure></part></score-partwise>"""
 
@@ -81,7 +82,7 @@ def test_independent_work_movement_and_visual_approval(tmp_path):
             "Test edition",
             1,
             1,
-            {},
+            {"pixels": 2400},
         )
         job = json.loads((folder / "job.json").read_text())
         save_json(folder / "job.json", {**job, "status": "needs review"})
@@ -202,6 +203,25 @@ def test_independent_work_movement_and_visual_approval(tmp_path):
         assert migrated["hand_progress"]["left"]["completed"] == [first_stage]
         assert chunk_flags(store, new, migrated)[0]["learnt"]
         assert store.setting("studio_lesson_archive_" + piece + "_" + old["revision"])
+        revision = review["head"]
+        assert client.delete("/api/digital-studio/" + folder.name + "/job").is_success
+        assert client.get("/api/digital-studio/jobs").json() == []
+        assert client.get("/api/digital-studio/pieces/" + piece).json()["jobs"] == []
+        assert (
+            client.post("/api/digital-studio/" + folder.name + "/retry").status_code
+            == 404
+        )
+        assert client.get(path).json()["head"] == revision
+        assert (folder / "candidate.musicxml").read_text() == XML
+        assert practice_references(store, piece)
+        regenerated = client.post(
+            "/api/digital-studio/pieces/" + piece,
+            json={"volume_id": volume, "first": 1, "last": 1, "pixels": 2400},
+        )
+        # A request with identical preprocessing reopens an archived job.
+        assert regenerated.is_success
+        assert regenerated.json()["id"] == folder.name
+        assert client.get("/api/digital-studio/jobs").json()[0]["id"] == folder.name
         store.execute("UPDATE volumes SET edition='Other' WHERE id=?", (volume,))
         assert not store.query(
             "SELECT id FROM practice_scores WHERE piece_id=?", (piece,)
@@ -237,8 +257,9 @@ def test_installed_copy_keeps_source_scan_and_revision_history(tmp_path):
         copies_url = base + "copies"
         open_url = copies_url + "/" + copy_id
         copies = client.get(copies_url).json()
-        assert [row["id"] for row in copies] == [copy_id]
-        assert copies[0]["unavailable"]
+        piece_copies = [row for row in copies if row["piece_id"] == "p28-4"]
+        assert [row["id"] for row in piece_copies] == [copy_id]
+        assert piece_copies[0]["unavailable"]
         assert client.post(open_url).status_code == 400
         assert client.post(copies_url + "/midi-fixture").status_code == 404
         other_copy = client.post(
@@ -246,7 +267,7 @@ def test_installed_copy_keeps_source_scan_and_revision_history(tmp_path):
             files={"file": ("other.musicxml", XML.encode(), "application/xml")},
         ).json()["id"]
         piece_studio = base + "pieces/p28-4"
-        assert client.get(piece_studio).json()["copies"] == copies
+        assert client.get(piece_studio).json()["copies"] == piece_copies
         assert [
             row["id"] for row in client.get(base + "pieces/n9-2").json()["copies"]
         ] == [other_copy]
@@ -275,6 +296,20 @@ def test_installed_copy_keeps_source_scan_and_revision_history(tmp_path):
             "UPDATE pieces SET volume_id=?,start_page=2,end_page=2 WHERE id='p28-4'",
             (volume,),
         )
+        newer = client.post(
+            "/api/pieces/p28-4/references",
+            files={"file": ("unmatched.musicxml", XML.encode(), "application/xml")},
+        ).json()["id"]
+        store.execute(
+            "UPDATE symbolic_scores SET edition='Other edition' WHERE id=?", (newer,)
+        )
+        store.execute(
+            "UPDATE pieces SET preferred_edition=(SELECT edition FROM symbolic_scores WHERE id=?) WHERE id='p28-4'",
+            (copy_id,),
+        )
+        assert [row["id"] for row in client.get(piece_studio).json()["copies"]] == [
+            copy_id
+        ]
         opened = client.post(open_url).json()
         ident = opened["id"]
         assert opened["first"] == opened["last"] == 2
@@ -323,15 +358,16 @@ def test_installed_copy_keeps_source_scan_and_revision_history(tmp_path):
             review = change("coverage", dimension=dimension, page=2).json()
         assert change("approve", reason="Fixture reviewer").is_success
         assert client.get(current).json() == []
-        installed = next(
-            row
-            for row in client.get(piece_studio).json()["copies"]
-            if row["id"] == copy_id
-        )
-        assert installed["reviews"] == [opened]
         approved = store.query(
             "SELECT * FROM practice_scores WHERE quality='verified'"
         )[0]
+        installed = client.get(piece_studio).json()["copies"]
+        assert [row["id"] for row in installed] == [approved["id"]]
+        assert installed[0]["reviews"] == [opened]
+        selected = practice_references(store, "p28-4")
+        assert [
+            row["id"] for row in selected if row["filename"].endswith(".musicxml")
+        ] == [approved["id"]]
         assert approved["id"] != copy_id
         assert approved["edition"] == "Printed edition"
         assert copy_id in approved["source"]
@@ -343,6 +379,91 @@ def test_installed_copy_keeps_source_scan_and_revision_history(tmp_path):
         assert client.get(base + ident + "/pdf").content == source.read_bytes()
         review = client.get(path).json()
         assert change("approve", reason="Fixture reviewer").status_code == 400
+
+
+def test_packaged_learning_study_is_reviewable_without_becoming_a_practice_score(
+    tmp_path, monkeypatch
+):
+    from copy import deepcopy
+
+    from chopin.digitization import copies
+    from chopin.digitization.engines import digest
+
+    bundle = deepcopy(copies.lesson("n15-1"))
+    with TestClient(create_app(tmp_path, hardware=False)) as client:
+        store = client.app.state.store
+        imported = client.post(
+            "/api/pieces/n15-1/references",
+            files={"file": ("first-edition.musicxml", XML.encode(), "application/xml")},
+        ).json()["id"]
+        base = "/api/digital-studio/"
+        piece = base + "pieces/n15-1"
+        start = base + "copies/learning:n15-1"
+        available = client.get(piece).json()["copies"]
+        assert [row["id"] for row in available] == ["learning:n15-1"]
+        assert available[0]["quality"] == "learning"
+        assert available[0]["unavailable"]
+        assert client.post(start).status_code == 400
+        source = tmp_path / "scores" / "fixture.pdf"
+        writer = PdfWriter()
+        for _ in range(25):
+            writer.add_blank_page(width=300, height=400)
+        writer.write(source)
+        store.execute(
+            "UPDATE volumes SET filename=?,pages=25 WHERE id='nocturnes'",
+            (source.name,),
+        )
+        assert client.post(start).status_code == 400
+        bundle["source"]["pdf_sha256"] = digest(source)
+        monkeypatch.setattr(copies, "lesson", lambda _piece: bundle)
+        opened = client.post(start).json()
+        assert opened["learning_study"] and [opened["first"], opened["last"]] == [
+            22,
+            25,
+        ]
+        path = base + opened["id"]
+        assert client.get(path + "/pdf").content == source.read_bytes()
+        assert client.delete(path + "/job").status_code == 404
+        review = client.get(path + "/review").json()
+        measures = ET.fromstring(review["xml"]).findall("part/measure")
+        assert len(measures) == 75
+        assert [
+            bar.get("number") for bar in measures if bar.find("print") is not None
+        ] == ["25", "37", "50"]
+        assert "rhythm, rests and ties" not in review["dimensions"]
+        assert (
+            client.post(
+                path + "/review",
+                json={
+                    "version": review["version"],
+                    "kind": "approve",
+                    "reason": "Fixture",
+                },
+            ).status_code
+            == 400
+        )
+        note = measures[0].find(".//pitch/step")
+        note.text = "C" if note.text != "C" else "D"
+        response = client.post(
+            path + "/review",
+            json={
+                "version": review["version"],
+                "kind": "edit",
+                "fragment": ET.tostring(measures[0], encoding="unicode"),
+            },
+        )
+        assert response.is_success, response.text
+        assert client.get(base + "jobs?include_reviews=true").json()[0][
+            "learning_study"
+        ]
+        assert [row["id"] for row in practice_references(store, "n15-1")] == [imported]
+        assert client.get("/api/references/" + imported + "/musicxml").is_success
+        store.execute(
+            "UPDATE symbolic_scores SET quality='verified' WHERE id=?", (imported,)
+        )
+        preferred = client.get(piece).json()["copies"]
+        assert [row["id"] for row in preferred] == [imported]
+        assert preferred[0]["reviews"] == [opened]
 
 
 def test_legacy_copy_edits_can_repair_existing_validation_errors():

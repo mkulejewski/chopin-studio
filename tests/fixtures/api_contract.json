@@ -2291,6 +2291,43 @@
         "summary": "Cancel"
       }
     },
+    "/api/digital-studio/{ident}/job": {
+      "delete": {
+        "operationId": "remove_job_api_digital_studio__ident__job_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ident",
+            "required": true,
+            "schema": {
+              "title": "Ident",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Job"
+      }
+    },
     "/api/digital-studio/{ident}/lesson": {
       "get": {
         "operationId": "lesson_plan_api_digital_studio__ident__lesson_get",

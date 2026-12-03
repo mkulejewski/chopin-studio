@@ -6,6 +6,7 @@ from collections import Counter, defaultdict
 from .midi_files import journal_events
 from .performance import ANALYSIS_SCORE_GROUP_TOLERANCE, performance_notes, groups
 from .recognition import Recognizer, preferred_references
+from .score_preference import practice_references
 
 VERSION = "symbolic-edit-v11-reviewed-score-priority"
 
@@ -20,9 +21,7 @@ def analyse_segment(store, segment):
     )
     observed = [n for n in observed if segment["start"] <= n["onset"] < segment["end"]]
     references = (
-        preferred_references(
-            store.query("SELECT * FROM practice_scores WHERE piece_id=?", (segment["piece_id"],))
-        )
+        preferred_references(practice_references(store, segment["piece_id"]))
         if segment["piece_id"]
         else []
     )

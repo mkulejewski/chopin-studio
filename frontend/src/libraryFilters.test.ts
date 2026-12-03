@@ -84,4 +84,20 @@ describe("Score Library filters", () => {
       ),
     ).toBe(false);
   });
+
+  it("finds a reviewed Learning study without an imported MusicXML file", () => {
+    expect(
+      libraryMatches(
+        { ...piece, digital_copy_quality: "learning" },
+        "",
+        "",
+        "All",
+        "",
+        ["Digital reference available"],
+        undefined,
+        lessonIds,
+        new Set(),
+      ),
+    ).toBe(true);
+  });
 });

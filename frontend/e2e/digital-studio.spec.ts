@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { execFileSync } from "node:child_process";
 import { scorePdf } from "./pdf-fixture";
 
 test("touch a specific written note and correct its pitch", async ({
@@ -14,6 +15,7 @@ test("touch a specific written note and correct its pitch", async ({
     engines: {},
   };
   let status = "audiveris";
+  let removed = false;
   let xml =
     '<score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1"><measure number="0" implicit="yes"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes><note id="sourceC"><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note><note id="sourceE"><chord/><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note></measure><measure number="1"><note id="sourceD"><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>whole</type></note></measure><measure number="4"><note id="nextPage"><pitch><step>G</step><octave>4</octave></pitch><duration>4</duration><type>whole</type></note></measure></part></score-partwise>';
   await page.route("**/api/digital-studio/pieces/p28-4", (route) =>
@@ -28,9 +30,16 @@ test("touch a specific written note and correct its pitch", async ({
     /\/api\/digital-studio\/jobs\?include_reviews=true$/,
     (route) =>
       route.fulfill({
-        json: [{ ...job, status, running: status === "audiveris" }],
+        json: removed
+          ? []
+          : [{ ...job, status, running: status === "audiveris" }],
       }),
   );
+  await page.route(`**/api/digital-studio/${id}/job`, (route) => {
+    expect(route.request().method()).toBe("DELETE");
+    removed = true;
+    return route.fulfill({ json: { ok: true } });
+  });
   await page.route("**/api/digital-studio/*/pdf", (route) =>
     route.fulfill({ body: scorePdf(), contentType: "application/pdf" }),
   );
@@ -109,6 +118,7 @@ test("touch a specific written note and correct its pitch", async ({
   const jobs = page.getByRole("region", { name: "Digitization job list" });
   await expect(jobs.getByText("Fixture · pages 1–2")).toBeVisible();
   await expect(jobs.getByRole("status")).toHaveText("audiveris");
+  await expect(jobs.getByRole("button", { name: "Remove job" })).toBeDisabled();
   status = "needs review";
   await expect(jobs.getByRole("status")).toHaveText("needs review");
   await jobs.getByRole("button", { name: "Review digital score" }).tap();
@@ -193,6 +203,103 @@ test("touch a specific written note and correct its pitch", async ({
     page.getByRole("button", { name: "Score Review", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   await expect(jobs.getByRole("status")).toHaveText("needs review");
+  page.once("dialog", (dialog) => dialog.accept());
+  await jobs.getByRole("button", { name: "Remove job" }).tap();
+  await expect(jobs.getByText("No digitization jobs yet.")).toBeVisible();
+});
+
+test("the Nocturne Learning study engraves beside its linked scan", async ({
+  page,
+}) => {
+  test.slow();
+  const xml = execFileSync(
+    "../.venv/bin/python",
+    [
+      "-c",
+      "from chopin.digitization.copies import learning_review_xml, lesson; import sys; sys.stdout.buffer.write(learning_review_xml(lesson('n15-1')))",
+    ],
+    { encoding: "utf8" },
+  );
+  const workspace = {
+    id: "c".repeat(64),
+    edition: "Paderewski",
+    copy_edition: "Paderewski",
+    learning_study: true,
+    first: 22,
+    last: 25,
+  };
+  await page.route("**/api/digital-studio/pieces/n15-1", (route) =>
+    route.fulfill({
+      json: {
+        jobs: [],
+        engines: {},
+        copies: [
+          {
+            id: "learning:n15-1",
+            quality: "learning",
+            edition: "Paderewski",
+            source: "Reviewed Learning pitch and attack study",
+            scan_edition: "Paderewski",
+            first: 22,
+            last: 25,
+            unavailable: null,
+            reviews: [],
+          },
+        ],
+      },
+    }),
+  );
+  await page.route(
+    /\/api\/digital-studio\/copies\/learning(?::|%3A)n15-1$/i,
+    (route) => route.fulfill({ json: workspace }),
+  );
+  await page.route(`**/api/digital-studio/${workspace.id}/review`, (route) =>
+    route.fulfill({
+      json: {
+        xml: xml.replace("<note>", '<note id="study-pickup">'),
+        version: 1,
+        head: "initial",
+        history: [{ id: "initial", parent: null, reason: "Learning study" }],
+        redo: [],
+        coverage: {},
+        decisions: {},
+        dimensions: [],
+        issues: [],
+      },
+    }),
+  );
+  await page.route(`**/api/digital-studio/${workspace.id}/pdf`, (route) =>
+    route.fulfill({ body: scorePdf(25), contentType: "application/pdf" }),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "Library", exact: true }).tap();
+  await page.getByRole("button", { name: "All", exact: true }).tap();
+  await page.getByLabel("Search pieces").fill("15");
+  const card = page.locator('[data-piece-id="n15-1"]');
+  await expect(card.getByText("Learning-grade digital copy")).toBeVisible();
+  await card.getByRole("button", { name: "Digitize/Review score" }).tap();
+  await page.getByRole("button", { name: "Review against Library scan" }).tap();
+  await expect(
+    page.getByLabel("Original PDF page 22", { exact: true }),
+  ).toBeVisible({ timeout: 15_000 });
+  const engraving = page.getByRole("region", { name: "Digital engraving" });
+  await expect(engraving.locator("svg:visible")).toHaveCount(1);
+  const note = engraving.locator('[data-event-id="study-pickup"]');
+  await note.tap();
+  await expect(page.getByLabel("Musical event")).toHaveValue("study-pickup");
+  await expect(
+    page.getByRole("button", { name: "Approve for Practice" }),
+  ).toHaveCount(0);
+  await page.getByLabel("Source page", { exact: true }).fill("25");
+  await expect(
+    page.getByLabel("Original PDF page 25", { exact: true }),
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(
+    page
+      .getByRole("combobox", { name: "Measure", exact: true })
+      .locator("option:checked"),
+  ).toHaveText("P1 · 50");
+  await expect(engraving.locator("svg:visible")).toHaveCount(1);
 });
 
 test("review an installed MusicXML copy against its mapped scan", async ({

@@ -135,6 +135,10 @@ function PerformanceSummary({ performance }: { performance: Performance }) {
 }
 
 function referenceCounts(piece: Piece) {
+  if (piece.digital_copy_quality !== undefined)
+    return piece.digital_copy_quality
+      ? referenceLabel(piece.digital_copy_quality)
+      : "No digital scores";
   const total = piece.reference_count ?? 0;
   if (!total) return "No digital scores";
   const reviewed = piece.verified_reference_count;
@@ -372,6 +376,8 @@ export function LibraryPage({
       {libraryView === "digitization" ? (
         <DigitizationJobs
           pieces={pieces}
+          fail={fail}
+          onRemoved={() => void refresh().catch(fail)}
           open={(piece, job) =>
             setStudio(
               "copy_edition" in job
@@ -588,7 +594,17 @@ export function LibraryPage({
                       <span className={v?.filename ? "available" : ""}>
                         {v?.filename ? "PDF imported" : "PDF missing"}
                       </span>
-                      <span className={p.reference_count ? "available" : ""}>
+                      <span
+                        className={
+                          (
+                            p.digital_copy_quality === undefined
+                              ? p.reference_count
+                              : p.digital_copy_quality
+                          )
+                            ? "available"
+                            : ""
+                        }
+                      >
                         {referenceCounts(p)}
                       </span>
                     </div>
@@ -641,7 +657,8 @@ export function LibraryPage({
                       )}
                       {(v?.filename ||
                         !!p.omr_jobs ||
-                        !!p.musicxml_reference_count) && (
+                        !!p.musicxml_reference_count ||
+                        !!p.digital_copy_quality) && (
                         <TouchButton
                           className="secondary"
                           onClick={() => setStudio({ piece: p })}

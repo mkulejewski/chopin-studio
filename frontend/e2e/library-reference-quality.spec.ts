@@ -134,9 +134,7 @@ test("Score Library shows saved machine evidence and keeps personal fields in Ed
   await expect(page.getByRole("checkbox", { name: "Favourite" })).toBeChecked();
 });
 
-test("Library labels reviewed digital scores and legacy backups", async ({
-  page,
-}) => {
+test("Library labels only the preferred digital score", async ({ page }) => {
   await page.route("**/api/library", async (route) => {
     const response = await route.fetch();
     const data = await response.json();
@@ -147,6 +145,7 @@ test("Library labels reviewed digital scores and legacy backups", async ({
             reference_count: 2,
             verified_reference_count: 1,
             provisional_reference_count: 1,
+            digital_copy_quality: "verified",
           }
         : piece,
     );
@@ -157,12 +156,12 @@ test("Library labels reviewed digital scores and legacy backups", async ({
   await page.getByRole("textbox", { name: "Search pieces" }).fill("28");
   const card = page.locator('[data-piece-id="p28-4"]');
   await expect(
-    card.getByText("1 Reviewed digital score · 1 legacy backup", {
+    card.getByText("Reviewed digital score", {
       exact: true,
     }),
   ).toBeVisible();
   const label = await card
-    .getByText("1 Reviewed digital score · 1 legacy backup", { exact: true })
+    .getByText("Reviewed digital score", { exact: true })
     .boundingBox();
   const bounds = await card.boundingBox();
   expect(label!.x).toBeGreaterThanOrEqual(bounds!.x);

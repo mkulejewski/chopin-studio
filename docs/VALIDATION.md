@@ -854,3 +854,9 @@ Seven focused backend tests passed. The staged backend suite passed 462 tests an
 The staged TypeScript and Vite production build and 51 frontend unit tests passed. Six isolated headless Chrome checks passed across 1920×1080, 1280×900 and 820×1180. The installed-copy test imports synthetic MusicXML and a PDF and checks the side-by-side layout, independent pages, a saved accidental correction, reopening, undo and the original MusicXML bytes. The OMR test uses a synthetic job and verifies its existing review flow.
 
 The follow-up moved the entry point onto each Score Library card and limited **Score Review** to jobs and reviews in progress. Seven focused backend tests passed and the OpenAPI paths matched the fixture. The staged build, 51 frontend unit tests and six isolated Chrome checks passed at the same three sizes. The browser test starts a review from the combined card button, saves a correction, resumes it from **Score Review**, and undoes the change. The backend check covers per-piece copy selection and removal from the current list after Practice approval.
+
+## Preferred digital copies and OMR job removal — 2026-12-03
+
+The capped staged checkout passed 79 backend tests and matched the OpenAPI paths. Checks covered edition and review priority, preservation of superseded files, the full 75-entry Nocturne pitch and attack study, PDF fingerprint validation, the Practice approval guard, and reopening an archived digitization job with its original revisions and approval.
+
+TypeScript, the Vite production build and 53 frontend unit tests passed. Twelve targeted headless Chrome checks passed at 1920×1080, 1280×900 and 820×1180. The Learning browser fixture engraves the packaged notation beside a synthetic PDF and checks note selection and the linked scan-page change. The job fixture exercises removal from the list and the disabled action while processing.

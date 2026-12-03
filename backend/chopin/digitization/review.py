@@ -23,6 +23,11 @@ DIMENSIONS = [
     "grace notes and ornaments",
     "boundaries, signatures and repeats",
 ]
+LEARNING_DIMENSIONS = [
+    "pitches, spelling and attack order",
+    "staves and chords",
+    "written grace notes and ornaments",
+]
 
 
 def now():
@@ -119,14 +124,17 @@ def initialize(store, folder):
                     json.dumps({"coverage": {}, "decisions": {}, "redo": []}),
                 ),
             )
+            reason = "Audiveris candidate"
+            if job.get("learning_study"):
+                reason = "Reviewed Learning pitch and attack study"
+            elif "reference_id" in job:
+                reason = "Installed MusicXML copy"
             head = revision(
                 store,
                 folder.name,
                 None,
                 fromstring((folder / "candidate.musicxml").read_bytes()),
-                "Installed MusicXML copy"
-                if "reference_id" in job
-                else "Audiveris candidate",
+                reason,
             )
             store.execute(
                 "UPDATE studio_reviews SET head=? WHERE job_id=?", (head, folder.name)
@@ -135,7 +143,7 @@ def initialize(store, folder):
 
 
 def read(store, folder):
-    initialize(store, folder)
+    job = initialize(store, folder)
     with store.lock:
         head = store.query(
             "SELECT * FROM studio_reviews WHERE job_id=?", (folder.name,)
@@ -153,7 +161,7 @@ def read(store, folder):
         **state,
         "xml": rev["xml"].decode(),
         "sha256": rev["sha256"],
-        "dimensions": DIMENSIONS,
+        "dimensions": LEARNING_DIMENSIONS if job.get("learning_study") else DIMENSIONS,
         "history": history,
     }
 
@@ -287,7 +295,7 @@ def change(store, folder, action):
         elif action.kind == "coverage":
             if (
                 not job["first"] <= action.page <= job["last"]
-                or action.dimension not in DIMENSIONS
+                or action.dimension not in review["dimensions"]
             ):
                 raise ValueError("Select a source page and review dimension")
             state["coverage"].setdefault(str(action.measure), {})[action.dimension] = (
@@ -304,6 +312,10 @@ def change(store, folder, action):
                 "at": now(),
             }
         elif action.kind == "approve":
+            if job.get("learning_study"):
+                raise ValueError(
+                    "Approve a measured MusicXML score for Practice. This is a Learning pitch and attack study."
+                )
             if (
                 not action.reason.strip()
                 or len(state["decisions"]) != len(issues)

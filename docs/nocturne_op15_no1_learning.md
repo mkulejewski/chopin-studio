@@ -23,6 +23,11 @@ attack. Download JSON or the **unmeasured MusicXML attack study** under
 **Lesson analysis & edition evidence**. These are derived studies; the original
 PDF and cached encoding are unchanged.
 
+On Linux, open **Score Library → Digitize/Review score → Review against Library
+scan** to compare the Learning-grade copy with Paderewski pages 22–25. The editor
+saves its own review revisions. Apply changes to the notes Learning checks
+through its reference-correction controls.
+
 The cached NIFC conversion supplies the complete upper-staff starting inventory,
 but its lower part stops at measure 14. The builder transcribes the complete
 lower staff separately from the scans. Explicit upper-staff decisions restore

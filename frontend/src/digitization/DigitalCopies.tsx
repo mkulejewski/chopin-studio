@@ -9,6 +9,7 @@ export type CopyReview = {
   last: number;
   edition: string;
   copy_edition: string;
+  learning_study?: boolean;
 };
 
 export type Copy = {
@@ -87,6 +88,10 @@ export function DigitalCopies({
                     disabled={!!opening}
                     onClick={() => open(review)}
                   >
+                    {review.learning_study
+                      ? "Learning study"
+                      : referenceEdition(review.copy_edition)}
+                    {" · "}
                     {review.edition} · pages {review.first}–{review.last}
                   </TouchButton>
                 </p>

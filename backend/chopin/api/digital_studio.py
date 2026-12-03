@@ -58,7 +58,11 @@ class DigitalStudio:
         self.closed = False
 
     def jobs(self):
-        return [json.loads(p.read_text()) for p in self.root.glob("*/job.json")]
+        return [
+            json.loads(path.read_text())
+            for path in self.root.glob("*/job.json")
+            if not (path.parent / "removed").exists()
+        ]
 
     def enrich(self, pieces):
         reviewed = {
@@ -76,10 +80,12 @@ class DigitalStudio:
             resolved, approved = reviewed.get(job["id"], (0, False))
             counts[1] += max(0, job.get("issue_count", 0) - resolved)
             counts[2] += job["status"] == "needs review" and not approved
+        preferred = copies.preferred(self.store)
         for p in pieces:
             p["omr_jobs"], p["omr_issues"], p["omr_pending"] = grouped.get(
                 p["id"], (0, 0, 0)
             )
+            p["digital_copy_quality"] = preferred.get(p["id"], {}).get("quality")
         return pieces
 
     def folder(self, ident, *, engine_only=False):
@@ -91,15 +97,37 @@ class DigitalStudio:
                     return folder
         raise HTTPException(404, "Unknown Digital Score Studio review or job")
 
-    def schedule(self, folder):
+    def generate(self, folder):
+        with self.lock:
+            if (
+                json.loads((folder / "job.json").read_text())["status"]
+                != "needs review"
+            ):
+                self._schedule(folder)
+            (folder / "removed").unlink(missing_ok=True)
+
+    def _schedule(self, folder):
+        if folder in self.pending:
+            return
+        if self.closed or len(self.pending) >= 64:
+            raise ValueError("Digitization queue is full or closing")
+        (folder / "cancel").unlink(missing_ok=True)
+        self.pending.add(folder)
+        self.executor.submit(self.worker, folder)
+
+    def retry(self, folder):
+        with self.lock:
+            if (folder / "removed").exists():
+                raise HTTPException(404, "Digitization job was removed from the list")
+            self._schedule(folder)
+
+    def remove(self, folder):
         with self.lock:
             if folder in self.pending:
-                return
-            if self.closed or len(self.pending) >= 64:
-                raise ValueError("Digitization queue is full or closing")
-            (folder / "cancel").unlink(missing_ok=True)
-            self.pending.add(folder)
-            self.executor.submit(self.worker, folder)
+                raise HTTPException(
+                    409, "Wait for the digitization job to finish or cancel it first"
+                )
+            (folder / "removed").touch()
 
     def worker(self, folder):
         try:
@@ -265,18 +293,22 @@ def router(studio, selection):
             body.last,
             settings,
         )
-        if json.loads((folder / "job.json").read_text())["status"] != "needs review":
-            studio.schedule(folder)
+        studio.generate(folder)
         return {"id": folder.name}
 
     @api.post("/{ident}/retry")
     def retry(ident: str):
-        studio.schedule(studio.folder(ident, engine_only=True))
+        studio.retry(studio.folder(ident, engine_only=True))
         return {"ok": True}
 
     @api.post("/{ident}/cancel")
     def cancel(ident: str):
         (studio.folder(ident, engine_only=True) / "cancel").touch()
+        return {"ok": True}
+
+    @api.delete("/{ident}/job")
+    def remove_job(ident: str):
+        studio.remove(studio.folder(ident, engine_only=True))
         return {"ok": True}
 
     @api.get("/{ident}/pdf")

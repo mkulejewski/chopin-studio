@@ -225,7 +225,7 @@ Learning queue above remains unchanged.
 - [x] Show the best eligible complete take’s recording date, pitch score, reference coverage and inferred tempo on Linux Score Library cards. Save its analysis ID for future comparison. Keep personal notes, tags and self-assessment in the piece editor.
 - [x] Automatically enhance saved Linux microphone and recorded piano audio, including older takes. Offer Original and Enhanced playback and downloads while keeping analysis on the source audio.
 - [x] Show saved pitch scores in the Linux Recordings Library for both kinds of digital score, with coverage, source and an edition-review caveat for unreviewed scores. Rank audio recordings by descending score within each piece.
-- [x] Prefer reviewed digital scores for Linux Practice recognition, following and new analyses. Retain and label superseded unreviewed scores as legacy backups.
+- [x] Select one preferred MusicXML score for Linux Practice and keep superseded files as historical evidence.
 - [ ] Extend the Score Library to **All / Whitelisted / Learnt**. **All** should cover every Chopin work and all other works in the library. **Whitelisted** should be the personal learning wishlist, initially the pieces currently listed. **Learnt** should show pieces flagged as learnt, including forgotten ones.
 - [ ] Integrate a reviewed local OMR/scan-to-MusicXML workflow, retaining sources, corrections and unresolved notation. Importing externally prepared MusicXML already works.
 - [x] Export standalone MusicXML for Nocturnes Op. 9 Nos. 1–2 and Op. 72 No. 1 with selected Paderewski corrections and a measure-specific change manifest.
@@ -269,7 +269,7 @@ These are missing or unresolved assets/reviews from the recorded acquisition inv
 - [ ] Repair/review the conflicting references and eleven withheld page boundaries for Ballade Op. 23, Étude Op. 25 No. 10, Nocturne Op. 62 No. 1 and Waltzes Op. 69 No. 2 / Op. 70 No. 3. Recheck B.46's printed-only links when importing its reference. The Revolutionary Étude repair above does not resolve these other works.
 - [x] Finish the user-narrowed nine-piece measured Practice batch: the four started audits plus Nocturne B.49, Polonaises Op.40 Nos.1–2, Waltz Op.64 No.2 and Revolutionary Étude Op.10 No.12. Every measure/both staves checked against pinned Paderewski scans; additive installation and edition-aware following completed. See [piece status and review limits](LIBRARY_COUNTERPART_AUDIT.md). The other 31 original candidates are deferred by the user; B.46/B.133 remain excluded. Full reference audits for Op.28 No.15 and B.150 remain deferred. Real-performance threshold calibration remains separate.
 - [x] Preserve written grace attacks and grace chords during MusicXML ingestion; retain ornament metadata and withhold strict technical levels when ornament realization requires review.
-- [x] Add additive, fingerprinted installation of completed scan audits and distinguish reviewed digital scores and legacy backups on Library cards.
+- [x] Add additive, fingerprinted installation of completed scan audits and show the preferred digital copy on Library cards.
 
 Sources: [Sources](SOURCES.md), [Reviewed page links](REVIEWED_PAGE_LINKS.md).
 
@@ -329,6 +329,7 @@ See [Refactoring](REFACTORING.md) for current evidence and remaining work.
 Digital Score Studio supports versioned measure edits, adjacent measure splits and merges, Practice approval and explicit same-edition Learning migration for supported notation. Open work includes printed repeat traversal for new lessons and exact PDF region mappings where engine coordinates are available. [Implementation](DIGITAL_SCORE_STUDIO.md)
 
 - [x] Start OMR or a versioned MusicXML review from **Digitize/Review score** on each Score Library card. Track digitization jobs and resume current reviews in **Score Review**.
+- [x] Review the best copy per piece, including the Nocturne's Learning study, and allow removal of idle digitization jobs from the working list.
 - [x] Let the Score Library filters collapse to **All** and **Learnt**.
 
 - [x] Require a capped Linux frontend rebuild after application changes and verify the desktop assets when installing them.

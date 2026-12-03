@@ -128,19 +128,23 @@ export function StudioReview({
     last: number;
     edition?: string;
     copy_edition?: string;
+    learning_study?: boolean;
   };
   openRule: (noteId: string, correction: boolean) => void;
   fail: (e: unknown) => void;
 }) {
   const base = "/digital-studio/" + job.id;
   const isCopy = job.copy_edition !== undefined;
+  const isLearning = job.learning_study === true;
   const sourcePageCount =
-    isCopy && job.first !== job.last ? null : job.last - job.first + 1;
+    isCopy && !isLearning && job.first !== job.last
+      ? null
+      : job.last - job.first + 1;
   const [r, setR] = useState<Review | null>(null),
     [bar, setBar] = useState(1),
     [page, setPage] = useState(job.first);
   const [digitalPage, setDigitalPage] = useState(0);
-  const [linkPages, setLinkPages] = useState(!isCopy);
+  const [linkPages, setLinkPages] = useState(!isCopy || isLearning);
   const [note, setNote] = useState(""),
     [zoom, setZoom] = useState(0.9),
     [sourceZoom, setSourceZoom] = useState(1),
@@ -343,6 +347,12 @@ export function StudioReview({
         <p>
           Digital copy · {referenceEdition(job.copy_edition)} | Library scan ·{" "}
           {job.edition} · pages {job.first}–{job.last}
+        </p>
+      )}
+      {isLearning && (
+        <p>
+          Unmeasured Learning study for pitches and attack order. Changes are
+          saved here as review revisions. Use the scan for rhythm and sustain.
         </p>
       )}
       <div className="button-row">
@@ -624,16 +634,23 @@ export function StudioReview({
           </>
         )}
       </p>
-      <label>
-        Reviewer
-        <input value={reviewer} onChange={(e) => setReviewer(e.target.value)} />
-      </label>
-      <button
-        disabled={busy || !reviewer.trim()}
-        onClick={() => void act("approve", { reason: reviewer })}
-      >
-        Approve for Practice
-      </button>{" "}
+      {!isLearning && (
+        <>
+          <label>
+            Reviewer
+            <input
+              value={reviewer}
+              onChange={(e) => setReviewer(e.target.value)}
+            />
+          </label>
+          <button
+            disabled={busy || !reviewer.trim()}
+            onClick={() => void act("approve", { reason: reviewer })}
+          >
+            Approve for Practice
+          </button>
+        </>
+      )}
       <span role="status">{message}</span>
       {r.approval && (
         <p>

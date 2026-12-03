@@ -11,6 +11,8 @@ export function referenceEdition(edition: string) {
 export function referenceLabel(quality?: string, count = 1) {
   const noun = count === 1 ? "score" : "scores";
   switch (quality) {
+    case "learning":
+      return "Learning-grade digital copy";
     case "provisional":
       return `Unreviewed digital ${noun}`;
     case "verified":

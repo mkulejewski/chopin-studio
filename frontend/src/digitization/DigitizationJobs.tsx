@@ -36,18 +36,61 @@ export function JobSummary({ job }: { job: DigitizationJob }) {
   );
 }
 
+export function RemoveJobButton({
+  job,
+  onRemoved,
+  fail,
+}: {
+  job: DigitizationJob;
+  onRemoved: () => void;
+  fail: (error: unknown) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  async function remove() {
+    if (
+      !window.confirm(
+        "Remove this job from the list? Its files and saved revisions will be kept.",
+      )
+    )
+      return;
+    setBusy(true);
+    try {
+      await api("/digital-studio/" + job.id + "/job", { method: "DELETE" });
+      onRemoved();
+    } catch (error) {
+      fail(error);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <TouchButton
+      className="secondary"
+      disabled={busy || job.running}
+      onClick={() => void remove()}
+    >
+      Remove job
+    </TouchButton>
+  );
+}
+
 type ReviewJob = DigitizationJob | CopyReview;
 type LibraryJob = ReviewJob & { piece_id: string };
 
 export function DigitizationJobs({
   pieces,
   open,
+  onRemoved,
+  fail,
 }: {
   pieces: Piece[];
   open: (piece: Piece, job: ReviewJob) => void;
+  onRemoved: () => void;
+  fail: (error: unknown) => void;
 }) {
   const [jobs, setJobs] = useState<LibraryJob[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -74,7 +117,7 @@ export function DigitizationJobs({
       controller.abort();
       clearTimeout(timer);
     };
-  }, []);
+  }, [refresh]);
 
   const catalogue = new Map(pieces.map((piece) => [piece.id, piece]));
   const entries = (jobs ?? [])
@@ -111,6 +154,18 @@ export function DigitizationJobs({
                   : "Open Digital Score Studio"}
               </TouchButton>
             )}
+            <RemoveJobButton
+              job={job}
+              fail={fail}
+              onRemoved={() => {
+                setJobs(
+                  (current) =>
+                    current?.filter((item) => item.id !== job.id) ?? null,
+                );
+                setRefresh((value) => value + 1);
+                onRemoved();
+              }}
+            />
           </article>,
         ],
   );

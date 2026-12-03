@@ -8,9 +8,16 @@ from xml.etree import ElementTree as ET
 from defusedxml.ElementTree import fromstring
 from fastapi import HTTPException
 
+from ..learning_definition import BUNDLES, lesson
+from ..learning_score import attack_score_xml
+from ..learning_source import reviewed_reference
+from ..score_preference import RANKED_MUSICXML
 from ..symbolic import MAX_XML
 from .engines import digest, save_json
 from .jobs import snapshot_source
+
+
+LEARNING_PREFIX = "learning:"
 
 
 def installed(store, *, reference_id=None, piece_id=None):
@@ -18,19 +25,72 @@ def installed(store, *, reference_id=None, piece_id=None):
              p.start_page AS first,p.end_page AS last,p.volume_id,
              v.edition AS scan_edition,v.filename AS scan_file,v.pages AS scan_pages
              FROM symbolic_scores s JOIN pieces p ON p.id=s.piece_id
-             LEFT JOIN volumes v ON v.id=p.volume_id
-             WHERE lower(s.filename) LIKE '%.musicxml'"""
+             LEFT JOIN volumes v ON v.id=p.volume_id"""
     if reference_id is not None:
-        return store.query(sql + " AND s.id=?", (reference_id,))
+        return store.query(
+            sql + " WHERE s.id=? AND lower(s.filename) LIKE '%.musicxml'",
+            (reference_id,),
+        )
+    sql += f" JOIN ({RANKED_MUSICXML}) rank ON rank.id=s.id"
     values = ()
     if piece_id is not None:
-        sql += " AND s.piece_id=?"
+        sql += " WHERE s.piece_id=?"
         values = (piece_id,)
-    return store.query(sql + " ORDER BY s.created DESC,s.id", values)
+    return store.query(sql + " ORDER BY rank.priority,s.piece_id", values)
+
+
+def learning_copy(bundle, volume):
+    source = bundle["source"]
+    first, last = source["pdf_pages"]
+    edition = source.get("edition", "Paderewski")
+    return dict(
+        id=LEARNING_PREFIX + bundle["piece_id"],
+        piece_id=bundle["piece_id"],
+        quality="learning",
+        edition=edition,
+        source="Reviewed Learning pitch and attack study · " + bundle["revision"],
+        licence=source["licence"],
+        first=first,
+        last=last,
+        volume_id=source.get("volume_id", "etudes"),
+        scan_edition=volume.get("edition") or edition,
+        scan_file=volume.get("filename"),
+        scan_pages=volume.get("pages"),
+        expected_pdf_sha256=source["pdf_sha256"],
+    )
+
+
+def learning_copies(store, piece_id):
+    volumes = {row["id"]: row for row in store.query("SELECT * FROM volumes")}
+    for pid in BUNDLES if piece_id is None else (piece_id,):
+        if pid in BUNDLES and reviewed_reference(lesson(pid)):
+            bundle = lesson(pid)
+            yield learning_copy(
+                bundle, volumes.get(bundle["source"].get("volume_id", "etudes"), {})
+            )
+
+
+def preferred(store, *, piece_id=None):
+    chosen = {}
+    missing = {}
+    for copy in installed(store, piece_id=piece_id):
+        pid = copy["piece_id"]
+        if (store.root / "references" / copy["filename"]).is_file():
+            chosen.setdefault(pid, copy)
+        else:
+            missing.setdefault(pid, copy)
+    for copy in learning_copies(store, piece_id):
+        pid = copy["piece_id"]
+        if chosen.get(pid, {}).get("quality") != "verified":
+            chosen[pid] = copy
+    return missing | chosen
 
 
 def unavailable(store, copy):
-    if not (store.root / "references" / copy["filename"]).is_file():
+    if (
+        "filename" in copy
+        and not (store.root / "references" / copy["filename"]).is_file()
+    ):
         return "The installed MusicXML file is missing."
     if (
         not copy["scan_file"]
@@ -41,12 +101,19 @@ def unavailable(store, copy):
         <= (copy["scan_pages"] or 0)
         or not (store.root / "scores" / copy["scan_file"]).is_file()
     ):
+        if "expected_pdf_sha256" in copy:
+            return "Import the reviewed Paderewski PDF for this Learning study."
         return "Link an imported Library PDF and page range to this piece first."
     return None
 
 
 def summary(job):
-    return {key: job[key] for key in ("id", "edition", "first", "last", "copy_edition")}
+    result = {
+        key: job[key] for key in ("id", "edition", "first", "last", "copy_edition")
+    }
+    if job.get("learning_study"):
+        result["learning_study"] = True
+    return result
 
 
 def saved_reviews(root):
@@ -73,7 +140,7 @@ def inventory(store, root, *, piece_id=None):
     saved = {}
     for job in saved_reviews(root):
         if piece_id is None or job["piece_id"] == piece_id:
-            saved.setdefault(job["reference_id"], []).append(summary(job))
+            saved.setdefault(job["piece_id"], []).append(summary(job))
     return [
         {
             **{
@@ -90,9 +157,11 @@ def inventory(store, root, *, piece_id=None):
                 )
             },
             "unavailable": unavailable(store, copy),
-            "reviews": sorted(saved.get(copy["id"], []), key=lambda job: job["id"]),
+            "reviews": sorted(
+                saved.get(copy["piece_id"], []), key=lambda job: job["id"]
+            ),
         }
-        for copy in installed(store, piece_id=piece_id)
+        for copy in preferred(store, piece_id=piece_id).values()
     ]
 
 
@@ -111,34 +180,63 @@ def partwise(root):
     return score
 
 
+def learning_review_xml(bundle):
+    score = fromstring(attack_score_xml(bundle))
+    previous_page = bundle["source"]["pdf_pages"][0]
+    for measure, bar in zip(
+        score.findall("part/measure"), bundle["measures"], strict=True
+    ):
+        page = bar["pdf_page"]
+        if page != previous_page:
+            measure.insert(0, ET.Element("print", {"new-page": "yes"}))
+        previous_page = page
+    return ET.tostring(score, encoding="utf-8", xml_declaration=True)
+
+
 def open_review(store, root, reference_id):
-    rows = installed(store, reference_id=reference_id)
+    is_learning = reference_id.startswith(LEARNING_PREFIX)
+    piece_id = reference_id.removeprefix(LEARNING_PREFIX)
+    rows = (
+        list(learning_copies(store, piece_id))
+        if is_learning
+        else installed(store, reference_id=reference_id)
+    )
     if not rows:
         raise HTTPException(404, "Installed MusicXML copy not found")
     copy = rows[0]
     blocked = unavailable(store, copy)
     if blocked:
         raise ValueError(blocked)
-    path = store.root / "references" / copy["filename"]
-    with path.open("rb") as stream:
-        original = stream.read(MAX_XML + 1)
+    source = store.root / "scores" / copy["scan_file"]
+    pdf_sha = digest(source)
+    if is_learning:
+        if pdf_sha != copy["expected_pdf_sha256"]:
+            raise ValueError(
+                "This PDF differs from the scan reviewed for the Learning study."
+            )
+        original = learning_review_xml(lesson(piece_id))
+    else:
+        path = store.root / "references" / copy["filename"]
+        with path.open("rb") as stream:
+            original = stream.read(MAX_XML + 1)
     if len(original) > MAX_XML:
         raise ValueError("MusicXML exceeds the review size limit")
     score = partwise(fromstring(original))
     if score.tag != "score-partwise" or not score.findall("part/measure/note/pitch"):
         raise ValueError("A pitched MusicXML score is required")
-    source = store.root / "scores" / copy["scan_file"]
     identity = dict(
         reference_id=reference_id,
         reference_sha256=hashlib.sha256(original).hexdigest(),
         piece_id=copy["piece_id"],
         volume_id=copy["volume_id"],
         edition=copy["scan_edition"],
-        pdf_sha256=digest(source),
+        pdf_sha256=pdf_sha,
         first=copy["first"],
         last=copy["last"],
         copy_edition=copy["edition"],
     )
+    if is_learning:
+        identity["learning_study"] = True
     ident = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
     root.mkdir(parents=True, exist_ok=True, mode=0o700)
     folder = root / ident

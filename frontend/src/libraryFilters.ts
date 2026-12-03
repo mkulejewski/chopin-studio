@@ -35,7 +35,11 @@ export function libraryMatches(
     Favourites: Boolean(p.favourite),
     "Score available": Boolean(pdf?.filename),
     "No PDF": !pdf?.filename,
-    "Digital reference available": Boolean(p.reference_count),
+    "Digital reference available": Boolean(
+      p.digital_copy_quality === undefined
+        ? p.reference_count
+        : p.digital_copy_quality,
+    ),
     "Practice-ready": Boolean(p.verified_reference_count),
     "Needs score review": Boolean(
       p.omr_pending ||

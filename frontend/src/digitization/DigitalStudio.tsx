@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 import { api, json, type Piece, type Volume } from "../api";
 import { DigitalCopies, type Copy, type CopyReview } from "./DigitalCopies";
-import { JobSummary, type DigitizationJob } from "./DigitizationJobs";
+import {
+  JobSummary,
+  RemoveJobButton,
+  type DigitizationJob,
+} from "./DigitizationJobs";
 import { StudioReview } from "./StudioReview";
 
 type Inventory = {
@@ -267,6 +271,21 @@ export function DigitalStudio({
               {j.running ? "Cancel processing" : "Resume processing"}
             </button>
           )}
+          <RemoveJobButton
+            job={j}
+            fail={fail}
+            onRemoved={() => {
+              setInventory(
+                (value) =>
+                  value && {
+                    ...value,
+                    jobs: value.jobs.filter((item) => item.id !== j.id),
+                  },
+              );
+              setJobId((current) => (current === j.id ? "" : current));
+              setRefresh((value) => value + 1);
+            }}
+          />
         </article>
       ))}
       {job?.status === "needs review" && (

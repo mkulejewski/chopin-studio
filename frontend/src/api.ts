@@ -42,6 +42,7 @@ export type Piece = {
   collection?: string;
   parent_id?: string | null;
   omr_jobs?: number;
+  digital_copy_quality?: "verified" | "provisional" | "learning" | null;
   omr_issues?: number;
   omr_pending?: number;
   start_page: number | null;

@@ -22,7 +22,9 @@ export function References({
     [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState(false);
-  const hasReviewed = refs.some((ref) => ref.quality === "verified");
+  const activeRefs = refs.filter(
+    (ref) => !ref.filename.endsWith(".musicxml") || ref.active_practice !== 0,
+  );
   const load = async () => {
     setRefs(await api(`/pieces/${piece}/references`));
     setMapping(await api(`/pieces/${piece}/pages`));
@@ -54,10 +56,9 @@ export function References({
     <div className="chart-panel reference-manager">
       <h2>Machine references & page maps</h2>
       <p>
-        Reviewed digital scores take priority in analysis and live recognition.
-        For pieces with a reviewed score, older unreviewed scores are kept as
-        legacy backups. Check every note, ornament, repeat and measure against
-        the printed edition before marking a score reviewed.
+        Practice uses the preferred MusicXML score for each piece. Check every
+        note, ornament, repeat and measure against the printed edition before
+        marking a score reviewed.
       </p>
       <label>
         Reference piece
@@ -101,18 +102,19 @@ export function References({
           e.target.value = "";
         }}
       />
-      {!refs.length && (
+      {!activeRefs.length && (
         <p>
           No symbolic reference attached yet. A PDF alone cannot provide
           note-level analysis.
         </p>
       )}
-      {refs.map((r) => (
+      {activeRefs.map((r) => (
         <div className="reference-row" key={r.id}>
           <div>
             <strong>
-              {referenceLabel(r.quality)}
-              {hasReviewed && r.quality === "provisional" && " · Legacy backup"}
+              {r.filename.endsWith(".musicxml")
+                ? referenceLabel(r.quality)
+                : "Labelled MIDI reference"}
               {" · "}
               {referenceEdition(r.edition)}
             </strong>

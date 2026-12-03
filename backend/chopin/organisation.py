@@ -18,6 +18,7 @@ from .performance import performance_notes as performance_notes
 from .recognition import VERSION as VERSION
 from .recognition import Recognizer as Recognizer
 from .recognition import preferred_references
+from .score_preference import practice_references
 from .segment_analysis import analyse_segment as analyse_segment
 from .segmentation import candidate_ranges as candidate_ranges
 from .segmentation import likely_complete as likely_complete
@@ -53,7 +54,7 @@ def organise(store,session_id,force=False,*,cancel=None):
             if event.get('kind')=='piece_context':contexts.append((event['t'],event.get('piece_id')))
             yield event
     notes=performance_notes(contextual_events())
-    recognizer=Recognizer(preferred_references(store.query('SELECT * FROM practice_scores')))
+    recognizer=Recognizer(preferred_references(practice_references(store)))
     segments=[]
     cooldown=store.setting('separation_cooldown',20)
     ranges = candidate_ranges(notes,session[0]['duration'],cooldown,recognizer)

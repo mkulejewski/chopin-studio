@@ -9,6 +9,8 @@ from pathlib import Path
 
 from defusedxml import ElementTree
 
+from .score_preference import PREFERRED_PRACTICE_SCORES
+
 MAX_XML=20*1024*1024
 
 
@@ -100,7 +102,10 @@ def import_reference(store,piece_id,data,suffix,source='User supplied',licence='
 
 
 def reference_info(store,piece_id=None):
-    return store.query('SELECT id,piece_id,filename,source,licence,edition,quality,created, EXISTS(SELECT 1 FROM practice_scores ps WHERE ps.id=symbolic_scores.id) AS active_practice FROM symbolic_scores'+(' WHERE piece_id=?' if piece_id else ''),(piece_id,) if piece_id else ())
+    query = f"""SELECT id,piece_id,filename,source,licence,edition,quality,created,
+        EXISTS(SELECT 1 FROM ({PREFERRED_PRACTICE_SCORES}) ps
+        WHERE ps.id=symbolic_scores.id) AS active_practice FROM symbolic_scores"""
+    return store.query(query + (' WHERE piece_id=?' if piece_id else ''), (piece_id,) if piece_id else ())
 
 
 def annotate_reference_staves(notes, path):

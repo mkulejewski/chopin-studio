@@ -5,6 +5,7 @@ import threading
 import time
 from collections import deque
 from .recognition import Recognizer, preferred_references
+from .score_preference import practice_references
 from .tempo import infer_tempo
 from .reference_review import navigation_map
 
@@ -40,7 +41,7 @@ class LiveFollowing:
         if pinned!=self.pinned:
             self.reset('Listening for the selected piece');self.pinned=pinned
         if now-self.last_catalogue_check>5 or self.signature is None:
-            rows=preferred_references(self.store.query('SELECT * FROM practice_scores'))
+            rows=preferred_references(practice_references(self.store))
             signature=(allow_provisional,tuple((r['id'],r['quality'],hash(r['notes'])) for r in rows))
             if signature!=self.signature:
                 self.recognizer=Recognizer(rows,navigation=allow_provisional);self.signature=signature

@@ -342,6 +342,18 @@ def test_unlearnt_chunks_resume_in_teaching_order_then_return_to_course(tmp_path
         after_ending = client.post(path+'/finish').json()
         assert after_ending['history'][0]['result']['passed']
         assert_target(after_ending, 'visible', 49, 52)
+        visible = client.post(path+'/start').json()
+        assert not visible['active']['assisted']
+        staves = f"{path}/attempts/{visible['active']['id']}/staves"
+        notes = observed(lesson('n15-1'), 49, 49)
+        for pitch in notes[:-1]:
+            app.state.recorder.receive(mido.Message('note_on', note=pitch, velocity=64))
+            app.state.recorder.receive(mido.Message('note_off', note=pitch))
+        assert client.get(staves, params={'first_measure': 52}).json()['follow_page'] == 24
+        app.state.recorder.receive(mido.Message('note_on', note=notes[-1], velocity=64))
+        app.state.recorder.receive(mido.Message('note_off', note=notes[-1]))
+        assert client.get(staves).json()['follow_page'] == 25
+        client.post(path+'/pause').raise_for_status()
         hidden_return = advance(client, after_ending)
         assert_target(hidden_return, 'hidden', 49, 52)
         resumed = advance(client, hidden_return)

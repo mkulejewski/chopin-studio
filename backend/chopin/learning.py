@@ -843,11 +843,10 @@ class Learning:
                 projection = played_only(projection)
             follow_page = None
             if active and expected_visible and not projection.get('uncertain'):
-                events = self.staff_matcher.evidence()
-                latest = next((e for e in reversed(events) if 'played_index' in e), None)
-                if latest and latest['kind'] in ('matched', 'ornament'):
+                measure = self.staff_matcher.follow_measure(advance=target['kind'] == 'visible')
+                if measure is not None:
                     follow_page = next((m['pdf_page'] for m in self.lesson()['measures']
-                                        if m['number'] == latest['position'][0]), None)
+                                        if m['number'] == measure), None)
             return {**projection, 'follow_page': follow_page, 'attempt_id': attempt_id, 'active': active,
                     'expected_visible': expected_visible, 'played_attacks': len(observed),
                     'key_fifths': next((m.get('key_fifths', self.lesson().get('key_fifths', 0)) for m in self.lesson()['measures'] if m['number']==projection['first_measure']), self.lesson().get('key_fifths',0)),

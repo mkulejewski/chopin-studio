@@ -326,7 +326,7 @@ See [Refactoring](REFACTORING.md) for current evidence and remaining work.
 
 - [x] Allow explicit manual correctness for finished build-backward review takes, including score peeks, while preserving assistance and original pitch evidence.
 
-- [x] Add default-on, browser-persisted automatic Learning page turns during active score peeks, using reviewed lesson alignment and preserving manual navigation.
+- [x] Add default-on, browser-persisted automatic Learning page turns during visible study and active score peeks, using reviewed lesson alignment and preserving manual navigation.
 
 Digital Score Studio supports versioned measure edits, adjacent measure splits and merges, Practice approval and explicit same-edition Learning migration for supported notation. Open work includes printed repeat traversal for new lessons and exact PDF region mappings where engine coordinates are available. [Implementation](DIGITAL_SCORE_STUDIO.md)
 

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { scorePdf } from "./pdf-fixture";
 
 test("Learning toggles a manual hand flag and previews a portable import without advancing", async ({
   page,
@@ -159,5 +160,76 @@ test("the bookmark clears a learnt chunk with a completed recall stage", async (
     tile.getByRole("button", {
       name: `Mark as learnt for measures ${start}–${end}`,
     }),
+  ).toBeVisible();
+});
+
+test("visible Nocturne study follows the page break without a score peek", async ({
+  page,
+  request,
+}) => {
+  const base = "/api/learning/n15-1";
+  await request.post("/api/learning/selection", {
+    data: { piece_id: "n15-1" },
+  });
+  const imported = await request.post("/api/volumes/nocturnes/pdf", {
+    multipart: {
+      file: {
+        name: "synthetic.pdf",
+        mimeType: "application/pdf",
+        buffer: scorePdf(25),
+      },
+    },
+  });
+  expect(imported.ok()).toBeTruthy();
+  const state = await (await request.get(base)).json();
+  state.target = state.stages.find(
+    (stage: { kind: string; start: number; end: number }) =>
+      stage.kind === "visible" && stage.start === 49 && stage.end === 52,
+  );
+  expect(state.target).toBeTruthy();
+  state.learning_target = state.target;
+  state.target_page = 24;
+  state.ready = true;
+  state.automatic_ready = true;
+  state.active = {
+    id: "visible-follow",
+    session_id: "fixture",
+    target: state.target,
+    assisted: false,
+  };
+  let followPage = 24;
+  await page.route("**" + base + "{,/**}", (route) => {
+    if (new URL(route.request().url()).pathname.endsWith("/staves")) {
+      return route.fulfill({
+        json: {
+          attempt_id: state.active.id,
+          active: true,
+          expected_visible: true,
+          groups: [],
+          first_measure: followPage === 24 ? 49 : 50,
+          last_measure: followPage === 24 ? 49 : 50,
+          played_attacks: 12,
+          uncertain: false,
+          notice: "Synthetic",
+          follow_page: followPage,
+        },
+      });
+    }
+    return route.fulfill({ json: state });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Learning", exact: true }).tap();
+  await expect(
+    page.getByRole("heading", { name: "Measures 49–52", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByLabel("Turn visible score pages automatically"),
+  ).toBeChecked();
+  await expect(
+    page.getByLabel("Score PDF page 24", { exact: true }),
+  ).toBeVisible();
+  followPage = 25;
+  await expect(
+    page.getByLabel("Score PDF page 25", { exact: true }),
   ).toBeVisible();
 });

@@ -868,3 +868,9 @@ The capped staged checkout passed 156 backend tests, including the Learning, mob
 TypeScript, the Vite production build and 53 frontend unit tests passed. Nine isolated Chrome checks passed across 1920×1080, 1280×900 and 820×1180, including the bookmark label and review control after clearing a completed chunk.
 
 The teaching-order resume follow-up passed 157 backend tests. The Nocturne regression starts from a saved 53–56 assignment, reopens 71–74 before 49–52, preserves the visible-to-hidden transition across a service restart and restores the original course streak. The rebuilt frontend passed 53 unit tests and nine isolated Learning browser checks.
+
+## Linux Learning page turns during visible study — 2026-12-03
+
+Four targeted backend tests passed. Synthetic MIDI based on the packaged Nocturne score kept the PDF on page 24 until the last required note of measure 49, then selected page 25 before any attack in measure 50. Browsing the live staff independently did not change the PDF follow position.
+
+TypeScript, the Vite production build and 53 frontend unit tests passed. Nine isolated Chrome checks passed at 1920×1080, 1280×900 and 820×1180. The browser fixtures covered visible Nocturne study across the page break, the remembered toggle during a score peek, hidden score concealment and bookmark reversal. Physical piano acceptance remains open.

@@ -469,7 +469,7 @@ With automatic continuation enabled, each longer range starts after a two-second
 
 After finishing a score-assisted take of the entire assigned build-backward range, the countdown begins for a fresh recall. Choose **Pause learning** during the countdown to keep the result open, then **Mark review take correct** to expand by your own judgement. Marking a finished take or a retry with note differences correct starts the longer range automatically when continuation is enabled. Marking the full learned range correct completes the review. The assisted flag, pitch verdict and errors remain in history. Manual acceptance requires a finished take with intact capture and a current assignment.
 
-Learning offers **Turn score pages automatically while peeking**, on by default and remembered in this browser. During an active peek it follows the latest matched attack in the reviewed lesson’s PDF map. Hidden recall never reveals page position; uncertain or unmatched latest notes hold the page. Manual navigation pauses automatic turns for ten seconds. This display aid does not change assessment or enable Practice recognition; provisional lessons do not turn automatically.
+Learning offers **Turn visible score pages automatically**, on by default and remembered in this browser. During an active visible lesson, the PDF follows the reviewed measure position and advances at a completed page break. In Nocturne measures 49–52, finishing measure 49 opens PDF page 25 for measure 50. During an active score peek, the PDF follows the latest matched attack. Uncertain or unmatched notes hold the page. Manual navigation pauses automatic turns for ten seconds. Hidden recall keeps the score concealed.
 
 
 ### Measure retries in review

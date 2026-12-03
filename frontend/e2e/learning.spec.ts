@@ -1301,6 +1301,10 @@ test("live staff shows the next measure before its first attack", async ({
 test("peek page turning defaults on and can be disabled persistently", async ({
   page,
 }) => {
+  const selection = await page.request.post("/api/learning/selection", {
+    data: { piece_id: "e25-1" },
+  });
+  expect(selection.ok()).toBeTruthy();
   await page.request.post("/api/volumes/etudes/pdf", {
     multipart: {
       file: {
@@ -1350,10 +1354,9 @@ test("peek page turning defaults on and can be disabled persistently", async ({
   });
   await page.goto("/");
   await page.getByRole("button", { name: "Learning", exact: true }).click();
-  const option = page.getByLabel(
-    "Turn score pages automatically while peeking",
-    { exact: true },
-  );
+  const option = page.getByLabel("Turn visible score pages automatically", {
+    exact: true,
+  });
   await expect(option).toBeChecked();
   await page
     .getByRole("button", { name: "Peek at score", exact: true })

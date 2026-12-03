@@ -71,10 +71,10 @@ export function LearningWorkspace({
   useReviewMistakeSound(data);
   const [busy, setBusy] = useState(false);
   const [peek, setPeek] = useState(false);
-  const [peekTurns, setPeekTurns] = useState(
+  const [followPages, setFollowPages] = useState(
     () => localStorage.getItem("chopin-learning-peek-turns") !== "false",
   );
-  const [peekPage, setPeekPage] = useState<{
+  const [followPage, setFollowPage] = useState<{
     attempt: string;
     page: number;
     id: number;
@@ -412,15 +412,16 @@ export function LearningWorkspace({
             onAutoTurnChange={async () => {}}
             command={null}
             automaticCommand={
-              peeking &&
-              peekTurns &&
-              data.active?.id === peekPage?.attempt &&
-              peekPage
+              scoreVisible &&
+              data.ready &&
+              followPages &&
+              data.active?.id === followPage?.attempt &&
+              followPage
                 ? {
                     action: "go",
                     piece_id: pieceId,
-                    page: peekPage.page,
-                    id: peekPage.id,
+                    page: followPage.page,
+                    id: followPage.id,
                   }
                 : null
             }
@@ -537,16 +538,16 @@ export function LearningWorkspace({
           <label className="learning-checkbox">
             <input
               type="checkbox"
-              checked={peekTurns}
+              checked={followPages}
               onChange={(event) => {
-                setPeekTurns(event.target.checked);
+                setFollowPages(event.target.checked);
                 localStorage.setItem(
                   "chopin-learning-peek-turns",
                   String(event.target.checked),
                 );
               }}
             />
-            Turn score pages automatically while peeking
+            Turn visible score pages automatically
           </label>
           {data.active?.assisted && hidden && (
             <div className="banner">
@@ -569,7 +570,7 @@ export function LearningWorkspace({
                 active
                 revealExpected={scoreVisible}
                 onFollowPage={(page) =>
-                  setPeekPage((previous) =>
+                  setFollowPage((previous) =>
                     page === null
                       ? null
                       : previous?.attempt === data.active!.id &&

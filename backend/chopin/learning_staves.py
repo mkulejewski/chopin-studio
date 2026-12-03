@@ -87,6 +87,16 @@ class LiveStaffMatcher:
     def evidence(self, finished=False):
         return self._alignment(finished)[1]
 
+    def follow_measure(self, *, advance=False):
+        state, events = self._alignment()
+        latest = next((event for event in reversed(events) if 'played_index' in event), None)
+        if not latest or latest['kind'] not in ('matched', 'ornament'):
+            return None
+        measure = latest['position'][0]
+        if advance:
+            return self._live_measure(state, events, measure)
+        return measure
+
     def _live_measure(self, state, events, first_available):
         latest = max((e['position'][0] for e in events if e['kind'] == 'matched'),
                      default=None)

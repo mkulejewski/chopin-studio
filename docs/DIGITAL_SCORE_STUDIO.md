@@ -35,3 +35,7 @@ scripts/test-capped .venv/bin/python scripts/digital_score_audit.py \
 The workspace contains `manifest.json`, `audit.md` and jobs indexed by source identity and settings. Each successful engine retains its raw export and sanitized MusicXML. A finished job contains a candidate, engine discrepancy queue and any available Practice and Learning baselines. Choose a separate workspace for resolution experiments with `--pixels`. Aligned-measure and attack counts quantify agreement and inspection workload. Unmatched spans remain visible and accuracy over the entire printed edition requires visual verification.
 
 Set `CHOPIN_SCORE_STUDIO_DIR` to the absolute workspace `jobs` directory before launching a Linux Library instance that has the matching work IDs and source editions. Use a single application instance per job workspace when reviewing or rerunning the audit. Ordinary startup performs no model acquisition or OMR. [Local engine setup](OMR_ENGINE_SETUP.md)
+
+## Open a reference from Progress
+
+A problem card's **Inspect reference note** opens the associated copy in Digital Score Studio when it is available for review. The view selects the printed measure when it has a unique match. Inspect the scan and compare the saved playing evidence before marking a transcription error, edition difference or intentional interpretation. Approval affects the current revision used for new analyses. Earlier comparisons retain their original provenance. See the [problem workflow](PROBLEM_PASSAGES.md#reviewing-the-score).

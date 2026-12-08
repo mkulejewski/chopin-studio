@@ -83,7 +83,7 @@ Offline segmentation checks shorter silences (at least three seconds after held 
 
 Synchronized tempo/velocity/voice-dynamics/key-duration/pedal/release comparisons and shared-position take comparison are implemented. Dynamics are MIDI proxies; printed constant markings are descriptive and no acoustic p/f calibration is inferred. Explicit voice roles and chosen melody margins support target checks only under verified, unambiguous, healthy alignment. Roles that change within a score voice need finer annotation. CC88 and actual note-off data are decoded from received order, with rejection diagnostics; AP-470 physical stream and release calibration remain unverified. See [Comparison](MUSICAL_COMPARISON.md).
 
-Progress includes measure evidence/time estimates, recurring discrepancy candidates, unassisted recall histories, separate technical objectives and manually attributed problem time. Recall review uses a fixed seven-day reminder; adaptive spaced repetition and a forgetting model are not implemented. Historical aggregate-only analyses need reanalysis. See [Progress](PROGRESS.md).
+Progress estimates time from retained MIDI journals. Incomplete input, microphone-only sessions and missing journals limit playing and focused estimates. Musical differences rely on reviewed, current alignment for assessed opportunities. Uncertain positions, ornaments, alternate repeat paths and interpretation still need review. Recall uses adaptive day intervals as descriptive scheduling heuristics. Free-form Practice recall is self-assessed. Historical aggregate-only analyses need reanalysis to supply occurrence evidence. See [Progress](PROGRESS.md) and [Problem passages](PROBLEM_PASSAGES.md).
 
 
 ## Refactoring acceptance (2026-11-16)

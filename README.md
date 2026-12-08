@@ -93,7 +93,7 @@ Score cards show the highest-scoring eligible complete take’s recording date, 
 - Strict pitch comparison or a conservative musical-context view that highlights possible adaptations and uncertainty.
 - Downloadable comparison PDFs, MusicXML passages, structured JSON, reports and complete-session bundles.
 
-**Progress** shows piece and measure time, current measure evidence, recurring differences, unassisted recall retention, separate technical objectives and explicitly attributed musical-problem time. See [Progress guide](docs/PROGRESS.md). A piece's **Saved sessions** lists its attributed passages. Learning takes are grouped by piece and local calendar day in Sessions.
+**Progress** on Linux shows recorded and estimated practice time, piece development, problem passages, recall, and technical objectives. Open a recurring problem to compare assessed attempts, inspect the digital score, or go straight to the passage in Practice. Use **Practice Suggestions** for evidence-based ideas, or log time spent away from the recorder. See the [Progress guide](docs/PROGRESS.md) and [targeted practice workflow](docs/PROBLEM_PASSAGES.md). A piece's **Saved sessions** lists its attributed passages. Learning takes are grouped by piece and local calendar day in Sessions.
 
 Measurements depend on the reference edition and the quality of the alignment. Eligible automatic levels and audio-production suggestions require verified references; your personal assessment stays separate. These tools support review and do not provide a definitive musical-quality grade. [Comparison guide](docs/MUSICAL_COMPARISON.md) · [Measurement definitions and validation](docs/VALIDATION.md)
 

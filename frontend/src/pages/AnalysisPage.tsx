@@ -23,6 +23,7 @@ type Props = {
   busy: boolean;
   pieces: Piece[];
   reviewSegment: string | null;
+  reviewAnalysis?: string;
 };
 
 export function AnalysisPage({
@@ -38,6 +39,7 @@ export function AnalysisPage({
   busy,
   pieces,
   reviewSegment,
+  reviewAnalysis,
 }: Props) {
   return (
     <section className="content">
@@ -111,6 +113,7 @@ export function AnalysisPage({
             pieces={pieces}
             onError={fail}
             initialSegmentId={reviewSegment}
+            initialAnalysisId={reviewAnalysis}
             onSelectSegment={setReviewSegment}
           />
         </>

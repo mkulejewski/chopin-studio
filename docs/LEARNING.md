@@ -572,3 +572,7 @@ phone app. Changes to the effective corrections require another compatible
 approval. See [Android content preparation](ANDROID_PORT.md#approve-and-prepare-a-fixed-musical-snapshot).
 
 Linux score certification starts in the Library. MIDI read-throughs supply supplementary performance evidence. Studio visual decisions and personal note adaptations have separate records. A reviewed Library score can supply a new lesson after explicit approval of the teaching sections and chunks. For a supported revision of an existing lesson, the migration preview shows changed measures per staff and asks what to do with each personal rule before accepting. Affected automatic passes require reassessment. Compatible passes, manual learnt marks and historical attempts are preserved. [Studio guide](DIGITAL_SCORE_STUDIO.md)
+
+## Recall and piece history in Progress
+
+Use **View piece Progress** below the Linux Learning workspace to see recorded and estimated focused time for this piece, measure evidence and previously saved recall tests. **Learning & recall** in Progress lists review due dates derived from unassisted tests. Revision, selected hand, passage and note rules are part of the evidence. Assisted and self-assessed outcomes are displayed separately. The due dates suggest when to return and leave the existing Learning routine under your control. See [Progress recall](PROGRESS.md#learning-and-recall).

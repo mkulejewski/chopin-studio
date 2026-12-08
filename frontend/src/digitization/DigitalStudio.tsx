@@ -20,6 +20,7 @@ export function DigitalStudio({
   backLabel,
   initialJobId,
   initialReview,
+  initialMeasure,
   openRule,
   fail,
 }: {
@@ -29,6 +30,7 @@ export function DigitalStudio({
   backLabel: string;
   initialJobId?: string;
   initialReview?: CopyReview;
+  initialMeasure?: number;
   openRule: (noteId: string, correction: boolean) => void;
   fail: (e: unknown) => void;
 }) {
@@ -102,6 +104,7 @@ export function DigitalStudio({
         <StudioReview
           key={copyReview.id}
           job={copyReview}
+          initialMeasure={initialMeasure}
           openRule={openRule}
           fail={fail}
         />

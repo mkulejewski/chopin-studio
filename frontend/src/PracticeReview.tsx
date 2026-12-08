@@ -19,6 +19,7 @@ export function PracticeReview({
   pieces,
   onError,
   initialSegmentId,
+  initialAnalysisId,
   mode = "session",
   analysisPending = false,
   onOpenAnalysis,
@@ -28,6 +29,7 @@ export function PracticeReview({
   pieces: Piece[];
   onError: (error: unknown) => void;
   initialSegmentId?: string | null;
+  initialAnalysisId?: string;
   mode?: "session" | "analysis";
   analysisPending?: boolean;
   onOpenAnalysis?: (segmentId: string) => void;
@@ -105,9 +107,15 @@ export function PracticeReview({
   useEffect(() => {
     if (selected) onSelectSegment?.(selected);
   }, [selected, onSelectSegment]);
-  const candidate = row
+  const latest = row
     ? latestActivityAnalysis(analyses, session.id, row.id)
     : undefined;
+  const requested = initialAnalysisId
+    ? analyses.find(
+        (item) => item.id === initialAnalysisId && item.segment_id === row?.id,
+      )
+    : undefined;
+  const candidate = requested ?? latest;
   const analysis =
     candidate?.result.segment_snapshot &&
     candidate.result.segment_snapshot.piece_id !== row?.piece_id
@@ -133,6 +141,12 @@ export function PracticeReview({
   );
   return (
     <div className="practice-review">
+      {requested && requested.id !== latest?.id && (
+        <p className="info-box">
+          Showing the saved analysis selected from Progress ·{" "}
+          {new Date(requested.created).toLocaleString()}
+        </p>
+      )}
       {mode === "session" && (
         <div className="button-row">
           <a

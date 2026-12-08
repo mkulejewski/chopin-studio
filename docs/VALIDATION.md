@@ -1,5 +1,14 @@
 # Validation history
 
+## 2026-12-08 — Desktop Progress
+
+- The capped Python suite passed 481 tests. Progress coverage includes MIDI hold and pedal handling, overlaps and recording deletion, local midnight and DST, absent evidence, repeated note occurrences, deduplication, reference history, delayed recall, simulation provenance, self-assessment persistence, and objective/context persistence.
+- Ruff passed for the changed backend, installer and fixture files. A separate repository-wide check reported an existing unused NumPy import in `backend/chopin/audio_enhancement.py`.
+- Two capped backfill runs against the same isolated fixture reported usable estimates for all three saved journals.
+- The capped production frontend build and all 53 frontend unit tests passed. Installed the verified assets into `frontend/dist` while the desktop service was stopped, replaced the entry HTML last, and checked its generated script.
+- Capped headless Chrome passed all four focused Progress cases at 1920×1080 and 820×1180, three Practice regressions at Full HD, and six Learning and fullscreen regressions across the existing Learning viewports.
+- The browser fixtures use synthetic performances analysed by the Linux backend against a reviewed test reference. Hardware, a physical touchscreen, and the personal recording history remain outside this validation.
+
 ## 2026-12-02 — Linux live staff measure advancement
 
 - The capped backend suite passed 466 tests. Synthetic MIDI covered advancement

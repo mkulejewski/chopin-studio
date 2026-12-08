@@ -251,6 +251,7 @@ def analyse_segment(store, segment):
             "alignment": tempo,
             "reference_id": ref["id"],
             "reference_quality": ref["quality"],
+            "reference_edition": ref.get("edition"),
             "voice_velocity": {
                 voice: {"mean": statistics.mean(velocities), "count": len(velocities)}
                 for voice, velocities in voice_velocities.items()

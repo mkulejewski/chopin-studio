@@ -65,6 +65,9 @@ type Props = {
     piece_id?: string;
   } | null;
   setHidden: React.Dispatch<React.SetStateAction<boolean>>;
+  requestedPage?: number;
+  scoreConcealed?: boolean;
+  passageControls?: React.ReactNode;
 };
 
 export function PracticePage({
@@ -96,6 +99,9 @@ export function PracticePage({
   volume,
   command,
   setHidden,
+  requestedPage,
+  scoreConcealed,
+  passageControls,
 }: Props) {
   const contextReady = pieceId !== undefined;
   return (
@@ -127,7 +133,7 @@ export function PracticePage({
               </h2>
               <p>
                 {piece
-                  ? `Frédéric Chopin · Op. ${piece.opus} · ${piece.preferred_edition} edition`
+                  ? `${piece.composer} · ${piece.opus} · ${piece.preferred_edition} edition`
                   : "Record freely. Select a score whenever you like."}
               </p>
             </div>
@@ -137,7 +143,8 @@ export function PracticePage({
             {piece ? "Change piece" : "Choose a piece"}
           </TouchButton>
         </div>
-        {(pieceId === null || piece) && (
+        {passageControls}
+        {!scoreConcealed && (pieceId === null || piece) && (
           <LivePanel
             overlay={hidden || !!scoreFullscreenHost}
             portalTarget={scoreFullscreenHost}
@@ -204,6 +211,8 @@ export function PracticePage({
           </p>
         </div>
         <Score
+          requestedPage={requestedPage}
+          concealed={scoreConcealed}
           onAutoTurnChange={changeAutoTurns}
           onFullscreenHost={setScoreFullscreenHost}
           fullscreenControls={

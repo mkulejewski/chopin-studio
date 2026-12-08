@@ -93,7 +93,7 @@ class AnalysisReader:
         return {}
 
     def current_rows(
-        self, piece_id=None, *, newest_first=False, compact=False, segment_ids=None
+        self, piece_id=None, *, newest_first=False, compact=False, segment_ids=None, historical=False
     ):
         filters = []
         params = []
@@ -119,7 +119,7 @@ class AnalysisReader:
         rows = self.store.query(
             f"""SELECT a.id,a.session_id,a.segment_id,a.version,a.created,{result_column},
             s.start,s.end,s.revision,s.complete,s.discarded,s.piece_id,
-            ps.started,ps.status AS session_status,
+            ps.started,ps.status AS session_status,ps.source AS session_source,s.kind,
             EXISTS(SELECT 1 FROM recording_deletions d WHERE d.segment_id=s.id AND d.scope='recording') AS recording_deleted
             FROM analyses a JOIN segments s ON s.id=a.segment_id JOIN sessions ps ON ps.id=s.session_id
             WHERE s.discarded=0 AND ps.status IN ('saved','imported')"""
@@ -130,10 +130,23 @@ class AnalysisReader:
             params,
         )
         seen = set()
+        current_segments = set()
         for row in rows:
-            if row["segment_id"] in seen:
+            if not historical and row["segment_id"] in seen:
                 continue
             result = json.loads(row["result"])
-            if self.freshness(result, row).current:
-                seen.add(row["segment_id"])
+            key = row["segment_id"]
+            if historical:
+                key = (key, result.get("reference_id"), result.get("reference_revision"))
+                if key in seen:
+                    continue
+            freshness = self.freshness(result, row)
+            if freshness.current and row["segment_id"] not in current_segments:
+                seen.add(key)
+                current_segments.add(row["segment_id"])
                 yield row, result
+            elif (historical and freshness.reference_current is False
+                  and freshness.snapshot_current and freshness.source_eligible
+                  and not freshness.recording_deleted):
+                seen.add(key)
+                yield {**row, "historical_reference": True}, result

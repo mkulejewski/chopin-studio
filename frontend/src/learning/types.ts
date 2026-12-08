@@ -132,6 +132,7 @@ export type LearningProps = {
   settings: Settings;
   onError: (error: unknown) => void;
   onLibrary: () => void;
+  onProgress?: (id: string) => void;
   onPieceChange: (pieceId: string) => void;
   ruleFocus?: { pieceId: string; noteId: string; correction: boolean } | null;
 };

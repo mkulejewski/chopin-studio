@@ -35,14 +35,25 @@ class MidiSimulation:
             self._cancel.clear()
             self.running = True
             with self.recorder.input_lock:
-                if self.recorder.active:
+                marked = self.recorder.active
+                if marked:
                     self.recorder.simulated_recording = True
-            self.recorder.mark('simulation_started', {'source_session': source_session})
-            self._thread = threading.Thread(target=self._run, args=(path, speed),
+                    self.recorder.mark('simulation_started', {'source_session': source_session})
+            self._thread = threading.Thread(target=self._run, args=(path, speed, source_session, marked),
                                             daemon=True, name='midi-simulation')
             self._thread.start()
 
-    def _run(self, path, speed):
+    def _run(self, path, speed, source_session, marked):
+        def deliver(message):
+            nonlocal marked
+            with self.recorder.input_lock:
+                active = self.recorder.active
+                if active and active != marked:
+                    marked = active
+                    self.recorder.simulated_recording = True
+                    self.recorder.mark('simulation_started', {'source_session': source_session})
+                self.recorder.receive_event(MidiEvent(time.monotonic_ns(), message))
+
         try:
             events = journal_events(path) if path else scale_events()
             epoch = time.monotonic()
@@ -51,10 +62,10 @@ class MidiSimulation:
                     continue
                 if self._cancel.wait(max(0, event['t'] / speed - (time.monotonic() - epoch))):
                     break
-                self.recorder.receive_event(MidiEvent(time.monotonic_ns(), event['message']))
+                deliver(event['message'])
             for channel in range(16):
                 message = {'type': 'control_change', 'channel': channel, 'control': 123, 'value': 0, 'time': 0}
-                self.recorder.receive_event(MidiEvent(time.monotonic_ns(), message))
+                deliver(message)
         except Exception:
             log.exception('Simulation failed')
         finally:

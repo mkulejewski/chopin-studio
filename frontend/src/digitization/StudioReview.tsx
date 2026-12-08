@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, json } from "../api";
 import { Engraving } from "./Engraving";
 import { NoteEditor } from "./NoteEditor";
@@ -119,9 +119,11 @@ function notesAtIssue(measure: Element, issue: Issue) {
 }
 export function StudioReview({
   job,
+  initialMeasure,
   openRule,
   fail,
 }: {
+  initialMeasure?: number;
   job: {
     id: string;
     first: number;
@@ -221,6 +223,22 @@ export function StudioReview({
       else if (pagesLinked && index >= 0) setPage(job.first + index);
     }
   }
+  const initialMeasureOpened = useRef(false);
+  useEffect(() => {
+    if (
+      initialMeasureOpened.current ||
+      initialMeasure === undefined ||
+      !measures.length
+    )
+      return;
+    initialMeasureOpened.current = true;
+    const matches = measures.flatMap((measure, index) =>
+      measure.getAttribute("number") === String(initialMeasure)
+        ? [index + 1]
+        : [],
+    );
+    if (matches.length === 1) go(matches[0]);
+  }, [measures, initialMeasure]);
   function showDigitalPage(index: number) {
     setDigitalPage(index);
     const start = (layout.ends[index - 1] ?? 0) + 1;

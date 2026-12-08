@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 import { api, json } from "./api";
+import { TouchButton } from "./TouchButton";
+import { duration } from "./progress/shared";
+import type { PieceTime } from "./types/progress";
 
 import { LearningWorkspace } from "./learning/LearningWorkspace";
 import type { LearningProps, LessonChoice } from "./learning/types";
@@ -8,6 +11,18 @@ export function Learning(props: LearningProps) {
   const [choices, setChoices] = useState<LessonChoice[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [switching, setSwitching] = useState(false);
+  const [time, setTime] = useState<PieceTime>();
+  useEffect(() => {
+    if (!selected || !props.onProgress) return;
+    const controller = new AbortController();
+    setTime(undefined);
+    void api<PieceTime>(`/progress/pieces/${selected}/time`, {
+      signal: controller.signal,
+    })
+      .then(setTime)
+      .catch(() => {});
+    return () => controller.abort();
+  }, [selected]);
   const remember = (pieceId: string) => {
     try {
       localStorage.setItem("chopin-learning-piece", pieceId);
@@ -47,14 +62,30 @@ export function Learning(props: LearningProps) {
     }
   }
   return selected ? (
-    <LearningWorkspace
-      key={selected}
-      {...props}
-      pieceId={selected}
-      choices={choices}
-      switching={switching}
-      onSelect={select}
-    />
+    <>
+      <LearningWorkspace
+        key={selected}
+        {...props}
+        pieceId={selected}
+        choices={choices}
+        switching={switching}
+        onSelect={select}
+      />
+      {props.onProgress && (
+        <section className="content">
+          {time && (
+            <p>
+              {duration(time.recorded_seconds)} recorded ·{" "}
+              {duration(time.focused_seconds)} estimated focused practice for
+              this piece
+            </p>
+          )}
+          <TouchButton onClick={() => props.onProgress?.(selected)}>
+            View piece Progress
+          </TouchButton>
+        </section>
+      )}
+    </>
   ) : (
     <section className="content">
       <p>Loading Learning…</p>

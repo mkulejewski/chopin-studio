@@ -36,7 +36,7 @@ def _supported_context(groups, index):
             and sum(bool(_anchor(g)) for g in after) >= 2)
 
 
-def _timing_flags(groups):
+def timing_intervals(groups):
     intervals = []
     for i, (left, right) in enumerate(zip(groups, groups[1:])):
         if not (_anchor(left) and _anchor(right)):
@@ -45,7 +45,6 @@ def _timing_flags(groups):
         elapsed = right['time']-left['time']
         if beat > 0 and elapsed > 0:
             intervals.append((i, elapsed/beat))
-    flags = []
     by_index = dict(intervals)
     for index, value in intervals:
         # At most eight adjacent score intervals matter; scanning the entire
@@ -56,13 +55,17 @@ def _timing_flags(groups):
         baseline = median(neighbours)
         # Smooth tempo changes and uniformly slower practice are deliberately
         # unflagged. Even an isolated large change may be a fermata or pause.
-        if max(neighbours)/min(neighbours) <= 1.8 and (value/baseline > 4 or value/baseline < .25):
-            group = groups[index+1]
-            flags.append({'group_index': index+1, 'measure': group['measure'], 'time': group['time'],
-                          'severity': 'review', 'reason': 'timing_discontinuity',
-                          'ratio': round(value/baseline, 3),
-                          'explanation': 'Large isolated timing change relative to nearby score beats. Check a pause, fermata, alignment or intentional phrasing before treating it as a rhythm error.'})
-    return flags
+        if max(neighbours)/min(neighbours) <= 1.8:
+            yield index + 1, value / baseline
+
+
+def _timing_flags(groups):
+    return [
+        {'group_index': index, 'measure': groups[index]['measure'], 'time': groups[index]['time'],
+         'severity': 'review', 'reason': 'timing_discontinuity', 'ratio': round(ratio, 3),
+         'explanation': 'Large isolated timing change relative to nearby score beats. Check a pause, fermata, alignment or intentional phrasing before treating it as a rhythm error.'}
+        for index, ratio in timing_intervals(groups) if ratio > 4 or ratio < .25
+    ]
 
 
 def musical_review(groups, reference_quality, alignment_confidence):

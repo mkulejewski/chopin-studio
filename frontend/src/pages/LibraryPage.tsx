@@ -51,6 +51,7 @@ type Props = {
   refresh: () => Promise<void>;
   choose: (p: Piece) => void;
   openEdit: (p: Piece) => void;
+  onProgress: (id: string) => void;
   learningPieceIds: string[];
   certificationPieceIds: string[];
   onCertification: (pieceId: string) => void;
@@ -175,6 +176,7 @@ export function LibraryPage({
   refresh,
   choose,
   openEdit,
+  onProgress,
   learningPieceIds,
   certificationPieceIds,
   onCertification,
@@ -655,6 +657,12 @@ export function LibraryPage({
                           Open in Learning
                         </TouchButton>
                       )}
+                      <TouchButton
+                        className="secondary"
+                        onClick={() => onProgress(p.id)}
+                      >
+                        View Progress
+                      </TouchButton>
                       {(v?.filename ||
                         !!p.omr_jobs ||
                         !!p.musicxml_reference_count ||

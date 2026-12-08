@@ -56,6 +56,8 @@ class Jobs:
                 self.save_analysis(segment,uuid.uuid4().hex)
             from .headphone_audio import mark_reviewed
             mark_reviewed(self.store.root/'sessions'/session_id, files=self.store.files)
+            if self.store.query("SELECT 1 FROM progress_practice_context WHERE session_id=?", (session_id,)):
+                self.store.set_setting('progress_analysis_ready:' + session_id, True)
             return segments
         return self.submit('organisation',action)
 

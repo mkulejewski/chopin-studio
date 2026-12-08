@@ -108,6 +108,15 @@ class ObjectiveRequest(BaseModel):
     last_measure: int | None = Field(default=None, ge=0)
     completed: bool = False
     revision: int = 1
+    description: str | None = Field(default=None, max_length=4000)
+    target: str | None = Field(default=None, max_length=1000)
+    baseline: str | None = Field(default=None, max_length=1000)
+    observation: str | None = Field(default=None, max_length=2000)
+    milestone: str | None = Field(default=None, max_length=2000)
+    assessment: str | None = Field(default=None, max_length=2000)
+    state: Literal["active", "improving", "on_hold", "achieved", "needs_reassessment"] | None = None
+    linked_pieces: list[str] | None = Field(default=None, max_length=50)
+    problem_id: str | None = Field(default=None, max_length=64)
 
 
 class ProblemTime(BaseModel):

@@ -10,7 +10,10 @@ from .learning_definition import BUNDLES, HAND_LABELS, HANDS, stages
 from .learning_profiles import load_profile
 from .learning_transfer import chunk_flags
 from .platform.files import staging_path
-from .progress import piece_time
+from .analysis_selection import AnalysisReader
+from .practice_time import PracticeTime
+from .progress_problems import problem_history
+from .progress_recall import retention_history
 
 REPERTOIRE_INTENTS = {'Maintaining', 'Resting', 'Review'}
 FUTURE_INTENTS = {'Next', 'Planned', 'Dream'}
@@ -48,6 +51,8 @@ def _learning_evidence(store, piece_id):
 def write_summary(store):
     """Replace the previous summary using saved data and current evidence."""
     personal, other = [], []
+    time = PracticeTime(store)
+    reader = AnalysisReader(store)
     pieces = store.query("""SELECT id, composer, title, opus, musical_key, intent,
         practice_status, mastery, forgotten, notes FROM pieces ORDER BY composer, title, opus, id""")
     for piece in pieces:
@@ -74,10 +79,14 @@ def write_summary(store):
             details.append(f"self-assessed {piece['mastery']:g}/3")
         if piece['forgotten']:
             details.append('largely forgotten')
-        seconds = piece_time(store, piece_id)
-        if seconds:
-            minutes = seconds / 60
+        accounting = time.summary(piece_id)
+        if accounting["recorded_seconds"]:
+            minutes = accounting["recorded_seconds"] / 60
             details.append(f'{minutes:.1f} min recorded' if minutes >= .1 else '<0.1 min recorded')
+        if accounting["focused_seconds"] is not None:
+            details.append(f'{accounting["focused_seconds"] / 60:.1f} min estimated focused')
+        if accounting["manual_seconds"]:
+            details.append(f'{accounting["manual_seconds"] / 60:.1f} min manually logged')
         entry = [f"- **{label}** · {' · '.join(details)}"]
         if notes:
             entry.append(f'  - Notes · {_text(notes)}')
@@ -95,6 +104,24 @@ def write_summary(store):
         if whole:
             level = whole['assessment']['piece_level']
             entry.append(f"  - Whole-piece technical pitch level ({whole['performed'][:10]}) · {level}")
+        active = []
+        resolved = []
+        for problem in problem_history(store, piece_id, reader.current_rows(piece_id), accounting=time):
+            label = f'm. {problem["measure"]} {_text(problem["description"])} ({problem["errors"]}/{problem["opportunities"] or "?"} assessed)'
+            if problem["state"] in {"provisionally_resolved", "resolved_by_user"}:
+                resolved.append(label)
+            elif problem["state"] in {"recurring", "confirmed", "under_practice", "improving", "reappeared"}:
+                active.append(label)
+        if active:
+            entry.append("  - Current problems · " + " · ".join(active[:3]))
+        if resolved:
+            entry.append("  - Resolved problems · " + " · ".join(resolved[:3]))
+        recall = [item for item in retention_history(store, piece_id, accounting=time) if item["current"]]
+        if recall:
+            entry.append(f'  - Recall · {sum(item["passes"] for item in recall)} automatic passes · {sum(item["review_due"] for item in recall)} ranges due')
+        objectives = store.query("SELECT title FROM practice_objectives WHERE piece_id=? AND completed=0 ORDER BY created", (piece_id,))
+        if objectives:
+            entry.append("  - Open objectives · " + " · ".join(_text(item["title"]) for item in objectives[:4]))
         (personal if self_assessed else other).extend(entry + learning)
 
     lines = ['# My repertoire', '', f'Updated {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC.',

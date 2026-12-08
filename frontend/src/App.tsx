@@ -9,7 +9,6 @@ import {
   LockKeyhole,
   Maximize,
   Minimize,
-  Music2,
   Piano,
   Power,
   Settings as SettingsIcon,
@@ -19,7 +18,15 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Learning } from "./Learning";
-import { ProgressHistory } from "./ProgressHistory";
+import { ProgressHistory, type ProgressLocation } from "./ProgressHistory";
+import {
+  PassagePractice,
+  SelfRecall,
+  type RecallTarget,
+} from "./progress/PassagePractice";
+import type { PracticeTarget } from "./types/progress";
+import type { CopyReview } from "./digitization/DigitalCopies";
+import { DigitalStudio } from "./digitization/DigitalStudio";
 import { TouchButton } from "./TouchButton";
 import { VoiceControl } from "./VoiceControl";
 import {
@@ -32,7 +39,6 @@ import {
   type Settings,
   type Volume,
 } from "./api";
-import { Metric } from "./components/AppPrimitives";
 import { AppDialogs } from "./dialogs/AppDialogs";
 import { AnalysisPage } from "./pages/AnalysisPage";
 import { LibraryPage } from "./pages/LibraryPage";
@@ -64,6 +70,21 @@ const nav = [
   { name: "Progress", icon: Sprout },
 ];
 export function App() {
+  const [progressLocation, setProgressLocation] = useState<ProgressLocation>(
+    {},
+  );
+  const [passageTarget, setPassageTarget] = useState<PracticeTarget | null>(
+    null,
+  );
+  const [recallTarget, setRecallTarget] = useState<RecallTarget | null>(null);
+  const [recallRevealed, setRecallRevealed] = useState(false);
+  const [requestedPage, setRequestedPage] = useState<number>();
+  const [targetSession, setTargetSession] = useState<string | null>(null);
+  const [progressScore, setProgressScore] = useState<{
+    piece: Piece;
+    review?: CopyReview;
+    measure: number;
+  } | null>(null);
   const [sessionGroup, setSessionGroup] = useState<string | null>(null);
   const [cleanupOpen, setCleanupOpen] = useState(false);
   const [recordMidi, setRecordMidi] = useState(true);
@@ -78,6 +99,7 @@ export function App() {
     back: string;
   } | null>(null);
   const [reviewSegment, setReviewSegment] = useState<string | null>(null);
+  const [reviewAnalysis, setReviewAnalysis] = useState<string>();
   const [learningPieceId, setLearningPieceId] = useState(
     localStorage.getItem("chopin-learning-piece") || "e25-1",
   );
@@ -378,7 +400,10 @@ export function App() {
       const list = await api<Session[]>("/sessions");
       setSelectedSession(list.find((s) => s.id === result.id) || null);
       setSummary(null);
-      setTab("Sessions");
+      if (passageTarget) {
+        setTargetSession(result.id);
+        setTab("Practice");
+      } else setTab("Sessions");
       setNotice(
         list.find((s) => s.id === result.id)?.status === "incomplete"
           ? "Session saved with capture issues. Review the recording error and retained files."
@@ -396,6 +421,12 @@ export function App() {
       setService("stopping");
     });
   const choose = (p: Piece) => {
+    if (p.id !== pieceId) {
+      setPassageTarget(null);
+      setRecallTarget(null);
+      setRequestedPage(undefined);
+      setTargetSession(null);
+    }
     setPieceId(p.id);
     localStorage.setItem("chopin-piece", p.id);
     setTab("Practice");
@@ -411,6 +442,10 @@ export function App() {
     setSettings(next);
   };
   const clearScore = () => {
+    setPassageTarget(null);
+    setRecallTarget(null);
+    setRequestedPage(undefined);
+    setTargetSession(null);
     setPieceId(null);
     localStorage.removeItem("chopin-piece");
     setAutomaticCommand(null);
@@ -420,8 +455,10 @@ export function App() {
     s: Session,
     target = "Sessions",
     segmentId: string | null = null,
+    analysisId?: string,
   ) => {
     setReviewSegment(segmentId);
+    setReviewAnalysis(analysisId);
     setSelectedSession(s);
     setSummary(null);
     setTab(target);
@@ -429,6 +466,43 @@ export function App() {
       setSummary(await api<SessionSummary>(`/sessions/${s.id}/summary`)),
     );
   };
+  useEffect(() => {
+    if (!status?.active || status.certification_piece_id || tab === "Learning")
+      return;
+    const target = passageTarget?.piece_id === pieceId ? passageTarget : null;
+    // The recorder owns the timestamp. Browsing away from Practice keeps its
+    // selected context until the piece or passage changes.
+    void api("/progress/context", json("PUT", target)).catch(fail);
+  }, [status?.active, status?.certification_piece_id, passageTarget, pieceId]);
+
+  function openPracticeRange(id: string, first: number) {
+    const selected = pieces.find((p) => p.id === id);
+    if (!selected) return;
+    choose(selected);
+    setRequestedPage(undefined);
+    void api<{ measure: number; pdf_page: number }[]>(`/pieces/${id}/pages`)
+      .then((mapping) => {
+        const match = [...mapping]
+          .sort((a, b) => b.measure - a.measure)
+          .find((row) => row.measure <= first);
+        if (match) setRequestedPage(match.pdf_page);
+      })
+      .catch(fail);
+  }
+
+  function progressForPiece(id: string) {
+    setProgressLocation({ pieceId: id });
+    setTab("Progress");
+  }
+
+  function openProgressAnalysis(
+    sessionId: string,
+    segmentId: string,
+    analysisId?: string,
+  ) {
+    const session = sessions.find((row) => row.id === sessionId);
+    if (session) void inspect(session, "Analysis", segmentId, analysisId);
+  }
   const fullscreen = () => {
     if (document.fullscreenElement) void document.exitFullscreen().catch(fail);
     else
@@ -454,7 +528,6 @@ export function App() {
   const practiceSessions = sessions.filter((s) => s.source !== "learning");
   const analysisSession =
     selectedSession?.source !== "learning" ? selectedSession : null;
-  const total = sessions.reduce((sum, s) => sum + s.duration, 0);
 
   if (service !== "running")
     return (
@@ -660,6 +733,33 @@ export function App() {
             volume={volume}
             command={command}
             setHidden={setHidden}
+            requestedPage={requestedPage}
+            scoreConcealed={!!recallTarget && !recallRevealed}
+            passageControls={
+              recallTarget ? (
+                <SelfRecall
+                  key={recallTarget.pieceId}
+                  target={recallTarget}
+                  revealed={recallRevealed}
+                  reveal={setRecallRevealed}
+                  close={() => setRecallTarget(null)}
+                  fail={fail}
+                />
+              ) : passageTarget ? (
+                <PassagePractice
+                  key={passageTarget.problem_id || passageTarget.piece_id}
+                  target={passageTarget}
+                  lastSession={targetSession}
+                  inspect={openProgressAnalysis}
+                  update={(value) => {
+                    setPassageTarget(value);
+                    if (value)
+                      openPracticeRange(value.piece_id, value.first_measure);
+                    else setRequestedPage(undefined);
+                  }}
+                />
+              ) : null
+            }
           />
         ) : tab === "Score certification" && certificationPiece ? (
           <ScoreCertificationPage
@@ -673,6 +773,31 @@ export function App() {
             onBack={() => setTab(certification?.back ?? "Library")}
             onLibrary={showScoreLibrary}
           />
+        ) : tab === "Reference evidence" && progressScore ? (
+          <DigitalStudio
+            piece={progressScore.piece}
+            volumes={volumes}
+            initialReview={progressScore.review}
+            initialMeasure={progressScore.measure}
+            backLabel="Back to Progress"
+            back={() => setTab("Progress")}
+            openRule={(noteId, correction) =>
+              void run(async () => {
+                await api(
+                  "/learning/selection",
+                  json("POST", { piece_id: progressScore.piece.id }),
+                );
+                setLearningPieceId(progressScore.piece.id);
+                setLearningRule({
+                  pieceId: progressScore.piece.id,
+                  noteId,
+                  correction,
+                });
+                setTab("Learning");
+              })
+            }
+            fail={fail}
+          />
         ) : tab === "Learning" ? (
           <Learning
             onPieceChange={setLearningPieceId}
@@ -682,6 +807,7 @@ export function App() {
             settings={settings}
             onError={fail}
             onLibrary={showScoreLibrary}
+            onProgress={progressForPiece}
           />
         ) : tab === "Library" ? (
           <LibraryPage
@@ -702,6 +828,7 @@ export function App() {
             refresh={refresh}
             choose={choose}
             openEdit={openEdit}
+            onProgress={progressForPiece}
             learningPieceIds={lessons
               .filter(
                 (lesson) =>
@@ -770,71 +897,59 @@ export function App() {
             busy={busy}
             pieces={pieces}
             reviewSegment={reviewSegment}
+            reviewAnalysis={reviewAnalysis}
           />
         ) : (
-          <section className="content">
-            <div className="page-heading">
-              <div>
-                <span className="eyebrow">BUILT ONE SESSION AT A TIME</span>
-                <h1>A practice worth returning to.</h1>
-                <p>Your history, without a single score for musical quality.</p>
-              </div>
-            </div>
-            <div className="metric-grid">
-              <Metric
-                label="Saved sessions"
-                value={sessions.length.toString()}
-              />
-              <Metric label="Total recorded time" value={clock(total)} />
-              <Metric
-                label="Pieces currently learning"
-                value={pieces
-                  .filter((p) => p.practice_status === "Learning")
-                  .length.toString()}
-              />
-            </div>
-            <div className="section-heading">
-              <h2>On your music stand</h2>
-              <p>
-                Mark pieces as Learning in the library. Attributed practice time
-                appears after activities are matched or manually identified.
-              </p>
-            </div>
-            <ProgressHistory onError={fail} />
-            <div className="learning-list">
-              {pieces
-                .filter((p) => p.practice_status === "Learning" || p.favourite)
-                .map((p) => (
-                  <TouchButton
-                    className="session-row"
-                    key={p.id}
-                    onClick={() => choose(p)}
-                  >
-                    <Music2 />
-                    <div>
-                      <h3>
-                        {p.title} in {p.musical_key}
-                      </h3>
-                      <p>
-                        Op. {p.opus} · {p.practice_status}
-                      </p>
-                    </div>
-                    <ChevronRight />
-                  </TouchButton>
-                ))}
-            </div>
-            {!pieces.some(
-              (p) => p.practice_status === "Learning" || p.favourite,
-            ) && (
-              <TouchButton
-                className="primary"
-                onClick={() => setTab("Library")}
-              >
-                Explore your repertoire
-                <ChevronRight size={18} />
-              </TouchButton>
-            )}
-          </section>
+          <ProgressHistory
+            onError={fail}
+            location={progressLocation}
+            navigate={setProgressLocation}
+            links={{
+              practise: (target) => {
+                openPracticeRange(target.piece_id, target.first_measure);
+                setPassageTarget(target);
+                setRecallTarget(null);
+                setTargetSession(null);
+              },
+              recall: (id, range) => {
+                openPracticeRange(id, range?.[0] ?? 0);
+                setPassageTarget(null);
+                setRecallRevealed(false);
+                setRecallTarget({ pieceId: id, range });
+              },
+              canLearn: (id) => lessons.some((item) => item.piece_id === id),
+              learning: (id) =>
+                void run(async () => {
+                  await api(
+                    "/learning/selection",
+                    json("POST", { piece_id: id }),
+                  );
+                  setLearningPieceId(id);
+                  setTab("Learning");
+                }),
+              analysis: openProgressAnalysis,
+              reference: (id, referenceId, measure) =>
+                void run(async () => {
+                  const selected = pieces.find((p) => p.id === id);
+                  if (!selected) return;
+                  let review: CopyReview | undefined;
+                  if (referenceId) {
+                    try {
+                      review = await api<CopyReview>(
+                        `/digital-studio/copies/${encodeURIComponent(referenceId)}`,
+                        { method: "POST" },
+                      );
+                    } catch {
+                      setNotice(
+                        "The original review could not be opened. Choose an available copy in Digital Score Studio.",
+                      );
+                    }
+                  }
+                  setProgressScore({ piece: selected, review, measure });
+                  setTab("Reference evidence");
+                }),
+            }}
+          />
         )}
       </main>
       {hidden && tab === "Practice" && (

@@ -192,7 +192,7 @@ order above is unchanged):
 - [ ] Extend expanding backward review to other Learning pieces, respecting their section order and connection strategies.
 
 - [ ] Add random-start scheduling and generally editable connection strategies. Heroic already uses independent sections, backward coda acquisition and explicit transition drills.
-- [ ] Add scheduled delayed-retention assignments and adaptive spaced review. Progress now shows unassisted recall-test history and a fixed seven-day review reminder; it does not schedule tests.
+- [ ] Extend the adaptive recall queue to randomized entry points, learned connections and independently reviewed digital scores outside authored lessons. Linux Progress already shows evidence-based due dates and separate self-assessed recall.
 - [ ] Suggest review after time away and offer configurable gap-based review startup. Startup already selects learned-prefix review after a backend restart when learned chunks exist, without starting capture; there is no elapsed-gap scheduler or opt-in setting for that behavior.
 - [ ] Suggest adaptive chunk splits and workloads rather than relying on manual chunk editing.
 - [ ] Automatically segment failed repetitions. Manual Finish, Restart take and middle-pedal repeat already exist.
@@ -338,3 +338,13 @@ Digital Score Studio supports versioned measure edits, adjacent measure splits a
 - [x] Engrave full pages in Digital Score Studio, preserve note selection across measures, and handle the nearly zero layout spacing that blocked the Nocturne Op. 15 No. 1 candidate.
 
 - [x] Discover user-local OCR installations and document a separate private audit workspace. [Engine setup](OMR_ENGINE_SETUP.md) · [Audit workspace](DIGITAL_SCORE_STUDIO.md#resuming-the-isolated-catalogue-audit)
+
+## Linux Progress workspace
+
+- [x] Add journal-derived time estimates, manual time, local date ranges and dated exports.
+- [x] Add per-piece development, occurrence-specific problem exposure, context-sensitive resolution, score review links, and targeted Practice entry.
+- [x] Record personal assessment edits, objective observations and cross-piece links, adaptive recall due dates, and configurable Practice Suggestions.
+- [ ] Extend automatic problem detection to reliable articulation, pedal and written dynamic targets, and improve ornaments and alternate repeat paths.
+- [x] Save user-defined multi-problem passage groups. Link uniquely matching local occurrences across compatible reference revisions.
+- [ ] Add richer automatic passage grouping, broader reference-revision reconciliation and explicit manual attempt markers.
+- [ ] Extend compact Android Progress summaries and consider a user-controlled Home Assistant integration.

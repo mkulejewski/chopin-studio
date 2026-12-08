@@ -1,8 +1,8 @@
 """Current measure evidence and recall history, separate from personal mastery."""
 import json
-import hashlib
 from collections import defaultdict
-from datetime import datetime, timezone
+from .practice_time import PracticeTime
+from .progress_recall import retention_history
 
 
 def current_analyses(store, piece_id):
@@ -37,40 +37,23 @@ def piece_progress(store, piece_id, now=None, *, current=None):
             if key[0] is not None:
                 mistakes[(result.get('reference_id'), *key,result.get('reference_revision'))].append({'date': row['started'], 'segment_id': row['segment_id'], 'trusted': passage.get('trusted', False)})
     for item in measures.values(): item['history']=item['history'][-12:]
-    recall = {}
-    now = now or datetime.now(timezone.utc)
-    for row in store.query("SELECT * FROM learning_attempts WHERE piece_id=? AND status='evaluated' ORDER BY created,id", (piece_id,)):
-        target = json.loads(row['target']); result = json.loads(row['result'] or '{}')
-        if target.get('kind') not in ('hidden', 'review') or result.get('aborted') or result.get('assisted'): continue
-        if not result.get('capture_ok') or result.get('uncertain'): continue
-        rules=hashlib.sha256(json.dumps(target.get('variants',[]),sort_keys=True).encode()).hexdigest()[:12]
-        key = (row['revision'], target['start'], target['end'], target.get('hand','both'),rules)
-        item = recall.setdefault(key, {'revision': key[0], 'first_measure': key[1], 'last_measure': key[2], 'hand': key[3], 'note_rules': key[4], 'manual_recollections': 0, 'tests': 0, 'passes': 0, 'last_pass': None})
-        item['tests'] += 1; item['passes'] += bool(result.get('passed'))
-        item['manual_recollections'] += bool(result.get('manual_accepted'))
-        item['last_manual_accepted'] = bool(result.get('manual_accepted'))
-        item['last_test'] = row['created']; item['last_passed'] = bool(result.get('passed'))
-        if result.get('passed'):
-            try:
-                gap = (datetime.fromisoformat(row['created'])-datetime.fromisoformat(item['last_pass'])).total_seconds()/86400 if item['last_pass'] else None
-                if gap is not None: item['longest_successful_gap_days'] = max(item.get('longest_successful_gap_days',0),round(gap,1))
-            except ValueError: pass
-            item['last_pass'] = row['created']
-    for item in recall.values():
-        try:
-            date = datetime.fromisoformat(item['last_test'].replace('Z','+00:00'))
-            item['days_since_test'] = max(0, (now-date.replace(tzinfo=date.tzinfo or timezone.utc)).days)
-        except ValueError: item['days_since_test'] = None
-        item['review_due'] = not (item['last_passed'] or item['last_manual_accepted']) or item['days_since_test'] is None or item['days_since_test'] >= 7
-    objectives = store.query('SELECT * FROM practice_objectives WHERE piece_id=? ORDER BY completed,created', (piece_id,))
+    objectives = store.query('''SELECT * FROM practice_objectives WHERE piece_id=? OR
+        id IN (SELECT objective_id FROM progress_objective_links WHERE piece_id=?) ORDER BY completed,created''', (piece_id,piece_id))
     for obj in objectives:
         # Union overlapping manual attributions; timeline edits clip stale ranges.
         spans = defaultdict(list)
+        obj['details'] = json.loads(obj['details'])
+        obj['linked_pieces'] = [r['piece_id'] for r in store.query(
+            'SELECT piece_id FROM progress_objective_links WHERE objective_id=? ORDER BY piece_id',(obj['id'],))]
+        obj['history'] = store.query('SELECT changed,state,details FROM progress_objective_history WHERE objective_id=? ORDER BY id',(obj['id'],))
+        for entry in obj['history']:
+            entry['details'] = json.loads(entry['details'])
         obj['attributions'] = store.query('SELECT * FROM practice_problem_time WHERE objective_id=? ORDER BY created',(obj['id'],))
         for span in store.query('''SELECT t.*,s.start AS segment_start,s.end AS segment_end FROM practice_problem_time t
           JOIN segments s ON s.session_id=t.session_id JOIN sessions ps ON ps.id=s.session_id
-          WHERE t.objective_id=? AND s.discarded=0 AND s.piece_id=? AND ps.status IN ('saved','imported','recovered','incomplete')
-          AND NOT EXISTS(SELECT 1 FROM recording_deletions d WHERE d.segment_id=s.id AND d.scope='recording')''', (obj['id'],piece_id)):
+          WHERE t.objective_id=? AND s.discarded=0 AND (s.piece_id=? OR EXISTS(
+          SELECT 1 FROM progress_objective_links l WHERE l.objective_id=t.objective_id AND l.piece_id=s.piece_id)) AND ps.status IN ('saved','imported','recovered','incomplete')
+          AND NOT EXISTS(SELECT 1 FROM recording_deletions d WHERE d.segment_id=s.id AND d.scope='recording')''', (obj['id'],obj['piece_id'])):
             start=max(span['start'],span['segment_start']); end=min(span['end'],span['segment_end'])
             if end>start: spans[span['session_id']].append((start,end))
         seconds = 0
@@ -81,26 +64,12 @@ def piece_progress(store, piece_id, now=None, *, current=None):
         obj['seconds'] = seconds
     return {'measures': list(measures.values()),
             'recurring_mistakes': [{'reference_id': k[0], 'reference_revision':k[4], 'measure': k[1], 'kind': k[2], 'pitch': k[3], 'attempts': len(v), 'history': v[-12:]} for k,v in mistakes.items() if len(v)>=2],
-            'retention': list(recall.values()), 'objectives': objectives,
-            'notice': 'Measure time estimates omit gaps over eight seconds. Recurring differences are review candidates, not confirmed errors. Recall records are revision/hand specific, with a seven-day review reminder; no decay probability is inferred. Problem time is explicitly attributed and may overlap other objectives.'}
+            'retention': retention_history(store, piece_id, now=now), 'objectives': objectives,
+            'notice': 'Measure time estimates omit gaps over eight seconds. Recurring differences are review candidates, not confirmed errors. Recall records are revision and hand specific. Problem time is explicitly attributed and may overlap other objectives.'}
 
 
 def piece_time(store, piece_id):
-    """Union Practice intervals and Learning sessions, once per source session."""
-    spans=defaultdict(list)
-    for row in store.query("""SELECT s.session_id,s.start,s.end FROM segments s JOIN sessions ps ON ps.id=s.session_id
-      WHERE s.piece_id=? AND s.discarded=0 AND ps.status IN ('saved','imported','recovered','incomplete')
-      AND NOT EXISTS(SELECT 1 FROM recording_deletions d WHERE d.segment_id=s.id AND d.scope='recording')""",(piece_id,)):
-        spans[row['session_id']].append((row['start'],row['end']))
-    for row in store.query("""SELECT DISTINCT ps.id,ps.duration FROM sessions ps JOIN learning_attempts a ON a.session_id=ps.id
-      WHERE a.piece_id=? AND ps.status IN ('saved','imported','recovered','incomplete')""",(piece_id,)):
-        spans[row['id']].append((0,row['duration']))
-    total=0
-    for ranges in spans.values():
-        edge=0
-        for start,end in sorted(ranges):
-            total+=max(0,end-max(start,edge));edge=max(edge,end)
-    return total
+    return PracticeTime(store).summary(piece_id)["recorded_seconds"]
 
 
 def progress_overview(store):
@@ -110,12 +79,14 @@ def progress_overview(store):
     rows = store.query("SELECT p.id,p.title,p.genre,p.opus,p.mastery,p.intent,p.liking,p.forgotten,COUNT(s.id) AS attempts,SUM(CASE WHEN s.discarded=0 THEN s.end-s.start ELSE 0 END) AS seconds,SUM(s.complete) AS complete,MAX(ps.started) AS last_practised FROM pieces p LEFT JOIN segments s ON s.piece_id=p.id AND NOT EXISTS(SELECT 1 FROM recording_deletions d WHERE d.segment_id=s.id AND d.scope='recording') LEFT JOIN sessions ps ON ps.id=s.session_id GROUP BY p.id ORDER BY seconds DESC")
     reader = AnalysisReader(store)
     result = []
+    accounting = PracticeTime(store)
     for row in rows:
         # Hold one piece's evidence at a time. Large histories still materialize
         # per-piece results as before; no process-wide catalogue cache is added.
         current = list(reader.current_rows(row['id']))
         newest = sorted(current, key=lambda item: (item[0]['started'], item[0]['start'], item[0]['created'], item[0]['id']), reverse=True)
-        result.append({**row, 'seconds': piece_time(store, row['id']),
+        time = accounting.summary(row['id'])
+        result.append({**row, **time, 'seconds': time['recorded_seconds'],
                        'machine': piece_assessment(store, row['id'], current=newest),
                        'practice': piece_progress(store, row['id'], current=current)})
     return result

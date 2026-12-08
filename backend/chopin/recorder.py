@@ -121,12 +121,12 @@ class Recorder:
             try:
                 # Open the journal before declaring a recording active.
                 self.journal = (folder / 'events.jsonl').open('x', buffering=1)
-                self.journal.write(json.dumps({'kind': 'start', 't': 0, 'started': now.isoformat(), 'version': 1, 'midi_enabled': midi_enabled, 'microphone_enabled': microphone_enabled}) + '\n')
+                self.journal.write(json.dumps({'kind': 'start', 't': 0, 'started': now.isoformat(), 'version': 1, 'midi_enabled': midi_enabled, 'microphone_enabled': microphone_enabled, 'simulated': simulated}) + '\n')
                 self.store.files.sync(self.journal)
                 self.store.files.sync_directory(folder)
                 self.store.files.sync_directory(folder.parent)
                 self.store.execute('INSERT INTO sessions(id,name,started,status,source) VALUES(?,?,?,?,?)',
-                                   (ident, name, now.isoformat(), 'recording', source))
+                                   (ident, name, now.isoformat(), 'recording', 'simulation' if simulated else source))
             except Exception:
                 if hasattr(self, 'journal') and not self.journal.closed:
                     self.journal.close()

@@ -86,11 +86,22 @@ class Learning:
 
     def mark_chunk(self, index, learnt):
         with self.lock:
-            mark(self.profile_store, self.lesson(), self.profile(), index, learnt)
+            profile = self.profile()
+            affected_review = False
+            target = self.review_target or {}
+            target = target.get('review_full_target', target)
+            if not learnt and target.get('review_mode') in ('learned-passage', 'learned-passages'):
+                if 0 <= index < len(profile['chunks']):
+                    chunk_start = profile['chunks'][index]['start']
+                    affected_review = any(start <= chunk_start <= end for start, end in (
+                        [target['start'], target['end']], *target.get('review_remaining', [])))
+                if affected_review and self.active:
+                    raise ValueError('Pause the review before marking a chunk in its passages unlearnt.')
+            mark(self.profile_store, self.lesson(), profile, index, learnt)
             snapshot = self.snapshot()
             if (self.desktop_plan and not learnt and not self.active
                     and (self.review_target or self.pending)
-                    and (snapshot['learning_target'] or {}).get('relearning')):
+                    and (affected_review or (snapshot['learning_target'] or {}).get('relearning'))):
                 self.review_target = None
                 self.pending = None
                 return self.snapshot()
@@ -155,22 +166,26 @@ class Learning:
     def _nocturne_reviews(self):
         return self.desktop_plan and self.piece_id == 'n15-1'
 
-    def _learned_passage_review(self, profile, learned):
+    @staticmethod
+    def _learned_passages(chunks, learned):
         spans = []
-        for index, chunk in enumerate(profile['chunks']):
+        for index, chunk in enumerate(chunks):
             if index not in learned:
                 continue
             if spans and spans[-1][1] + 1 == chunk['start']:
                 spans[-1][1] = chunk['end']
             else:
                 spans.append([chunk['start'], chunk['end']])
-        return self._passage_review_assignment(profile, spans) if spans else None
+        return spans
 
-    def _passage_review_assignment(self, profile, spans):
+    def _passage_review_assignment(self, profile, spans, mode, passage_number=1):
         (start, end), *remaining = spans
-        return {**self.review_assignment(profile, start, end),
-                'focus': 'Recall this learned passage. Unlearned measures are skipped.',
-                'review_mode': 'learned-passages', 'review_remaining': remaining}
+        target = self.review_assignment(profile, start, end)
+        target.update(id=f"{target['id']}:{mode}", focus='Recall this connected learned passage.', review_mode=mode)
+        if mode == 'learned-passages':
+            target.update(review_remaining=remaining, passage_number=passage_number,
+                          passage_count=passage_number + len(remaining))
+        return target
 
     def snapshot(self):
         with self.lock:
@@ -207,17 +222,17 @@ class Learning:
                 elif not self._nocturne_reviews():
                     current_start = min(current_start, learned_start if learned_start is not None else current_start)
                     current_end = max(current_end, learned_end or current_end)
-            passage_review = self._learned_passage_review(profile, learned) if self._nocturne_reviews() else None
-            if passage_review and learned_end is None:
-                learned_start, learned_end = passage_review['start'], passage_review['end']
+            passages = self._learned_passages(profile['chunks'], learned) if self.desktop_plan else []
+            if self._nocturne_reviews() and passages and learned_end is None:
+                learned_start, learned_end = passages[0]
             ready, source_notice = self.source_status()
             if self.initial_view:
                 self.initial_view = False
                 if learning_target and learning_target.get('relearning'):
                     self.review_target = None
                 elif self._nocturne_reviews():
-                    if ready:
-                        self.review_target = passage_review
+                    if ready and passages:
+                        self.review_target = self._passage_review_assignment(profile, passages, 'learned-passages')
                 elif learned_end is not None:
                     self.review_target = self.review_assignment(profile, learned_start, learned_end)
             target = self.review_target or learning_target
@@ -237,7 +252,8 @@ class Learning:
                     'profile': profile, 'manual_chunks': manual_chunks, 'stages': sequence, 'automatic_ready': self.automatic_ready(), 'target': target, 'learning_target': learning_target, 'ready': ready,
                     'review': {'active': self.review_target is not None, 'learned_start': learned_start, 'learned_end': learned_end,
                                'current_start': current_start if independent else bundle['measures'][0]['number'],
-                               'current_end': current_end},
+                               'current_end': current_end,
+                               **({'learned_passages': passages} if self.desktop_plan else {})},
                     'source_notice': source_notice, 'active': self.active,
                     'pending_at': self.pending, 'history': history, 'controller_error': self.error,
                     'progress': {'completed': profile['stage_index'], 'total': len(sequence)},
@@ -317,17 +333,36 @@ class Learning:
             return time.time() + REVIEW_PAUSE_SECONDS
         return None
 
-    def review(self, include_current=False, chunk_index=None, mode='standard'):
+    def review(self, include_current=False, chunk_index=None, mode='standard', passage_start=None):
         with self.lock:
             if self.active and chunk_index is None:
                 raise ValueError('Finish or pause the current take before starting review.')
-            if mode not in ('standard', 'expanding'):
+            if mode not in ('standard', 'expanding', 'learned-passage', 'learned-passages'):
                 raise ValueError('Unknown review mode.')
             if mode == 'expanding' and (self.piece_id != 'e25-1' or include_current or chunk_index is not None):
                 raise ValueError('Expanding review supports only learned Aeolian Harp chunks.')
+            if (mode == 'learned-passage') != (passage_start is not None):
+                raise ValueError('Choose the start of one learned passage for a connected review.')
+            if mode in ('learned-passage', 'learned-passages') and (
+                    not self.desktop_plan or include_current or chunk_index is not None):
+                raise ValueError('Passage reviews use only learned chunks in Linux Learning.')
             snap = self.snapshot()
             if not snap['ready']:
                 raise ValueError(snap['source_notice'])
+            profile = snap['profile']
+            if mode == 'standard' and self._nocturne_reviews() and chunk_index is None and not include_current:
+                mode = 'learned-passages'
+            if mode in ('learned-passage', 'learned-passages'):
+                if self.recorder.active:
+                    raise ValueError('A recording is already active. Finish it before starting Learning.')
+                passages = snap['review']['learned_passages']
+                if passage_start is not None:
+                    passages = [span for span in passages if span[0] == passage_start]
+                if not passages:
+                    raise ValueError('No matching learned passage. Choose one of the currently learned ranges.')
+                self.review_target = self._passage_review_assignment(profile, passages, mode)
+                self.pending = None
+                return self.start()
             start = snap['review']['current_start'] if include_current else snap['review']['learned_start']
             end = snap['review']['current_end'] if include_current else snap['review']['learned_end']
             if chunk_index is not None:
@@ -346,14 +381,11 @@ class Learning:
             if self.active:
                 self.finish(aborted=True, preserve_streak=True)
             self.pending = None
-            self.review_target = self.review_assignment(snap['profile'], start, end, chunk_index)
-            if self._nocturne_reviews() and chunk_index is None and not include_current:
-                learned = {i for i, flag in enumerate(snap['manual_chunks']) if flag['learnt']}
-                self.review_target = self._learned_passage_review(snap['profile'], learned)
+            self.review_target = self.review_assignment(profile, start, end, chunk_index)
             if mode == 'expanding':
-                chunks = [dict(start=c['start'], end=c['end']) for c in snap['profile']['chunks']
+                chunks = [dict(start=c['start'], end=c['end']) for c in profile['chunks']
                           if c['start'] >= start and c['end'] <= end]
-                self.review_target = self.expanding_assignment(snap['profile'], chunks, 2)
+                self.review_target = self.expanding_assignment(profile, chunks, 2)
             return self.start()
 
     def leave_review(self):
@@ -370,13 +402,21 @@ class Learning:
             snap = self.snapshot()
             if not snap['ready']:
                 raise ValueError(snap['source_notice'])
-            if not snap['target']:
+            assignment = snap['target']
+            if not assignment:
                 raise ValueError('All lesson stages are complete. Restart the lesson to review it.')
             if self.active or self.recorder.active:
                 raise ValueError('A recording is already active. Finish it before starting Learning.')
+            passage = assignment.get('review_full_target', assignment)
+            if passage.get('review_mode') in ('learned-passage', 'learned-passages'):
+                if passage.get('review_complete'):
+                    raise ValueError('All learned passages have been reviewed. Choose a new review to play again.')
+                if not any(start <= passage['start'] and end >= passage['end']
+                           for start, end in snap['review']['learned_passages']):
+                    raise ValueError('This learned passage has changed. Select a current learned range to review.')
             ident = uuid.uuid4().hex
             profile = snap['profile']
-            target = {**snap['target'], 'hand': profile['hand'], 'config': profile['config'], 'variants': profile.get('corrections', []) + profile['variants'],
+            target = {**assignment, 'hand': profile['hand'], 'config': profile['config'], 'variants': profile.get('corrections', []) + profile['variants'],
                       'generation': profile['generation'], 'streak_before': profile['streak'],
                       'manual_streak_known': 'manual_streak' in profile}
             sid = self.recorder.start(midi_enabled=True, microphone_enabled=False)
@@ -473,7 +513,7 @@ class Learning:
             elif not is_review and not restarted and not preserve_streak:
                 progress.update(streak=0, manual_streak=False)
             next_review = self.review_target
-            review_expanded = False
+            review_advanced = False
             # A rewind records from the affected bar through the original end;
             # its assessment remains distinct from the interrupted full range.
             original_review = active['target'].get('review_full_target')
@@ -485,17 +525,27 @@ class Learning:
             if (is_review and result['passed'] and not restarted and next_review.get('review_mode') == 'expanding'
                     and (not original_review or self.auto_continue_reviews_and_peeks)):
                 next_review = self._expand_review(profile, next_review)
-                review_expanded = not next_review['review_complete']
-                if review_expanded:
+                review_advanced = not next_review['review_complete']
+                if review_advanced:
                     result_notice = ' Next review adds two earlier chunks, up to the full learned range.'
                 else:
                     result_notice = ' Expanding review complete: all learned chunks recalled.'
                 result['notice'] += result_notice
-            if (is_review and result['passed'] and not original_review
-                    and (next_review or {}).get('review_remaining')):
-                next_review = self._passage_review_assignment(profile, next_review['review_remaining'])
-                review_expanded = True
-                result['notice'] += ' The next learned passage is ready to review.'
+            passage_review = original_review or next_review or {}
+            if (is_review and passage_review.get('review_mode') == 'learned-passages'
+                    and not aborted and capture_ok and source_ok
+                    and (observed or (self.minimum_attacks == 0 and self.automatic_ready()))):
+                if not observed:
+                    result['notice'] = 'This passage has no expected notes for the selected hand. Review preserves Learning position and streak.'
+                remaining = passage_review['review_remaining']
+                if remaining:
+                    next_review = self._passage_review_assignment(
+                        profile, remaining, 'learned-passages', passage_review['passage_number'] + 1)
+                    review_advanced = True
+                    result['notice'] += ' The next learned passage is ready to review.'
+                else:
+                    next_review = {**passage_review, 'review_complete': True}
+                    result['notice'] += ' All learned passages in this review have a saved take.'
             # The desktop commits history and progress together. The phone
             # retains attempt evidence only in its memory-backed store.
             with self.store.transaction():
@@ -510,7 +560,7 @@ class Learning:
             retry_after_peek = self.auto_continue_reviews_and_peeks and assisted and not restarted
             if profile['config']['auto_continue'] and not aborted and source_ok and capture_ok:
                 if is_review:
-                    if review_expanded or retry_after_peek:
+                    if review_advanced or retry_after_peek:
                         self.pending = self._review_continuation(profile, next_review)
                 elif (result['passed'] or retry_after_peek) and self._learning_state(profile)[2]:
                     self.pending = time.time() + REVIEW_PAUSE_SECONDS
@@ -529,6 +579,8 @@ class Learning:
             snapshot = self.snapshot()
             target = snapshot['target']
             if not target or target['id'] != target_id:
+                return snapshot
+            if target.get('review_mode') == 'learned-passages' and target.get('review_complete'):
                 return snapshot
             from_measure = target['kind'] == 'review' and review_restart == 'measure'
             if self.active:

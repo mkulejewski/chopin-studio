@@ -1596,10 +1596,23 @@
             "default": "standard",
             "enum": [
               "standard",
-              "expanding"
+              "expanding",
+              "learned-passage",
+              "learned-passages"
             ],
             "title": "Mode",
             "type": "string"
+          },
+          "passage_start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passage Start"
           }
         },
         "title": "ReviewOptions",

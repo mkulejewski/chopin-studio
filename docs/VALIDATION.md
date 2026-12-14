@@ -1,5 +1,22 @@
 # Validation history
 
+## 2026-12-14 — Connected Learning reviews on Linux
+
+- Backend regression fixtures cover the Nocturne's Pickup–24 and 49–74 ranges,
+  preserving pitch results and course progress when the sequence skips the gap.
+  They also cover selected-hand filtering, cleared bookmarks, startup selection,
+  a pickup with only rests, and continuation with the routine setting both on and off.
+- The capped full run passed 483 tests and found the review options missing from
+  the OpenAPI contract fixture. After updating the fixture, all 141 Learning and
+  contract tests passed on rerun.
+- The capped, isolated production build and all 53 frontend unit tests passed.
+  Nine headless Chrome checks passed at 1920×1080, 1280×900 and 820×1180.
+  They cover the passage choices, touch button bounds, review actions in score
+  fullscreen, manual bookmarks and Library links. The passage controls used a
+  synthetic snapshot. Physical piano and touchscreen use remain unverified.
+- The desktop backend was running. The verified frontend was staged outside
+  `frontend/dist` for installation once the application is stopped.
+
 ## 2026-12-08 — Desktop Progress
 
 - The capped Python suite passed 481 tests. Progress coverage includes MIDI hold and pedal handling, overlaps and recording deletion, local midnight and DST, absent evidence, repeated note occurrences, deduplication, reference history, delayed recall, simulation provenance, self-assessment persistence, and objective/context persistence.

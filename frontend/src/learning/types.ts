@@ -19,7 +19,9 @@ export type Chunk = {
 export type Target = {
   review_measure_retry?: boolean;
   review_full_target?: Target;
-  review_mode?: "expanding";
+  review_mode?: "expanding" | "learned-passage" | "learned-passages";
+  passage_number?: number;
+  passage_count?: number;
   chunk_count?: number;
   total_chunks?: number;
   review_complete?: boolean;
@@ -107,6 +109,7 @@ export type Snapshot = {
     current_start: number;
     learned_end: number | null;
     current_end: number | null;
+    learned_passages?: [number, number][];
   };
   active: {
     mistake_detected?: boolean;

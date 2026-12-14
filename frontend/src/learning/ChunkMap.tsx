@@ -105,35 +105,32 @@ export function ChunkMap({
         </span>
       </div>
       <div className="learning-chunks">
-        <Button
-          className={`learning-chunk learning-chunk-review ${data.review.active && target?.start === data.review.learned_start && target?.end === reviewEnd ? "current" : ""}`}
-          disabled={
-            busy ||
-            editing ||
-            !!rule ||
-            !data.ready ||
-            !!data.active ||
-            reviewEnd === null
-          }
-          title="Recall the learned span. Your learning position and streak are kept."
-          onClick={() =>
-            void run("/review", { include_current: includeCurrent })
-          }
-        >
-          <RotateCcw size={16} />
-          <span>
-            {includeCurrent
-              ? "Review through current chunk"
-              : data.lesson.piece_id === "n15-1"
-                ? "Review learned passages"
+        {(includeCurrent || data.lesson.piece_id !== "n15-1") && (
+          <Button
+            className={`learning-chunk learning-chunk-review ${data.review.active && target?.start === data.review.learned_start && target?.end === reviewEnd ? "current" : ""}`}
+            disabled={
+              busy ||
+              editing ||
+              !!rule ||
+              !data.ready ||
+              !!data.active ||
+              reviewEnd === null
+            }
+            title="Recall the learned span. Your learning position and streak are kept."
+            onClick={() =>
+              void run("/review", { include_current: includeCurrent })
+            }
+          >
+            <RotateCcw size={16} />
+            <span>
+              {includeCurrent
+                ? "Review through current chunk"
                 : data.lesson.section_order
                   ? "Review learned in this section"
-                  : "Review all learned"}
-            <small>
-              {reviewEnd === null
-                ? "No learned chunks yet"
-                : data.lesson.piece_id === "n15-1" && !includeCurrent
-                  ? "In score order, skipping unlearned measures"
+                  : "Review all learned from the beginning"}
+              <small>
+                {reviewEnd === null
+                  ? "No learned chunks yet"
                   : range(
                       includeCurrent
                         ? data.review.current_start
@@ -141,9 +138,10 @@ export function ChunkMap({
                             data.review.current_start),
                       reviewEnd,
                     )}
-            </small>
-          </span>
-        </Button>
+              </small>
+            </span>
+          </Button>
+        )}
         {data.lesson.piece_id === "e25-1" && (
           <Button
             className="learning-chunk learning-chunk-review"
@@ -264,9 +262,11 @@ export function ChunkMap({
         ) : (
           <>
             <p>
-              {data.review.learned_end !== null
-                ? `Learned so far: ${range(data.review.learned_start ?? data.review.current_start, data.review.learned_end)}.`
-                : "No learnt chunks yet."}
+              {data.review.learned_passages?.length
+                ? `Connected learned passages: ${data.review.learned_passages.map(([start, end]) => range(start, end)).join(", ")}.`
+                : data.review.learned_end !== null
+                  ? `Learned so far: ${range(data.review.learned_start ?? data.review.current_start, data.review.learned_end)}.`
+                  : "No learnt chunks yet."}
             </p>
             <label className="learning-checkbox">
               <input

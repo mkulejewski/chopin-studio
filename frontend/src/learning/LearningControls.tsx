@@ -1,4 +1,5 @@
 import { Check, Eye, EyeOff, Pause, Play, RotateCcw } from "lucide-react";
+import { useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { TouchButton as Button } from "../TouchButton";
 import { kindName, range } from "./format";
@@ -47,6 +48,17 @@ export function LearningControls({
   pedalStatus,
   previousResult,
 }: Props) {
+  const [selectedPassage, setSelectedPassage] = useState<number | null>(null);
+  const passages = data.review.learned_passages ?? [];
+  const passage =
+    passages.length > 1
+      ? passages.find(([start]) => start === selectedPassage)
+      : undefined;
+  const review = target?.review_full_target ?? target;
+  const passageReview =
+    review?.review_mode === "learned-passages" ? review : null;
+  const reviewDisabled = busy || !data.ready || editing || !!rule;
+
   return (
     <div className="learning-target">
       <div>
@@ -73,7 +85,8 @@ export function LearningControls({
         )}
         <span className="eyebrow">{kindName(target?.kind)}</span>
         <p className="learning-location">
-          Current chunk starts on PDF page {data.target_page}
+          {data.review.active ? "This review starts" : "Current chunk starts"} on
+          PDF page {data.target_page}
         </p>
         <h2>
           {target
@@ -95,6 +108,13 @@ export function LearningControls({
           {target.review_complete
             ? "Expanding review complete · all learned chunks recalled."
             : `Build backward · last ${target.chunk_count} of ${target.total_chunks} learned chunks. An unassisted pass or marking the finished take correct adds up to two earlier chunks.`}
+        </p>
+      )}
+      {passageReview && (
+        <p role="status">
+          {passageReview.review_complete
+            ? "All learned passages reviewed."
+            : `Learned passage ${passageReview.passage_number} of ${passageReview.passage_count}`}
         </p>
       )}
       <div className="learning-controls">
@@ -140,7 +160,8 @@ export function LearningControls({
             )}
           </>
         ) : (
-          target && (
+          target &&
+          !passageReview?.review_complete && (
             <Button
               className="primary"
               disabled={
@@ -153,18 +174,6 @@ export function LearningControls({
             </Button>
           )
         )}
-        {data.lesson.piece_id === "n15-1" &&
-          !data.review.active &&
-          !data.active &&
-          data.review.learned_end !== null && (
-            <Button
-              disabled={busy || !data.ready || editing || !!rule}
-              onClick={() => void run("/review", {})}
-            >
-              <RotateCcw size={16} />
-              Review learned passages
-            </Button>
-          )}
         {data.review.active && (
           <Button disabled={busy} onClick={() => void run("/review/leave")}>
             Return to learning
@@ -204,10 +213,53 @@ export function LearningControls({
           </Button>
         )}
       </div>
+      {!data.active && passages.length > 0 && (
+        <div className="learning-controls">
+          {passages.length > 1 && (
+            <label className="learning-hand-control">
+              Learned passages
+              <select
+                disabled={reviewDisabled}
+                value={passage ? passage[0] : "all"}
+                onChange={(event) =>
+                  setSelectedPassage(
+                    event.target.value === "all"
+                      ? null
+                      : Number(event.target.value),
+                  )
+                }
+              >
+                <option value="all">All learned passages (skip gaps)</option>
+                {passages.map(([start, end]) => (
+                  <option key={start} value={start}>
+                    {range(start, end)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <Button
+            disabled={reviewDisabled}
+            onClick={() =>
+              void run(
+                "/review",
+                passage
+                  ? { mode: "learned-passage", passage_start: passage[0] }
+                  : { mode: "learned-passages" },
+              )
+            }
+          >
+            <RotateCcw size={16} />
+            {passage
+              ? "Review selected passage"
+              : "Review all learned passages"}
+          </Button>
+        </div>
+      )}
       {data.pending_at && (
         <p role="status">
-          Next {data.review.active ? "review" : "attempt"} starts in {countDown}s.
-          Pause to keep the result open.
+          Next {data.review.active ? "review" : "attempt"} starts in {countDown}
+          s. Pause to keep the result open.
         </p>
       )}
       <label className="learning-checkbox learning-pedal-control">

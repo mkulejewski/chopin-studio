@@ -99,6 +99,12 @@ See [Android build, operation and acceptance](ANDROID_PORT.md).
 - [x] Increase whole-piece chart lane height and add multiple aligned y-axis values/gridlines, with explicit BPM labels for local tempo and readable numeric scales for other measurements.
 - [ ] Validate chart readability with physical touchscreen use; automated layout checks do not establish that acceptance.
 
+## Completed connected Learning reviews (2026-12-14)
+
+- [x] Offer each connected learned range and a score-order review of all learned ranges for the selected hand on Linux. Keep unlearnt gaps out of the recordings.
+- [x] Save each passage's MIDI and evaluation separately, and continue according to the routine's automatic continuation setting.
+- [ ] Check the passage selector and the transition between separated ranges with a physical touchscreen and piano.
+
 ## Completed review measure retries (2026-11-19)
 
 - [x] Offer an opt-in browser-local mistake cue and retry of the affected review measure after key release. Retain saved preferences and keep the ordinary Learning auto-restart option separate.

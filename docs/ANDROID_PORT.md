@@ -39,8 +39,9 @@ and return. Android uses its bundled 37-chunk plan. Manual flags transfer only
 between matching ranges. The Nocturne follows its planned chunk progression
 after hidden recall. Finished Linux Learning results show the aligned measure
 for extra notes. The Linux middle-pedal control offers whole-review
-restart (the default) or current-measure retake. Startup and on-demand review cover all learned
-passages in score order. See the [Linux Nocturne plan](nocturne_op15_no1_learning.md#reviewing-learned-chunks).
+restart (the default) or current-measure retake. Linux Learning offers connected
+learned ranges and a score-order review that skips all unlearnt gaps. The Nocturne
+also offers the all-passages review at startup. See the [Linux Nocturne plan](nocturne_op15_no1_learning.md#reviewing-learned-chunks).
 
 The [Learning progress format](LEARNING_PROGRESS_FORMAT.md) describes what the
 two platforms can exchange today. It does not synchronize recordings, automatic

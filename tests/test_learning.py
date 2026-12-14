@@ -1598,6 +1598,115 @@ def test_expanding_review_builds_backward_and_preserves_progress(app, count):
         assert client.post('/api/learning/n15-1/review', json={'mode':'expanding'}).status_code == 400
 
 
+@pytest.mark.parametrize('auto_continue', [False, True])
+def test_nocturne_reviews_connected_learned_passages_without_the_middle(app, auto_continue):
+    base = '/api/learning/n15-1'
+    with TestClient(app) as client:
+        client.post('/api/learning/selection', json={'piece_id': 'n15-1'}).raise_for_status()
+        initial = client.get(base).json()
+        assert initial['review']['learned_passages'] == []
+        config = {**initial['profile']['config'], 'auto_continue': auto_continue, 'auto_finish': False}
+        client.put(base, json={'config': config}).raise_for_status()
+        chunks = initial['profile']['chunks']
+        for index in reversed(range(len(chunks))):
+            chunk = chunks[index]
+            if chunk['end'] <= 24 or chunk['start'] >= 49:
+                client.put(f'{base}/manual/{index}', json={'learnt': True}).raise_for_status()
+        baseline = client.get(base).json()
+        assert baseline['review']['learned_passages'] == [[0, 24], [49, 74]]
+
+        after_restart = Learning(app.state.store, app.state.recorder, 'n15-1', desktop_plan=True).snapshot()
+        assert after_restart['target']['start'] == 0
+        assert after_restart['target']['review_remaining'] == [[49, 74]]
+        assert after_restart['active'] is None
+
+        def review(mode, **options):
+            return client.post(base + '/review', json={'mode': mode, **options})
+
+        assert review('learned-passage', passage_start=25).status_code == 400
+        assert review('learned-passage', passage_start=53).status_code == 400
+        assert review('learned-passages', include_current=True).status_code == 400
+        selected = review('learned-passage', passage_start=49).raise_for_status().json()
+        assert (selected['target']['start'], selected['target']['end']) == (49, 74)
+        assert selected['target_page'] == 24
+        assert 'review_remaining' not in selected['target']
+        assert client.post(base + '/review/leave').json()['target'] == baseline['learning_target']
+
+        run = review('learned-passages').raise_for_status().json()
+        assert (run['target']['start'], run['target']['end']) == (0, 24)
+        assert run['target']['passage_number'] == 1 and run['target']['passage_count'] == 2
+        assert client.post(base + '/finish').json()['target'] == run['target']  # Empty take.
+        client.post(base + '/start').raise_for_status()
+        play(app.state.recorder, [1])
+        assert client.post(base + '/pause').json()['target'] == run['target']
+        client.post(base + '/start').raise_for_status()
+        play(app.state.recorder, [1])
+        next_passage = client.post(base + '/finish').raise_for_status().json()
+        assert not next_passage['history'][0]['result']['passed']
+        assert next_passage['history'][0]['result']['error_count'] > 0
+        assert (next_passage['target']['start'], next_passage['target']['end']) == (49, 74)
+        assert next_passage['target']['passage_number'] == 2 and next_passage['target']['passage_count'] == 2
+        assert bool(next_passage['pending_at']) is auto_continue
+        if auto_continue:
+            learning = app.state.learning
+            learning.pending = time.time() - 1
+            learning.tick()
+            assert learning.snapshot()['active']['target']['start'] == 49
+        else:
+            client.post(base + '/start').raise_for_status()
+        play(app.state.recorder, attacks(lesson('n15-1'), 49, 74))
+        finished = client.post(base + '/finish').raise_for_status().json()
+        assert finished['target']['review_complete'] and finished['pending_at'] is None
+        assert finished['history'][0]['result']['passed']
+        assert [(row['target']['start'], row['target']['end']) for row in finished['history'][:2]] == [(49, 74), (0, 24)]
+        assert finished['profile'] == baseline['profile']
+        assert finished['manual_chunks'] == baseline['manual_chunks']
+        assert client.post(base + '/review/leave').json()['target'] == baseline['learning_target']
+
+
+def test_learned_passages_follow_selected_hand_and_exclude_cleared_chunks(app):
+    base = '/api/learning/e25-1'
+    with TestClient(app) as client:
+        client.put(base + '/hand', json={'hand': 'right'}).raise_for_status()
+        for index in (1, 2, 3):
+            marked = client.put(f'{base}/manual/{index}', json={'learnt': True}).raise_for_status().json()
+        chunks = marked['profile']['chunks']
+        assert marked['review']['learned_end'] is None  # The familiar prefix cannot start here.
+        assert marked['review']['learned_passages'] == [[chunks[1]['start'], chunks[3]['end']]]
+        switched = client.put(base + '/hand', json={'hand': 'left'}).raise_for_status().json()
+        assert switched['review']['learned_passages'] == []
+        client.put(base + '/hand', json={'hand': 'right'}).raise_for_status()
+        cleared = client.put(base + '/manual/2', json={'learnt': False}).raise_for_status().json()
+        assert cleared['review']['learned_passages'] == [[c['start'], c['end']] for c in (chunks[1], chunks[3])]
+        active = client.post(base + '/review', json={'mode': 'learned-passages'}).raise_for_status().json()
+        assert active['active']['target']['hand'] == 'right'
+        assert client.put(base + '/manual/3', json={'learnt': False}).status_code == 400
+        client.post(base + '/pause').raise_for_status()
+        updated = client.put(base + '/manual/3', json={'learnt': False}).raise_for_status().json()
+        assert not updated['review']['active']
+        assert updated['review']['learned_passages'] == [[chunks[1]['start'], chunks[1]['end']]]
+
+
+def test_learned_passage_review_can_finish_a_left_hand_pickup_with_only_rests(app):
+    base = '/api/learning/e25-1'
+    with TestClient(app) as client:
+        client.put(base + '/hand', json={'hand': 'left'}).raise_for_status()
+        profile = client.get(base).json()['profile']
+        first, *rest = profile['chunks']
+        client.put(base, json={
+            'config': {**profile['config'], 'auto_continue': False},
+            'chunks': [{**first, 'end': 0}, {**first, 'start': 1}, *rest],
+        }).raise_for_status()
+        for index in (0, 2):
+            client.put(f'{base}/manual/{index}', json={'learnt': True}).raise_for_status()
+        state = client.post(base + '/review', json={'mode': 'learned-passages'}).raise_for_status().json()
+        assert state['target']['start'] == state['target']['end'] == 0
+        finished = client.post(base + '/finish').raise_for_status().json()
+        assert finished['target']['start'] == rest[0]['start']
+        assert finished['history'][0]['result']['played_attacks'] == 0
+        assert not finished['history'][0]['result']['passed']
+
+
 @pytest.mark.parametrize('assisted', [False, True])
 def test_manual_expanding_review_accepts_peeks_and_preserves_pitch_evidence(app, assisted):
     learning = app.state.learning

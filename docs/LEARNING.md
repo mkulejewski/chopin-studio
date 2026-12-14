@@ -137,9 +137,9 @@ Upgrading the earlier provisional Heroic profile retains its entire state under
 selected hand carry forward; reviewed progression starts fresh, with a notice in
 the interface. Old self-assessed progress and old note rules do not become
 verified pitch evidence. Aeolian progress retains its original revision.
-For non-linear lessons, learned-span review covers the current section's acquired
-range, including a learned tail during backward coda study. Individual learned
-chunks across sections remain reviewable.
+For non-linear lessons, the chunk map can review the current section's acquired
+range, including a learned tail during backward coda study. The **Learned passages**
+selector also offers connected ranges anywhere in the score.
 
 ## Adding another piece
 
@@ -286,23 +286,33 @@ with blank side padding when appropriate, rather than stretching the notation.
 
 ### Previously learned chunks review
 
-Use **Review learned chunks** to record a manual review from the pickup through
-all consecutively learned chunks. A chunk is learned after its hidden-recall stage
-has been completed, either by successful takes or explicit self-assessment. The
-review button starts a MIDI-only take immediately. **Include the current chunk**
-optionally extends the review to the passage currently being learned; without it,
-uncompleted material is excluded. Initially there is nothing to review unless you
-include the current chunk. A completed lesson can review the whole piece.
+Use **Learned passages** by the main Learning controls to choose a connected
+range for the selected hand, then select **Review selected passage**. Adjacent
+learned chunks form one range, including across section boundaries. The list uses
+the same learnt status as the chunk map, including completed hidden recall and
+manual bookmarks. To review a single chunk, select it in the chunk map.
+
+**Review all learned passages** starts at the first learned range in score order
+and skips unlearnt measures. Each range has its own MIDI take and evaluation.
+Play a passage to its end and use **Finish & evaluate** to move on, even if the
+take contains note differences. **Automatically finish a complete correct attempt**
+can finish a correct take for you. **Start the next attempt after a two-second
+review** starts the next range after a countdown. Otherwise, press **Start review**.
+Pausing an active take keeps the current range selected.
+
+The chunk map also offers the learned range from the beginning or within the
+current section, depending on the lesson. Select **Include the current chunk**
+there to review the material currently being learned.
 
 Review uses the same full-passage pitch evaluation, personal note rules, score
 viewer, peek, immediate restart and finish controls. It has no repetition quota
 and never changes the saved learning position, correct-attempt streak or completed
 stages, regardless of success, mistakes or pausing. Reviews are saved separately
-in take history. They do not automatically repeat. **Return to learning**, beside
+in take history. **Return to learning**, beside
 **Start review** in the main attempt controls (also available during recording),
 stops and saves an active review and restores the original assignment and streak.
-Review is temporary. After a backend restart, Learning defaults to review from the pickup
-through the last consecutively learned chunk, without starting a recording. Press
+Review is temporary. After a backend restart, Learning can select a review of the
+learned material without starting a recording. Press
 **Start review** when ready, or **Return to learning** to resume the saved assignment.
 With no learned chunks, the current lesson remains the default. Leaving review
 stays in normal Learning for the rest of that app run, including subsequent visits.
@@ -447,7 +457,7 @@ unsupported or denied.
 
 ### Nocturne Op. 15 No. 1
 
-After hidden recall, Linux continues to the next planned assignment. Connection stages play from the beginning of the current section through the newly learned chunk. **Review learned passages** reviews learnt chunks in score order, skipping chunks marked Unlearnt. Startup offers the same review, beginning at the pickup if you’ve learned it. Click any learnt chunk to review it by itself. Reviews preserve stage progress and streaks.
+After hidden recall, Linux continues to the next planned assignment. Connection stages play from the beginning of the current section through the newly learned chunk. Startup offers a review of all learned passages in score order, beginning at the pickup if you’ve learned it. Use **Learned passages** to choose a later range directly.
 
 [The Paderewski course](nocturne_op15_no1_learning.md) has 25 editable default Linux
 chunks. The opening and return use four full measures per chunk, with a short

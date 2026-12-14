@@ -159,6 +159,70 @@ test("Nocturne's revised defaults can be loaded into a saved chunk map", async (
   await expect(loadDefaults).toBeDisabled();
 });
 
+test("Nocturne offers a later learned passage or all passages without the gap", async ({
+  page,
+}) => {
+  const path = "/api/learning/n15-1";
+  await page.request.post("/api/learning/selection", {
+    data: { piece_id: "n15-1" },
+  });
+  const snapshot = await (await page.request.get(path)).json();
+  // The backend regression plays the actual ranges. Here a synthetic snapshot
+  // exercises the touch controls without treating a substitute PDF as reviewed.
+  snapshot.ready = true;
+  snapshot.review.learned_passages = [
+    [0, 24],
+    [49, 74],
+  ];
+  await page.route(`**${path}`, (route) => route.fulfill({ json: snapshot }));
+  await page.route(`**${path}/review`, (route) =>
+    route.fulfill({ json: snapshot }),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "Learning", exact: true }).click();
+
+  const controls = page.getByRole("complementary", {
+    name: "Learning controls",
+  });
+  const passages = controls.getByRole("combobox", { name: "Learned passages" });
+  await expect(passages.locator("option")).toHaveText([
+    "All learned passages (skip gaps)",
+    "Pickup–24",
+    "49–74",
+  ]);
+  await passages.selectOption({ label: "49–74" });
+  const selected = controls.getByRole("button", {
+    name: "Review selected passage",
+  });
+  await selected.scrollIntoViewIfNeeded();
+  const button = (await selected.boundingBox())!;
+  const panel = (await controls.boundingBox())!;
+  expect(button.x).toBeGreaterThanOrEqual(panel.x);
+  expect(button.x + button.width).toBeLessThanOrEqual(
+    Math.min(panel.x + panel.width, page.viewportSize()!.width),
+  );
+  expect(button.height).toBeGreaterThanOrEqual(44);
+  const [selectedRequest] = await Promise.all([
+    page.waitForRequest((request) => request.url().endsWith(`${path}/review`)),
+    selected.tap(),
+  ]);
+  expect(selectedRequest.postDataJSON()).toEqual({
+    mode: "learned-passage",
+    passage_start: 49,
+  });
+
+  await page.getByRole("button", { name: "Enter score fullscreen" }).tap();
+  await expect
+    .poll(() => page.evaluate(() => document.fullscreenElement?.className))
+    .toContain("learning-workspace");
+  await passages.selectOption("all");
+  const [allRequest] = await Promise.all([
+    page.waitForRequest((request) => request.url().endsWith(`${path}/review`)),
+    controls.getByRole("button", { name: "Review all learned passages" }).tap(),
+  ]);
+  expect(allRequest.postDataJSON()).toEqual({ mode: "learned-passages" });
+});
+
 test("Heroic restores its separate routine, hand and startup selection", async ({
   page,
 }) => {

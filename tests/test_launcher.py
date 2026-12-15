@@ -20,7 +20,7 @@ def test_window_filter_does_not_target_regular_browser_tabs(monkeypatch):
 
 def test_maximization_prefers_new_app_window_and_reapplies_after_restore(monkeypatch):
     calls=[]
-    monkeypatch.setattr(launch, 'studio_windows', lambda _: ['0xold', '0xnew'])
+    monkeypatch.setattr(launch, 'studio_windows', lambda *_: ['0xold', '0xnew'])
     monkeypatch.setattr(launch.time, 'sleep', lambda _: None)
     monkeypatch.setattr(launch.subprocess, 'run', lambda cmd, **kwargs: calls.append(cmd))
     launch.maximize_frontend('/usr/bin/wmctrl', {'0xold'})
@@ -29,7 +29,7 @@ def test_maximization_prefers_new_app_window_and_reapplies_after_restore(monkeyp
 
 def test_reused_window_is_maximized_when_chrome_does_not_create_another(monkeypatch):
     calls=[]
-    monkeypatch.setattr(launch, 'studio_windows', lambda _: ['0xold'])
+    monkeypatch.setattr(launch, 'studio_windows', lambda *_: ['0xold'])
     monkeypatch.setattr(launch.time, 'sleep', lambda _: None)
     monkeypatch.setattr(launch.subprocess, 'run', lambda cmd, **kwargs: calls.append(cmd))
     launch.maximize_frontend('/usr/bin/wmctrl', {'0xold'})
@@ -51,12 +51,12 @@ def test_default_launch_keeps_maximized_flag_and_applies_window_fallback(monkeyp
     paths={'google-chrome':'/usr/bin/google-chrome','wmctrl':'/usr/bin/wmctrl'}
     monkeypatch.setattr(launch.shutil,'which',lambda name:paths.get(name))
     monkeypatch.setenv('DISPLAY',':0')
-    monkeypatch.setattr(launch,'studio_windows',lambda _:['0xold'])
+    monkeypatch.setattr(launch,'studio_windows',lambda *_:['0xold'])
     monkeypatch.setattr(launch.subprocess,'Popen',lambda cmd,**kwargs:launches.append(cmd))
-    monkeypatch.setattr(launch,'maximize_frontend',lambda wmctrl,previous:maximizations.append((wmctrl,previous)))
+    monkeypatch.setattr(launch,'maximize_frontend',lambda wmctrl,previous,title:maximizations.append((wmctrl,previous,title)))
     launch.open_frontend()
     assert launches==[['/usr/bin/google-chrome','--start-maximized','--app=' + launch.frontend_url()]]
-    assert maximizations==[('/usr/bin/wmctrl',{'0xold'})]
+    assert maximizations==[('/usr/bin/wmctrl',{'0xold'},'Chopin Studio')]
 
 
 def test_frontend_url_changes_when_the_built_entry_changes(tmp_path, monkeypatch):
@@ -90,9 +90,9 @@ def test_port_conflict_passes_reserved_fallback_to_backend_and_browser(tmp_path,
 
     monkeypatch.setattr(launch.sys, 'argv', ['launch.py'])
     monkeypatch.setattr(launch.subprocess, 'Popen', start_backend)
-    monkeypatch.setattr(launch, 'studio_available', lambda port, instance_id: port in started_ports)
+    monkeypatch.setattr(launch, 'studio_mode', lambda port, instance_id: 'standard' if port in started_ports else None)
     monkeypatch.setattr(launch, 'apply_pending_frontend', lambda root, log: update_checks.append(not started_ports))
-    monkeypatch.setattr(launch, 'open_frontend', lambda fullscreen, *, port: frontend_ports.append(port))
+    monkeypatch.setattr(launch, 'open_frontend', lambda fullscreen, *, port, usage_study: frontend_ports.append(port))
     monkeypatch.delenv('CHOPIN_PORT', raising=False)
     monkeypatch.setenv('CHOPIN_DATA_DIR', str(tmp_path / 'data'))
     monkeypatch.setenv('XDG_STATE_HOME', str(tmp_path))
@@ -135,7 +135,7 @@ def test_skip_frontend_rebuild_keeps_the_request(tmp_path, monkeypatch):
     calls = []
     monkeypatch.setattr(launch, 'ensure_backend', lambda *args, **kwargs: calls.append(kwargs) or 8765)
     assert launch.main() == 0
-    assert calls == [{'skip_frontend_rebuild': True}]
+    assert calls == [{'skip_frontend_rebuild': True, 'usage_study': False}]
     assert (frontend / frontend_update.PENDING).is_file()
 
 

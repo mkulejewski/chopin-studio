@@ -42,7 +42,9 @@ function SelectedChunkReview({
 
   return (
     <details className="learning-panel-disclosure">
-      <summary>Review selected chunks</summary>
+      <summary data-usage-action="review-options">
+        Review selected chunks
+      </summary>
       <div className="learning-controls learning-passage-controls">
         <fieldset className="learning-chunk-picker" disabled={disabled}>
           <legend>Choose learned chunks</legend>
@@ -50,6 +52,7 @@ function SelectedChunkReview({
             {learned.map(({ index, start, end }) => (
               <label key={index}>
                 <input
+                  data-usage-action="review-select-chunk"
                   type="checkbox"
                   checked={selected.includes(index)}
                   onChange={(event) => {
@@ -67,6 +70,7 @@ function SelectedChunkReview({
           </div>
           <Button
             className="primary"
+            data-usage-action="review-selected"
             disabled={chosen.length === 0}
             onClick={() =>
               void run("/review", {
@@ -105,6 +109,7 @@ export function LearningReviewOptions({
       <div className="learning-controls learning-passage-controls">
         <Button
           disabled={disabled}
+          data-usage-action="review-all-passages"
           onClick={() => void run("/review", { mode: "learned-passages" })}
         >
           <RotateCcw size={16} />
@@ -118,6 +123,7 @@ export function LearningReviewOptions({
             )
             .map(([start, end]) => (
               <Button
+                data-usage-action="review-passage"
                 key={start}
                 disabled={disabled}
                 onClick={() =>
@@ -133,6 +139,7 @@ export function LearningReviewOptions({
         {lastPage && (
           <Button
             disabled={disabled}
+            data-usage-action="review-last-page"
             onClick={() =>
               void run("/review", {
                 mode: "learned-passage",
@@ -248,6 +255,7 @@ export function LearningControls({
             <Button
               className="primary"
               disabled={busy}
+              data-usage-action="learning-finish"
               onClick={() => void run("/finish")}
             >
               <Check size={18} />
@@ -260,6 +268,9 @@ export function LearningControls({
                   : "Restart immediately and keep your correct-attempt streak"
               }
               disabled={busy || (data.review.active && !data.automatic_ready)}
+              data-usage-action={
+                data.review.active ? "review-retake" : "learning-restart"
+              }
               onClick={() =>
                 void run("/restart-take", { attempt_id: data.active!.id })
               }
@@ -270,6 +281,7 @@ export function LearningControls({
             {data.review.active && (
               <Button
                 disabled={busy}
+                data-usage-action="review-restart"
                 onClick={() =>
                   void run("/restart-take", {
                     attempt_id: data.active!.id,
@@ -289,6 +301,9 @@ export function LearningControls({
               disabled={
                 busy || !data.ready || !!data.pending_at || editing || !!rule
               }
+              data-usage-action={
+                data.review.active ? "review-start-take" : "learning-start"
+              }
               onClick={() => void run("/start")}
             >
               <Play size={18} />
@@ -297,12 +312,20 @@ export function LearningControls({
           )
         )}
         {data.review.active && (
-          <Button disabled={busy} onClick={() => void run("/review/leave")}>
+          <Button
+            disabled={busy}
+            data-usage-action="review-return"
+            onClick={() => void run("/review/leave")}
+          >
             Return to learning
           </Button>
         )}
         {(data.active || data.pending_at) && (
-          <Button disabled={busy} onClick={() => void run("/pause")}>
+          <Button
+            disabled={busy}
+            data-usage-action="learning-pause"
+            onClick={() => void run("/pause")}
+          >
             <Pause size={18} />
             Pause learning
           </Button>

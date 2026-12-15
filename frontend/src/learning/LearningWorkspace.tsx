@@ -1,9 +1,10 @@
 import { BookOpen, EyeOff, GraduationCap, Settings } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api, json } from "../api";
 import { LearningStaves } from "../LearningStaves";
 import { Score } from "../Score";
 import { TouchButton as Button } from "../TouchButton";
+import { usage } from "../usage/bridge";
 import { AttemptReview } from "./AttemptReview";
 import { ChunkMap } from "./ChunkMap";
 import { LearningControls, LearningReviewOptions } from "./LearningControls";
@@ -51,6 +52,10 @@ export function LearningWorkspace({
   const [scoreControlsHost, setScoreControlsHost] =
     useState<HTMLDivElement | null>(null);
   const [data, setData] = useState<Snapshot | null>(null);
+  const reviewing = !!data?.review.active;
+  useLayoutEffect(() => {
+    usage({ kind: "learning-review", active: reviewing });
+  }, [reviewing]);
   const viewedRule = useRef<typeof ruleFocus>(null);
   useEffect(() => {
     if (
@@ -189,14 +194,30 @@ export function LearningWorkspace({
   }, [data?.active?.id]);
   async function run(path: string, body?: unknown, method = "POST") {
     if (busy) return;
+    const task =
+      import.meta.env.MODE === "usage-study"
+        ? path === "/review"
+          ? "open-review"
+          : path === "/start" && reviewing
+            ? "start-review-take"
+            : path === "/review/leave" && reviewing
+              ? "return-to-learning"
+              : null
+        : null;
+    if (task) usage({ kind: "learning-start", task });
     setBusy(true);
     try {
-      setData(
-        await api<Snapshot>(
-          endpoint + path,
-          body === undefined ? { method } : json(method, body),
-        ),
+      const next = await api<Snapshot>(
+        endpoint + path,
+        body === undefined ? { method } : json(method, body),
       );
+      setData(next);
+      if (task === "return-to-learning") {
+        if (!next.review.active)
+          usage({ kind: "finish", task, destination: "learning" });
+      } else if (task && next.review.active && next.active) {
+        usage({ kind: "finish", task, destination: "learning-review" });
+      }
       return true;
     } catch (error) {
       onError(error);

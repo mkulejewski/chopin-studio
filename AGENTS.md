@@ -47,7 +47,7 @@
 
 - Keep essential Record/Stop controls reachable on touchscreens and in the appropriate fullscreen mode. Check for clipped controls, score overlap and regressions after gestures; preserve the distinction between App fullscreen and Score fullscreen.
 - Preserve manual navigation and typed input alongside optional recognition and voice controls. Do not require cloud services for recording, score viewing, local analysis or local reports.
-- Keep the service bound to loopback and retain host/origin protections. Do not add telemetry, automatic uploads or implicit cloud requests.
+- Keep the service bound to loopback and retain host/origin protections. Keep personal usage measurement exclusive to the separate opt-in Linux analytical build and store its results on-device. Do not add remote telemetry, automatic uploads or implicit cloud requests.
 - Cloud reports require an explicit user action and disclosure of transmitted data. Protect API keys from responses, logs and exports. Browser speech recognition can use an online provider; keep that disclosure separate from local microphone capture.
 
 ## Validation and completion

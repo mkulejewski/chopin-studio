@@ -401,6 +401,7 @@ export function Score({
           )}
         </TouchButton>
         <TouchButton
+          data-usage-action="previous-page"
           aria-label="Previous page"
           disabled={!doc || page <= start}
           onClick={() => turn(-1)}
@@ -432,6 +433,7 @@ export function Score({
           />
         </label>
         <TouchButton
+          data-usage-action="next-page"
           aria-label="Next page"
           disabled={!doc || page >= end}
           onClick={() => turn(1)}

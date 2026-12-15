@@ -25,7 +25,11 @@ export function SessionsList({
   const [expanded, setExpanded] = useState<string | null>(initialGroup);
   const takeRow = (session: Session, group: string | null = null) => (
     <article key={session.id} data-session-id={session.id}>
-      <Button className="session-row" onClick={() => onOpen(session, group)}>
+      <Button
+        className="session-row"
+        data-usage-action="session"
+        onClick={() => onOpen(session, group)}
+      >
         <div className="session-icon">
           <History size={22} />
         </div>

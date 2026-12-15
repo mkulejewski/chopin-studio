@@ -60,6 +60,7 @@ export function AnalysisPage({
       <label>
         Session
         <select
+          data-usage-action="select-analysis"
           aria-label="Select analysis session"
           value={analysisSession?.id || ""}
           onChange={(e) => {
@@ -92,6 +93,7 @@ export function AnalysisPage({
             </div>
             <TouchButton
               className="secondary"
+              data-usage-action="edit-timeline"
               onClick={() => {
                 setCleanupOpen(false);
                 setTab("Sessions");
@@ -125,7 +127,11 @@ export function AnalysisPage({
             Choose a session above, or use Analyse activity in Sessions to open
             a specific piece or passage here.
           </p>
-          <TouchButton className="secondary" onClick={() => setTab("Sessions")}>
+          <TouchButton
+            className="secondary"
+            data-usage-action="open-sessions"
+            onClick={() => setTab("Sessions")}
+          >
             Browse sessions
           </TouchButton>
         </div>

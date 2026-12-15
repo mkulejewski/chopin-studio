@@ -367,6 +367,7 @@ export function LibraryPage({
         {libraryViews.map(({ id, label }) => (
           <TouchButton
             key={id}
+            data-usage-action={`library-${id}`}
             className={libraryView === id ? "primary" : "secondary"}
             aria-pressed={libraryView === id}
             onClick={() => setLibraryView(id)}
@@ -453,6 +454,7 @@ export function LibraryPage({
             <TouchButton
               className="secondary"
               aria-expanded={filtersExpanded}
+              data-usage-action="library-filters"
               onClick={() => setFiltersExpanded(!filtersExpanded)}
             >
               {filtersExpanded
@@ -619,6 +621,7 @@ export function LibraryPage({
                     <div className="card-buttons">
                       <TouchButton
                         className="primary"
+                        data-usage-action="score"
                         onClick={() => choose(p)}
                       >
                         <BookOpen size={18} />
@@ -633,6 +636,7 @@ export function LibraryPage({
                       </TouchButton>
                       <TouchButton
                         className="secondary piece-sessions-button"
+                        data-usage-action="open-sessions"
                         onClick={() => setLibraryPiece(p)}
                       >
                         <History size={18} />
@@ -640,6 +644,7 @@ export function LibraryPage({
                       </TouchButton>
                       {learningPieceIds.includes(p.id) && (
                         <TouchButton
+                          data-usage-action="open-lesson"
                           className="secondary piece-learning-button"
                           disabled={busy}
                           onClick={() =>
@@ -659,6 +664,7 @@ export function LibraryPage({
                       )}
                       <TouchButton
                         className="secondary"
+                        data-usage-action="piece-progress"
                         onClick={() => onProgress(p.id)}
                       >
                         View Progress
@@ -676,6 +682,7 @@ export function LibraryPage({
                       )}
                       {certificationPieceIds.includes(p.id) && (
                         <TouchButton
+                          data-usage-action="open-lesson"
                           className="secondary piece-learning-button"
                           onClick={() => onCertification(p.id)}
                         >

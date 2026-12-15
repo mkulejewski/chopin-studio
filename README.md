@@ -168,6 +168,11 @@ To read a score, import its PDF in **Library** and set the piece's first and las
 
 Core recording, score viewing, analysis and local reports work offline after installation and importing your material. The service listens only on the local computer; interface assets are bundled locally. There is no telemetry or required cloud account.
 
+The separate Linux [usage-study build](docs/USAGE_STUDY.md) can measure control
+activations, foreground time by panel and completed workflow paths. Collection
+is off on a fresh install and can be enabled, paused or cleared in Settings.
+Measurements and the report stay on the device.
+
 Two optional features can use online services:
 
 - **OpenAI reports** send structured analysis and your question only when you explicitly request a cloud report. The adapter does not upload raw MIDI files, PDFs or recorded audio.

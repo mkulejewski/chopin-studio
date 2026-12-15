@@ -5,6 +5,7 @@ import logging
 import os
 import socket
 from logging.handlers import RotatingFileHandler
+from pathlib import Path
 
 from ...studio import StudioPlatform
 from ..files import LOCAL_FILES
@@ -53,8 +54,9 @@ def main():
             desktop_shutdown_requested = True
             server.should_exit = True
 
+        study_dist = os.environ.get('CHOPIN_USAGE_STUDY_DIST')
         app = create_app(root, hardware=os.environ.get('CHOPIN_NO_HARDWARE') != '1',
-                         shutdown=request_shutdown)
+                         shutdown=request_shutdown, usage_study_dist=Path(study_dist) if study_dist else None)
         server = uvicorn.Server(uvicorn.Config(
             app, host='127.0.0.1', port=int(os.environ.get('CHOPIN_PORT', '8765')),
         ))
@@ -65,4 +67,4 @@ def main():
             with socket.socket(fileno=int(listen_fd)) as listener:
                 server.run(sockets=[listener])
         if desktop_shutdown_requested and os.environ.get('CHOPIN_DESKTOP_LAUNCH') == '1':
-            close_studio_windows()
+            close_studio_windows(usage_study=bool(study_dist))

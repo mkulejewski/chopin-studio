@@ -293,6 +293,7 @@ export function PracticeReview({
           {session.source !== "learning" && (
             <Button
               className="primary"
+              data-usage-action="open-analysis"
               disabled={dirty || busy || analysisPending}
               onClick={() => {
                 if (mode === "session") onOpenAnalysis?.(row.id);

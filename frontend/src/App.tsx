@@ -16,7 +16,7 @@ import {
   Square,
   X,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Learning } from "./Learning";
 import { ProgressHistory, type ProgressLocation } from "./ProgressHistory";
 import {
@@ -52,6 +52,8 @@ import { resolveVoiceCommand } from "./voiceCommands";
 import type { LibraryView, SessionSummary, Status } from "./appTypes";
 import { useAppStatus } from "./hooks/useAppStatus";
 import { learnt } from "./libraryFilters";
+import { usage } from "./usage/bridge";
+import type { Panel } from "./usage/model";
 const defaults: Settings = {
   preferred_device: "",
   pedal_enabled: false,
@@ -372,16 +374,25 @@ export function App() {
   }, [hidden, tab]);
   const record = async (microphoneOverride = recordMicrophone) => {
     if (pieceId === undefined) return;
+    usage({ kind: "record-start" });
     await run(async () => {
-      await api("/live/context", json("PUT", { piece_id: piece?.id || null }));
-      await api(
-        "/record/start",
-        json("POST", {
-          midi_enabled: recordMidi,
-          microphone_enabled: microphoneOverride,
-          microphone_device: microphoneDevice,
-        }),
-      );
+      try {
+        await api(
+          "/live/context",
+          json("PUT", { piece_id: piece?.id || null }),
+        );
+        await api(
+          "/record/start",
+          json("POST", {
+            midi_enabled: recordMidi,
+            microphone_enabled: microphoneOverride,
+            microphone_device: microphoneDevice,
+          }),
+        );
+      } catch (error) {
+        usage({ kind: "record-cancel" });
+        throw error;
+      }
       setStatus(await api<Status>("/status"));
       setNotice(
         "Recording started. Everything received is saved, even if you close this window.",
@@ -404,6 +415,11 @@ export function App() {
         setTargetSession(result.id);
         setTab("Practice");
       } else setTab("Sessions");
+      usage({
+        kind: "finish",
+        task: "save-recording",
+        destination: passageTarget ? "practice-passage" : "session-details",
+      });
       setNotice(
         list.find((s) => s.id === result.id)?.status === "incomplete"
           ? "Session saved with capture issues. Review the recording error and retained files."
@@ -420,7 +436,8 @@ export function App() {
       setHidden(false);
       setService("stopping");
     });
-  const choose = (p: Piece) => {
+  const scoreOpened = useRef(false);
+  const choose = (p: Piece, track = true) => {
     if (p.id !== pieceId) {
       setPassageTarget(null);
       setRecallTarget(null);
@@ -431,6 +448,15 @@ export function App() {
     localStorage.setItem("chopin-piece", p.id);
     setTab("Practice");
     setHidden(false);
+    if (import.meta.env.MODE === "usage-study" && track) {
+      if (tab === "Practice")
+        usage({
+          kind: "finish",
+          task: "open-practice-score",
+          destination: "practice",
+        });
+      else scoreOpened.current = true;
+    }
   };
   const changeAutoTurns = async (enabled: boolean) => {
     const next = {
@@ -478,7 +504,7 @@ export function App() {
   function openPracticeRange(id: string, first: number) {
     const selected = pieces.find((p) => p.id === id);
     if (!selected) return;
-    choose(selected);
+    choose(selected, false);
     setRequestedPage(undefined);
     void api<{ measure: number; pdf_page: number }[]>(`/pieces/${id}/pages`)
       .then((mapping) => {
@@ -529,6 +555,74 @@ export function App() {
   const analysisSession =
     selectedSession?.source !== "learning" ? selectedSession : null;
 
+  useLayoutEffect(() => {
+    if (import.meta.env.MODE !== "usage-study") return;
+    const workspace: Panel = (() => {
+      switch (tab) {
+        case "Practice":
+          return recallTarget
+            ? "practice-recall"
+            : passageTarget
+              ? "practice-passage"
+              : "practice";
+        case "Learning":
+          return "learning";
+        case "Library":
+          return libraryPiece && libraryView === "scores"
+            ? "library-details"
+            : `library-${libraryView}`;
+        case "Sessions":
+          return cleanupOpen
+            ? "audio-cleanup"
+            : selectedSession
+              ? "session-details"
+              : "sessions";
+        case "Analysis":
+          return analysisSession ? "take-analysis" : "analysis";
+        case "Score certification":
+          return "certification";
+        case "Reference evidence":
+          return "reference";
+        default:
+          return progressLocation.problemId
+            ? "problem-progress"
+            : progressLocation.pieceId
+              ? "piece-progress"
+              : "progress";
+      }
+    })();
+    usage({
+      kind: "panel",
+      panel: service === "running" ? (modal ?? workspace) : null,
+    });
+  }, [
+    tab,
+    modal,
+    service,
+    recallTarget,
+    passageTarget,
+    libraryPiece,
+    libraryView,
+    cleanupOpen,
+    selectedSession,
+    analysisSession,
+    progressLocation,
+  ]);
+
+  useLayoutEffect(() => {
+    if (import.meta.env.MODE !== "usage-study") return;
+    if (tab === "Learning") usage({ kind: "finish", task: "open-learning" });
+    if (tab === "Practice" && scoreOpened.current) {
+      scoreOpened.current = false;
+      usage({ kind: "finish", task: "open-practice-score" });
+    }
+  }, [tab]);
+
+  const analysisId = tab === "Analysis" ? analysisSession?.id : null;
+  useLayoutEffect(() => {
+    if (analysisId) usage({ kind: "finish", task: "open-take-analysis" });
+  }, [analysisId]);
+
   if (service !== "running")
     return (
       <main className="shutdown-screen">
@@ -564,6 +658,7 @@ export function App() {
           {nav.map(({ name, icon: Icon }) => (
             <TouchButton
               key={name}
+              data-usage-action={`nav-${name.toLowerCase()}`}
               className={tab === name ? "active" : ""}
               onClick={() => {
                 setTab(name);
@@ -581,7 +676,10 @@ export function App() {
             <LockKeyhole size={15} />
             <span>Local. Private. Yours.</span>
           </div>
-          <TouchButton onClick={() => setModal("settings")}>
+          <TouchButton
+            data-usage-action="settings"
+            onClick={() => setModal("settings")}
+          >
             <SettingsIcon size={20} />
             Settings & devices
           </TouchButton>
@@ -607,6 +705,7 @@ export function App() {
           <div className="top-actions">
             <TouchButton
               className={`connection ${status?.connected ? "connected" : ""}`}
+              data-usage-action="settings"
               onClick={() => setModal("settings")}
             >
               <span className="dot" />
@@ -694,7 +793,10 @@ export function App() {
               >
                 Return to practice
               </TouchButton>
-              <TouchButton onClick={() => setModal("stop")}>
+              <TouchButton
+                data-usage-action="stop"
+                onClick={() => setModal("stop")}
+              >
                 Stop session
               </TouchButton>
             </div>
@@ -958,7 +1060,10 @@ export function App() {
           {status?.active
             ? `Recording ${clock(status.duration)}`
             : "Practice mode"}
-          <TouchButton onClick={() => setHidden(false)}>
+          <TouchButton
+            data-usage-action="show-controls"
+            onClick={() => setHidden(false)}
+          >
             <Eye size={18} />
             Show controls
           </TouchButton>
@@ -971,6 +1076,7 @@ export function App() {
                 status.saving ||
                 (!recordMidi && !recordMicrophone)
               }
+              data-usage-action="record"
               onClick={() => void record()}
             >
               <Circle size={16} fill="currentColor" />
@@ -979,6 +1085,7 @@ export function App() {
           )}
           {status?.active && (
             <TouchButton
+              data-usage-action="stop"
               aria-label="Stop session"
               onClick={() => {
                 if (status.certification_piece_id)
@@ -996,12 +1103,15 @@ export function App() {
             One / two pages
           </TouchButton>
           {piece && (
-            <TouchButton onClick={clearScore}>
+            <TouchButton data-usage-action="clear-score" onClick={clearScore}>
               <X size={18} />
               Clear score
             </TouchButton>
           )}
-          <TouchButton onClick={() => setModal("settings")}>
+          <TouchButton
+            data-usage-action="settings"
+            onClick={() => setModal("settings")}
+          >
             Options
           </TouchButton>
           {full && (

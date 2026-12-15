@@ -89,6 +89,7 @@ export function ChunkMap({
               !!data.active ||
               reviewEnd === null
             }
+            data-usage-action="review-learned"
             title="Recall the learned span. Your learning position and streak are kept."
             onClick={() =>
               void run("/review", { include_current: includeCurrent })
@@ -126,6 +127,7 @@ export function ChunkMap({
               !!data.active ||
               data.review.learned_end === null
             }
+            data-usage-action="review-expanding"
             onClick={() => void run("/review", { mode: "expanding" })}
           >
             Review all learned · build backward
@@ -190,6 +192,9 @@ export function ChunkMap({
               {canReview || resumeLearning ? (
                 <Button
                   className="learning-chunk-select"
+                  data-usage-action={
+                    resumeLearning ? "review-return-chunk" : "review-chunk"
+                  }
                   aria-description={statusDetails || status}
                   aria-label={
                     resumeLearning
@@ -244,6 +249,7 @@ export function ChunkMap({
             <label className="learning-checkbox">
               <input
                 type="checkbox"
+                data-usage-action="review-include-current"
                 checked={includeCurrent}
                 onChange={(event) => setIncludeCurrent(event.target.checked)}
               />

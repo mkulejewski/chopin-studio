@@ -19,7 +19,7 @@ export function LivePanel({
   currentPiece?: Piece | null;
   settings: Settings;
   onSettings: (s: Settings) => void;
-  onChoose: (p: Piece) => void;
+  onChoose: (p: Piece, track?: boolean) => void;
   onPage: (command: any) => void;
   onError: (e: unknown) => void;
 }) {
@@ -67,7 +67,7 @@ export function LivePanel({
           recognisedPiece &&
           recognisedPiece.id !== currentPiece?.id
         ) {
-          onChoose(recognisedPiece);
+          onChoose(recognisedPiece, false);
         }
         if (settings.live_auto_turn && value.page_request) {
           onPage({ action: "go", ...value.page_request });
@@ -157,7 +157,11 @@ export function LivePanel({
             Live controls
           </Button>
           {recognised && (
-            <Button className="secondary" onClick={() => onChoose(recognised)}>
+            <Button
+              className="secondary"
+              data-usage-action="score"
+              onClick={() => onChoose(recognised)}
+            >
               Open recognised piece
             </Button>
           )}
@@ -220,7 +224,8 @@ export function LivePanel({
               />
             </label>
             <label className="toggle-row">
-              Follow unreviewed digital scores when no reviewed score is available
+              Follow unreviewed digital scores when no reviewed score is
+              available
               <input
                 type="checkbox"
                 checked={!!settings.live_allow_provisional}
@@ -235,18 +240,17 @@ export function LivePanel({
             <p className="muted">
               Automatic turns require three consistent, confident matches and a
               measure/page map. Use Calibrate page beside the score to link each
-              page to its first measure.
-              Similar opening and ending themes can leave the position
-              uncertain; following holds the page when a return theme could be
-              mistaken for restarting the piece. Use manual navigation while it
-              re-aligns. Manual page navigation pauses automatic turns for 10
-              seconds. After a confident match, tempo estimates carry following
-              through missed notes for up to 30 seconds or eight measures.
-              Estimated positions are labelled; three seconds of silence pauses
-              following. Estimated page turns wait two seconds and keep a
-              one-measure margin, or two measures in two-page view.
-              Note-confirmed turns do not use this delay. Recording remains
-              independent.
+              page to its first measure. Similar opening and ending themes can
+              leave the position uncertain; following holds the page when a
+              return theme could be mistaken for restarting the piece. Use
+              manual navigation while it re-aligns. Manual page navigation
+              pauses automatic turns for 10 seconds. After a confident match,
+              tempo estimates carry following through missed notes for up to 30
+              seconds or eight measures. Estimated positions are labelled; three
+              seconds of silence pauses following. Estimated page turns wait two
+              seconds and keep a one-measure margin, or two measures in two-page
+              view. Note-confirmed turns do not use this delay. Recording
+              remains independent.
             </p>
           </div>
         )}

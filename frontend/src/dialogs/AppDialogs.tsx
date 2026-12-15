@@ -82,6 +82,7 @@ export function AppDialogs({
           </h2>
           <TouchButton
             className="icon-button"
+            data-usage-action="dismiss-dialog"
             aria-label="Close dialog"
             disabled={busy}
             onClick={() => setModal(null)}
@@ -133,12 +134,17 @@ export function AppDialogs({
               the score while the session finishes.
             </p>
             <div className="modal-actions">
-              <TouchButton className="secondary" onClick={() => setModal(null)}>
+              <TouchButton
+                data-usage-action="keep-recording"
+                className="secondary"
+                onClick={() => setModal(null)}
+              >
                 Keep recording
               </TouchButton>
               <TouchButton
                 className="stop-button"
                 disabled={busy}
+                data-usage-action="save"
                 onClick={() => void stop()}
               >
                 <Square size={17} />

@@ -18,10 +18,12 @@ from .studio import ShutdownBlocked, Studio, StudioPlatform
 log = logging.getLogger(__name__)
 
 
-def create_app(root=None, hardware=True, shutdown=None, *, platform: StudioPlatform | None = None):
+def create_app(root=None, hardware=True, shutdown=None, *, platform: StudioPlatform | None = None,
+               usage_study_dist: Path | None = None):
     idle = None
     instance_id = None
     linux_host = platform is None
+    usage_study = linux_host and usage_study_dist is not None
     if linux_host:
         from .platform.linux import lifecycle
         from .platform.linux.paths import data_identity, data_root
@@ -159,6 +161,8 @@ def create_app(root=None, hardware=True, shutdown=None, *, platform: StudioPlatf
     async def status(request: Request, response: Response):
         if instance_id is not None:
             response.headers['X-Chopin-Data-Identity'] = instance_id
+        if usage_study:
+            response.headers['X-Chopin-Usage-Study'] = '1'
         if idle and request.headers.get('x-chopin-frontend') == '1':
             idle.frontend_open()
         certification = studio.certification.active
@@ -192,6 +196,10 @@ def create_app(root=None, hardware=True, shutdown=None, *, platform: StudioPlatf
     app.include_router(library.router(store, stage_upload, digital))
     if digital:
         app.include_router(digital_studio.router(digital,studio.learning))
+    if usage_study:
+        from .platform.linux.usage_study import router as usage_study_router
+
+        app.include_router(usage_study_router(store.root))
     app.include_router(settings.router(store, recorder, midi, simulation, session_folder))
     attach_practice_routes(app, store, recorder, jobs, live, stage_upload, enhancement=linux_host)
     from .learning_api import attach_learning_routes
@@ -199,7 +207,9 @@ def create_app(root=None, hardware=True, shutdown=None, *, platform: StudioPlatf
     app.include_router(certification_router(studio))
 
     dist = Path(__file__).resolve().parents[2] / 'frontend' / 'dist'
-    if os.environ.get("CHOPIN_NO_HARDWARE") == "1" and os.environ.get("CHOPIN_TEST_FRONTEND_DIST"):
+    if usage_study and usage_study_dist is not None:
+        dist = usage_study_dist
+    elif os.environ.get("CHOPIN_NO_HARDWARE") == "1" and os.environ.get("CHOPIN_TEST_FRONTEND_DIST"):
         dist = Path(os.environ["CHOPIN_TEST_FRONTEND_DIST"])
     if dist.exists():
         app.mount('/', StaticFiles(directory=dist, html=True), name='frontend')

@@ -18,13 +18,10 @@ Reviewed against the working tree on **2026-11-20**. Unchecked items below are d
 
 ## Optional Linux interface usage study
 
-- [ ] Create a separate analytical build for personal use. Keep the measurement
-  code separate from recording and practice logic. Store results on the device,
-  default collection to off, and provide controls to enable, pause and clear it.
-- [ ] Count control activations and foreground time per panel. For common tasks,
-  measure the controls used and the number and order of screen changes through
-  confirmed completion. Include starting a review and returning to the lesson
-  within an ongoing Learning session, even when both actions stay in Learning.
+- [x] Add an opt-in Linux [usage-study build](USAGE_STUDY.md) with local collection,
+  pause and clear controls in Settings and its own database.
+- [x] Report control activations, foreground time by panel and completed paths,
+  including starting a review and returning to the lesson inside Learning.
 - [ ] Use frequent completed paths to identify and verify layout changes that
   reduce presses and screen changes.
 

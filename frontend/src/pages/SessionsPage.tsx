@@ -86,6 +86,7 @@ export function SessionsPage({
       <div className="button-row">
         <TouchButton
           className="secondary"
+          data-usage-action="audio-cleanup"
           onClick={() => setCleanupOpen(!cleanupOpen)}
         >
           {cleanupOpen
@@ -129,6 +130,7 @@ export function SessionsPage({
           )}
           <TouchButton
             className="text-button"
+            data-usage-action="all-sessions"
             onClick={() => {
               setSelectedSession(null);
               setSummary(null);

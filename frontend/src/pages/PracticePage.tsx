@@ -23,7 +23,7 @@ type Props = {
   pieces: Piece[];
   settings: Settings;
   setSettings: React.Dispatch<React.SetStateAction<Settings>>;
-  choose: (p: Piece) => void;
+  choose: (p: Piece, track?: boolean) => void;
   setAutomaticCommand: React.Dispatch<
     React.SetStateAction<{
       id: number;
@@ -138,7 +138,11 @@ export function PracticePage({
               </p>
             </div>
           </div>
-          <TouchButton className="secondary" onClick={() => setTab("Library")}>
+          <TouchButton
+            className="secondary"
+            data-usage-action="choose-score"
+            onClick={() => setTab("Library")}
+          >
             <BookOpen size={18} />
             {piece ? "Change piece" : "Choose a piece"}
           </TouchButton>
@@ -193,6 +197,7 @@ export function PracticePage({
             <TouchButton
               className="record-button"
               disabled={busy || !contextReady || !status || status.saving}
+              data-usage-action="record"
               onClick={() => {
                 setRecordMicrophone(true);
                 void record(true);
@@ -224,6 +229,7 @@ export function PracticePage({
                 <TouchButton
                   className="stop-button"
                   disabled={busy}
+                  data-usage-action="stop"
                   onClick={() => setModal("stop")}
                 >
                   <Square size={17} fill="currentColor" />
@@ -239,6 +245,7 @@ export function PracticePage({
                     status.saving ||
                     (!recordMidi && !recordMicrophone)
                   }
+                  data-usage-action="record"
                   onClick={() => void record()}
                 >
                   <Circle size={18} fill="currentColor" />
@@ -277,6 +284,7 @@ export function PracticePage({
               <TouchButton
                 className="stop-button"
                 disabled={busy}
+                data-usage-action="stop"
                 onClick={() => setModal("stop")}
               >
                 <Square size={17} fill="currentColor" />
@@ -292,6 +300,7 @@ export function PracticePage({
                   status.saving ||
                   (!recordMidi && !recordMicrophone)
                 }
+                data-usage-action="record"
                 onClick={() => void record()}
               >
                 <Circle size={18} fill="currentColor" />
@@ -300,6 +309,7 @@ export function PracticePage({
             )}
             <TouchButton
               className="icon-button"
+              data-usage-action="hide-controls"
               aria-label="Hide practice controls"
               onClick={() => setHidden(true)}
             >
@@ -313,7 +323,10 @@ export function PracticePage({
           <span className="tiny-dot" />
           Original recordings preserved · No automatic uploads
         </span>
-        <TouchButton onClick={() => setModal("settings")}>
+        <TouchButton
+          data-usage-action="settings"
+          onClick={() => setModal("settings")}
+        >
           Touch & pedal controls
           <SlidersHorizontal size={15} />
         </TouchButton>

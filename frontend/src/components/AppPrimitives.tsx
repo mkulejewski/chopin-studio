@@ -68,7 +68,11 @@ export function SessionDetail({
           Export original MIDI
         </a>
         {session.source !== "learning" && (
-          <TouchButton className="secondary" onClick={onAnalysis}>
+          <TouchButton
+            className="secondary"
+            data-usage-action="open-analysis"
+            onClick={onAnalysis}
+          >
             <ChartNoAxesCombined size={19} />
             Open session analysis
           </TouchButton>

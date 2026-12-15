@@ -219,12 +219,14 @@ test("Nocturne opens all learned passages and offers the full ending and selecte
   ).toHaveCount(0);
   const passages = controls.getByRole("group", { name: "Learned passages" });
   await expect(
-    passages.getByRole("button", { name: "Review selected chunks", exact: true }),
+    passages.getByRole("button", { name: "Review all learned passages" }),
   ).toBeVisible();
-  await expect(
-    passages.getByRole("button", { name: "Review 49–74", exact: true }),
-  ).toHaveCount(0);
-  await passages.getByText("Review ranges", { exact: true }).tap();
+  const disclosure = passages.getByText("Review selected chunks", {
+    exact: true,
+  });
+  const picker = passages.getByRole("group", { name: "Choose learned chunks" });
+  await expect(disclosure).toBeVisible();
+  await expect(picker).toHaveCount(0);
   await expect(
     passages.getByRole("button", { name: "Review Pickup–24" }),
   ).toBeVisible();
@@ -232,6 +234,7 @@ test("Nocturne opens all learned passages and offers the full ending and selecte
     name: "Review 49–74",
     exact: true,
   });
+  await expect(selected).toBeVisible();
   await selected.scrollIntoViewIfNeeded();
   const button = (await selected.boundingBox())!;
   const panel = (await controls.boundingBox())!;
@@ -261,14 +264,10 @@ test("Nocturne opens all learned passages and offers the full ending and selecte
     controls.getByRole("button", { name: "Review all learned passages" }).tap(),
   ]);
   expect(allRequest.postDataJSON()).toEqual({ mode: "learned-passages" });
-  const chooseChunks = passages.getByRole("button", {
-    name: "Review selected chunks",
-    exact: true,
-  });
-  await chooseChunks.scrollIntoViewIfNeeded();
-  expect((await chooseChunks.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await chooseChunks.tap();
-  const picker = passages.getByRole("group", { name: "Choose learned chunks" });
+  await disclosure.scrollIntoViewIfNeeded();
+  expect((await disclosure.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(picker).toHaveCount(0);
+  await disclosure.tap();
   const startSelected = picker.getByRole("button", {
     name: "Start selected review",
   });
@@ -279,6 +278,13 @@ test("Nocturne opens all learned passages and offers the full ending and selecte
     picker.getByRole("checkbox", { name: "5–8", exact: true }),
   ).not.toBeChecked();
   await expect(picker.getByRole("checkbox", { name: /^25/ })).toHaveCount(0);
+  await disclosure.tap();
+  await expect(picker).toHaveCount(0);
+  await expect(selected).toBeVisible();
+  await disclosure.tap();
+  await expect(
+    picker.getByRole("checkbox", { name: "71–74", exact: true }),
+  ).toBeChecked();
   const [chunksRequest] = await Promise.all([
     page.waitForRequest((request) => request.url().endsWith(`${path}/review`)),
     startSelected.tap(),

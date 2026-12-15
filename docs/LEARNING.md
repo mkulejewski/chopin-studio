@@ -241,9 +241,10 @@ Learning uses two columns in normal and score-fullscreen views: a full-height
 score sits on the left, occupying about two-thirds of the space by default; the
 current chunk, repetition status, feedback and controls occupy the right third.
 The divider is adjustable and its position is saved. Attempt controls and the
-live staff stay above the independently scrolling options. **Review ranges**
-holds the preset reviews, **Practice options** holds pedal and page settings,
-and **Lesson tools** holds note rules, edition evidence and past attempts.
+live staff stay above the independently scrolling options. The preset review
+buttons are shown directly. Expand **Review selected chunks** for the custom
+checklist, **Practice options** for pedal and page settings, and **Lesson tools**
+for note rules, edition evidence and past attempts.
 Learning opens with one page.
 **Two-page view** remains optional and places both pages in the same score area,
 so the notation is smaller. Score rendering uses narrow margins in Learning to
@@ -290,16 +291,15 @@ with blank side padding when appropriate, rather than stretching the notation.
 ### Previously learned chunks review
 
 Opening or reopening Linux Learning prepares **Start review** for all learned
-passages for the selected hand. It waits for you to start recording. Open
-**Review ranges** and choose **Review 49–74** to start just that connected range.
-Lessons with a
-**Review last page** shortcut offer it when that page is fully learned. Adjacent learned chunks
+passages for the selected hand. It waits for you to start recording. Choose
+**Review 49–74** to start just that connected range. Lessons with a **Review last
+page** shortcut offer it when that page is fully learned. Adjacent learned chunks
 form one range, including across section boundaries. The review controls use the
 same learnt status as the chunk map, including completed hidden recall and manual
 bookmarks. To review a single chunk, select it in the chunk map.
 
-**Review selected chunks**, above **Review ranges**, opens a list
-of learned chunks for the selected hand. Tick the measures you want and press
+Expand **Review selected chunks** below the preset buttons to see the learned
+chunks for the selected hand. Tick the measures you want and press
 **Start selected review**. Adjacent selections form one take. If you leave a gap,
 the next take starts at the next checked chunk in score order. Unchecked chunks
 are skipped even when they are already learned.

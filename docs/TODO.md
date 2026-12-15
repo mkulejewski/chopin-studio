@@ -102,7 +102,7 @@ See [Android build, operation and acceptance](ANDROID_PORT.md).
 ## Completed connected Learning reviews (2026-12-14)
 
 - [x] Offer each connected learned range and a score-order review of all learned ranges for the selected hand on Linux. Keep unlearnt gaps out of the recordings.
-- [x] Add **Review selected chunks** in the main Learning controls. Review only checked learned chunks, merging adjacent choices and skipping unchecked ranges.
+- [x] Show preset review ranges directly in the main Learning controls. Keep the **Review selected chunks** checklist collapsed until opened. Review only checked learned chunks, merging adjacent choices and skipping unchecked ranges.
 - [x] Save each passage's MIDI and evaluation separately, and continue according to the routine's automatic continuation setting.
 - [ ] Check the passage selector and the transition between separated ranges with a physical touchscreen and piano.
 

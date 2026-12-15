@@ -1,5 +1,16 @@
 # Validation history
 
+## 2026-12-15 — Visible Learning review ranges
+
+- The capped production frontend build and all 53 frontend unit tests passed.
+- Nine isolated Chrome checks passed at 1920×1080, 1280×900 and 820×1180.
+  The Nocturne showed both connected range buttons on opening. In Score
+  fullscreen, the selected-chunk checklist opened on demand and preserved
+  choices when collapsed. The live staff and **Finish & evaluate** stayed in
+  view while the options scrolled. The checks used synthetic MIDI evidence.
+- The desktop rebuild ran while Studio was stopped. The queue cleared, and the
+  installed index and entry script matched the tested build byte for byte.
+
 ## 2026-12-15 — Queued rebuild from the desktop menu
 
 - The first desktop restart fell back to the installed bundle because the menu

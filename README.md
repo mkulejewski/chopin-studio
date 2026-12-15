@@ -48,8 +48,8 @@ PDF score collections, imported MusicXML references and sound libraries are **no
 - Find **Middle pedal during reviews** under **Practice options**. The default restarts the review from the beginning. Choose **Retake the current measure** to rewind to the bar reached in the current take.
 - **Peek at score** stays open during an immediate retake, including pedal and automatic retries. Retakes after peeking remain assisted; finish or pause and start a fresh attempt for unassisted recall.
 - Set repetition counts, automatically finish correct passages and continue to the next attempt, or finish, pause and restart manually.
-- Opening Learning prepares **Start review** for all learned passages in score order, skipping gaps. Open **Review ranges** for individual passages. **Return to learning** resumes your saved assignment.
-- Use **Review selected chunks** in the main Learning controls, tick the learned ranges you want, then press **Start selected review**. Studio plays only those chunks in score order.
+- Opening Learning prepares **Start review** for all learned passages in score order, skipping gaps. Individual learned ranges are shown directly. **Return to learning** resumes your saved assignment.
+- Expand **Review selected chunks** below the range buttons, tick the learned ranges you want, then press **Start selected review**. Studio plays only those chunks in score order.
 - During a take, the live staff and attempt controls stay in view when you scroll other Learning options, including in score fullscreen. The staff advances after you play the current measure's required notes. Hidden recall shows the pitches you play, and a peek reveals the score.
 - Save personal note adaptations, correct individual local reference notes, or explicitly count a take or stage by your own assessment. Automatic results and past attempts remain in history.
 - Use the middle pedal to repeat an attempt and keep the score beside an adjustable controls panel, including in fullscreen. Learning preloads and renders the assigned PDF pages during hidden recall, keeping them concealed until you peek or return to visible study.

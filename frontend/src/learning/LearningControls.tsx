@@ -1,5 +1,5 @@
 import { Check, Eye, EyeOff, Pause, Play, RotateCcw } from "lucide-react";
-import { useId, useState } from "react";
+import { useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { TouchButton as Button } from "../TouchButton";
 import { kindName, range } from "./format";
@@ -34,30 +34,17 @@ function SelectedChunkReview({
   disabled: boolean;
   run: Props["run"];
 }) {
-  const [expanded, setExpanded] = useState(false);
   const [selected, setSelected] = useState<number[]>([]);
-  const picker = useId();
   const learned = data.profile.chunks.flatMap((chunk, index) =>
     data.manual_chunks[index]?.learnt ? [{ ...chunk, index }] : [],
   );
   const chosen = learned.filter(({ index }) => selected.includes(index));
 
   return (
-    <>
-      <Button
-        aria-expanded={expanded}
-        aria-controls={expanded ? picker : undefined}
-        disabled={disabled || learned.length === 0}
-        onClick={() => setExpanded(!expanded)}
-      >
-        Review selected chunks
-      </Button>
-      {expanded && (
-        <fieldset
-          id={picker}
-          className="learning-chunk-picker"
-          disabled={disabled}
-        >
+    <details className="learning-panel-disclosure">
+      <summary>Review selected chunks</summary>
+      <div className="learning-controls learning-passage-controls">
+        <fieldset className="learning-chunk-picker" disabled={disabled}>
           <legend>Choose learned chunks</legend>
           <div className="learning-chunk-options">
             {learned.map(({ index, start, end }) => (
@@ -92,8 +79,8 @@ function SelectedChunkReview({
             Start selected review
           </Button>
         </fieldset>
-      )}
-    </>
+      </div>
+    </details>
   );
 }
 
@@ -116,59 +103,54 @@ export function LearningReviewOptions({
       aria-label="Learned passages"
     >
       <div className="learning-controls learning-passage-controls">
-        <SelectedChunkReview
-          key={data.profile.generation}
-          data={data}
+        <Button
           disabled={disabled}
-          run={run}
-        />
-      </div>
-      <details className="learning-panel-disclosure">
-        <summary>Review ranges</summary>
-        <div className="learning-controls learning-passage-controls">
+          onClick={() => void run("/review", { mode: "learned-passages" })}
+        >
+          <RotateCcw size={16} />
+          Review all learned passages
+        </Button>
+        {passages.length > 1 &&
+          passages
+            .filter(
+              ([start, end]) =>
+                start !== lastPage?.[0] || end !== lastPage?.[1],
+            )
+            .map(([start, end]) => (
+              <Button
+                key={start}
+                disabled={disabled}
+                onClick={() =>
+                  void run("/review", {
+                    mode: "learned-passage",
+                    passage_start: start,
+                  })
+                }
+              >
+                Review {range(start, end)}
+              </Button>
+            ))}
+        {lastPage && (
           <Button
             disabled={disabled}
-            onClick={() => void run("/review", { mode: "learned-passages" })}
+            onClick={() =>
+              void run("/review", {
+                mode: "learned-passage",
+                passage_start: lastPage[0],
+                passage_end: lastPage[1],
+              })
+            }
           >
-            <RotateCcw size={16} />
-            Review all learned passages
+            Review last page ({range(...lastPage)})
           </Button>
-          {passages.length > 1 &&
-            passages
-              .filter(
-                ([start, end]) =>
-                  start !== lastPage?.[0] || end !== lastPage?.[1],
-              )
-              .map(([start, end]) => (
-                <Button
-                  key={start}
-                  disabled={disabled}
-                  onClick={() =>
-                    void run("/review", {
-                      mode: "learned-passage",
-                      passage_start: start,
-                    })
-                  }
-                >
-                  Review {range(start, end)}
-                </Button>
-              ))}
-          {lastPage && (
-            <Button
-              disabled={disabled}
-              onClick={() =>
-                void run("/review", {
-                  mode: "learned-passage",
-                  passage_start: lastPage[0],
-                  passage_end: lastPage[1],
-                })
-              }
-            >
-              Review last page ({range(...lastPage)})
-            </Button>
-          )}
-        </div>
-      </details>
+        )}
+      </div>
+      <SelectedChunkReview
+        key={data.profile.generation}
+        data={data}
+        disabled={disabled}
+        run={run}
+      />
     </div>
   );
 }

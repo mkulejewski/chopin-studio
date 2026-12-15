@@ -33,3 +33,4 @@ android/**/build/
 frontend/dist-mobile/
 
 output/digital-studio*/
+/output/digital-studio-tools

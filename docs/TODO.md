@@ -199,7 +199,8 @@ order above is unchanged):
 
 - [ ] Add random-start scheduling and generally editable connection strategies. Heroic already uses independent sections, backward coda acquisition and explicit transition drills.
 - [ ] Extend the adaptive recall queue to randomized entry points, learned connections and independently reviewed digital scores outside authored lessons. Linux Progress already shows evidence-based due dates and separate self-assessed recall.
-- [ ] Suggest review after time away and offer configurable gap-based review startup. Startup already selects learned-prefix review after a backend restart when learned chunks exist, without starting capture; there is no elapsed-gap scheduler or opt-in setting for that behavior.
+- [x] Prepare all learned passages in score order on opening or reopening Linux Learning. Add direct range buttons and a fully learned last-page review.
+- [ ] Suggest review after time away and offer configurable gap-based review startup. Opening Learning prepares the review without starting capture.
 - [ ] Suggest adaptive chunk splits and workloads rather than relying on manual chunk editing.
 - [ ] Automatically segment failed repetitions. Manual Finish, Restart take and middle-pedal repeat already exist.
 - [ ] Add richer substitution explanations and evidence playback directly from each Learning discrepancy. Live alignment, final error lists, local reference corrections and reasoned personal note rules already exist.

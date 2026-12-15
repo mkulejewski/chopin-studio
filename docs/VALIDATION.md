@@ -1,5 +1,21 @@
 # Validation history
 
+## 2026-12-15 — Default Learning review and last-page buttons on Linux
+
+- All 486 tests in the capped full backend suite passed. The fixtures
+  verify the default review when opening and reopening Learning, including a
+  learned section after an unlearnt opening. They preserve active takes and
+  verify that the Nocturne's last-page review records and evaluates 50–74 on
+  PDF page 25. An attempted range across unlearnt measures is rejected.
+- The capped, isolated production build and all 53 frontend unit tests passed.
+  Fifteen headless Chrome checks passed at 1920×1080, 1280×900 and 820×1180,
+  covering Learning entry and reopening, direct review buttons and touch
+  targets in score fullscreen, Library links and saved lesson controls.
+  The new Nocturne browser case uses a synthetic snapshot. Physical piano
+  and touchscreen use remain unverified.
+- The desktop backend was running. The verified frontend was staged outside
+  `frontend/dist` for installation once the application is stopped.
+
 ## 2026-12-14 — Connected Learning reviews on Linux
 
 - Backend regression fixtures cover the Nocturne's Pickup–24 and 49–74 ranges,

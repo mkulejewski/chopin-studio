@@ -138,8 +138,8 @@ selected hand carry forward; reviewed progression starts fresh, with a notice in
 the interface. Old self-assessed progress and old note rules do not become
 verified pitch evidence. Aeolian progress retains its original revision.
 For non-linear lessons, the chunk map can review the current section's acquired
-range, including a learned tail during backward coda study. The **Learned passages**
-selector also offers connected ranges anywhere in the score.
+range, including a learned tail during backward coda study. The main review
+controls offer buttons for connected ranges anywhere in the score.
 
 ## Adding another piece
 
@@ -170,8 +170,8 @@ progress; old evidence remains historical.
 - [ ] Random-start scheduling and general editable alternative connection strategies.
       The Heroic plan already has independent sections and backward coda acquisition.
 - [ ] Delayed retention checks, spaced review and a due-for-review map.
-- [ ] Gap-based review suggestions and configurable startup review. Learned-prefix
-      review after backend restart is already selected when learned chunks exist;
+- [ ] Gap-based review suggestions and configurable startup review. Opening Linux
+      Learning already prepares a review of all learned ranges when available;
       it does not measure time away or start a recording automatically.
 - [ ] Adaptive chunk splitting and workload suggestions.
 - [ ] Harmonic annotations, fingering notes and silent study tasks.
@@ -286,11 +286,13 @@ with blank side padding when appropriate, rather than stretching the notation.
 
 ### Previously learned chunks review
 
-Use **Learned passages** by the main Learning controls to choose a connected
-range for the selected hand, then select **Review selected passage**. Adjacent
-learned chunks form one range, including across section boundaries. The list uses
-the same learnt status as the chunk map, including completed hidden recall and
-manual bookmarks. To review a single chunk, select it in the chunk map.
+Opening or reopening Linux Learning prepares **Start review** for all learned
+passages for the selected hand. It waits for you to start recording. Use a button
+such as **Review 49–74** to start just that connected range, or **Review last page**
+when the final page of a multi-page score is fully learned. Adjacent learned chunks
+form one range, including across section boundaries. The review controls use the
+same learnt status as the chunk map, including completed hidden recall and manual
+bookmarks. To review a single chunk, select it in the chunk map.
 
 **Review all learned passages** starts at the first learned range in score order
 and skips unlearnt measures. Each range has its own MIDI take and evaluation.
@@ -311,11 +313,10 @@ stages, regardless of success, mistakes or pausing. Reviews are saved separately
 in take history. **Return to learning**, beside
 **Start review** in the main attempt controls (also available during recording),
 stops and saves an active review and restores the original assignment and streak.
-Review is temporary. After a backend restart, Learning can select a review of the
-learned material without starting a recording. Press
-**Start review** when ready, or **Return to learning** to resume the saved assignment.
-With no learned chunks, the current lesson remains the default. Leaving review
-stays in normal Learning for the rest of that app run, including subsequent visits.
+The saved assignment stays selected for the rest of the current visit. When you
+reopen Learning, it prepares the default review again.
+With no learned chunks or with a pending relearning assignment, the current lesson
+opens directly. Opening the current lesson during an active take preserves that take.
 
 Future plans (not implemented): gap-based review suggestions/configuration and
 spaced/due-for-review scheduling. Startup review selection described above is
@@ -457,7 +458,7 @@ unsupported or denied.
 
 ### Nocturne Op. 15 No. 1
 
-After hidden recall, Linux continues to the next planned assignment. Connection stages play from the beginning of the current section through the newly learned chunk. Startup offers a review of all learned passages in score order, beginning at the pickup if you’ve learned it. Use **Learned passages** to choose a later range directly.
+After hidden recall, Linux continues to the next planned assignment. Connection stages play from the beginning of the current section through the newly learned chunk. **Review 49–74** starts at measure 49, while **Review last page (50–74)** starts at measure 50 on PDF page 25 when that page is fully learned.
 
 [The Paderewski course](nocturne_op15_no1_learning.md) has 25 editable default Linux
 chunks. The opening and return use four full measures per chunk, with a short
@@ -475,7 +476,7 @@ and staff comparison are available with the exact reviewed PDF.
 
 Alongside the existing full-span review, **Review all learned · build backward** starts with the final two chunks of the learned prefix for the selected hand. An unassisted, capture-healthy, reviewed-reference pass expands backward by two chunks: 2, 4, 6… capped at the full learned prefix. One learned chunk is reviewed alone; odd totals finish with the exact total. The current unlearned chunk is excluded regardless of the existing include-current checkbox. Edited chunk boundaries are respected.
 
-With automatic continuation enabled, each longer range starts after a two-second countdown. With it disabled, use **Start review**. A final full-prefix pass shows completion. **Return to learning** restores the saved assignment. Learning position, streak and mastery stay unchanged, and history records each take and its actual range. Selecting build-backward review again starts at two chunks. Startup still selects the full-span review. Build-backward review is available for Aeolian Harp.
+With automatic continuation enabled, each longer range starts after a two-second countdown. With it disabled, use **Start review**. A final full-prefix pass shows completion. **Return to learning** restores the saved assignment. Learning position, streak and mastery stay unchanged, and history records each take and its actual range. Selecting build-backward review again starts at two chunks. Opening Learning prepares the usual all-passages review. Build-backward review is available for Aeolian Harp.
 
 After finishing a score-assisted take of the entire assigned build-backward range, the countdown begins for a fresh recall. Choose **Pause learning** during the countdown to keep the result open, then **Mark review take correct** to expand by your own judgement. Marking a finished take or a retry with note differences correct starts the longer range automatically when continuation is enabled. Marking the full learned range correct completes the review. The assisted flag, pitch verdict and errors remain in history. Manual acceptance requires a finished take with intact capture and a current assignment.
 

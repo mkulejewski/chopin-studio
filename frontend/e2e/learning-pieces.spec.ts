@@ -159,7 +159,7 @@ test("Nocturne's revised defaults can be loaded into a saved chunk map", async (
   await expect(loadDefaults).toBeDisabled();
 });
 
-test("Nocturne offers a later learned passage or all passages without the gap", async ({
+test("Nocturne opens all learned passages and offers direct range and last-page buttons", async ({
   page,
 }) => {
   const path = "/api/learning/n15-1";
@@ -174,25 +174,50 @@ test("Nocturne offers a later learned passage or all passages without the gap", 
     [0, 24],
     [49, 74],
   ];
+  snapshot.review.learned_last_page = [50, 74];
+  const defaultReview = {
+    ...snapshot.target,
+    start: 0,
+    end: 24,
+    kind: "review",
+    review_mode: "learned-passages",
+    passage_number: 1,
+    passage_count: 2,
+  };
+  await page.route(`**${path}/open`, (route) => {
+    snapshot.review.active = true;
+    snapshot.target = defaultReview;
+    return route.fulfill({ json: { opened: true } });
+  });
   await page.route(`**${path}`, (route) => route.fulfill({ json: snapshot }));
   await page.route(`**${path}/review`, (route) =>
     route.fulfill({ json: snapshot }),
   );
   await page.goto("/");
-  await page.getByRole("button", { name: "Learning", exact: true }).click();
+  const learning = page.getByRole("button", { name: "Learning", exact: true });
+  const opening = page.waitForRequest(`**${path}/open`);
+  await learning.click();
+  expect((await opening).method()).toBe("POST");
 
   const controls = page.getByRole("complementary", {
     name: "Learning controls",
   });
-  const passages = controls.getByRole("combobox", { name: "Learned passages" });
-  await expect(passages.locator("option")).toHaveText([
-    "All learned passages (skip gaps)",
-    "Pickup–24",
-    "49–74",
-  ]);
-  await passages.selectOption({ label: "49–74" });
-  const selected = controls.getByRole("button", {
-    name: "Review selected passage",
+  await expect(
+    controls.getByText("All learned passages · passage 1 of 2"),
+  ).toBeVisible();
+  await expect(
+    controls.getByRole("button", { name: "Start review", exact: true }),
+  ).toBeVisible();
+  await expect(
+    controls.getByRole("button", { name: "Finish & evaluate" }),
+  ).toHaveCount(0);
+  const passages = controls.getByRole("group", { name: "Learned passages" });
+  await expect(
+    passages.getByRole("button", { name: "Review Pickup–24" }),
+  ).toBeVisible();
+  const selected = passages.getByRole("button", {
+    name: "Review 49–74",
+    exact: true,
   });
   await selected.scrollIntoViewIfNeeded();
   const button = (await selected.boundingBox())!;
@@ -215,12 +240,33 @@ test("Nocturne offers a later learned passage or all passages without the gap", 
   await expect
     .poll(() => page.evaluate(() => document.fullscreenElement?.className))
     .toContain("learning-workspace");
-  await passages.selectOption("all");
+  const last = passages.getByRole("button", {
+    name: "Review last page (50–74)",
+  });
+  await last.scrollIntoViewIfNeeded();
+  expect((await last.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const [pageRequest] = await Promise.all([
+    page.waitForRequest((request) => request.url().endsWith(`${path}/review`)),
+    last.tap(),
+  ]);
+  expect(pageRequest.postDataJSON()).toEqual({
+    mode: "learned-passage",
+    passage_start: 50,
+    passage_end: 74,
+  });
   const [allRequest] = await Promise.all([
     page.waitForRequest((request) => request.url().endsWith(`${path}/review`)),
     controls.getByRole("button", { name: "Review all learned passages" }).tap(),
   ]);
   expect(allRequest.postDataJSON()).toEqual({ mode: "learned-passages" });
+  await page.getByRole("button", { name: "Exit score fullscreen" }).tap();
+  await page.getByRole("button", { name: "Practice", exact: true }).click();
+  const reopening = page.waitForRequest(`**${path}/open`);
+  await learning.click();
+  expect((await reopening).method()).toBe("POST");
+  await expect(
+    controls.getByText("All learned passages · passage 1 of 2"),
+  ).toBeVisible();
 });
 
 test("Heroic restores its separate routine, hand and startup selection", async ({

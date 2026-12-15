@@ -41,6 +41,7 @@ class ReviewOptions(BaseModel):
     include_current: bool = False
     chunk_index: int | None = Field(default=None, ge=0, le=99)
     passage_start: int | None = None
+    passage_end: int | None = None
 
 
 class RestartTake(BaseModel):
@@ -167,6 +168,13 @@ def attach_learning_routes(app, selection: LearningSelection):
         learning.last_frontend = time.monotonic()
         return learning.snapshot()
 
+    @app.post('/api/learning/{piece}/open')
+    @serialized
+    def open_lesson(piece: str, learning: Learning = Depends(current)):
+        check(piece)
+        learning.snapshot(opening=True)
+        return {'opened': True}
+
     @app.get('/api/learning/{piece}/reference')
     @serialized
     def reference(piece: str, format: Literal['json','musicxml'] = 'json', learning: Learning = Depends(current)):
@@ -279,7 +287,8 @@ def attach_learning_routes(app, selection: LearningSelection):
     @serialized
     def review(piece: str, options: ReviewOptions = ReviewOptions(), learning: Learning = Depends(current)):
         check(piece)
-        return learning.review(options.include_current, options.chunk_index, options.mode, options.passage_start)
+        return learning.review(options.include_current, options.chunk_index, options.mode,
+                               options.passage_start, options.passage_end)
 
     @app.post('/api/learning/{piece}/review/leave')
     @serialized

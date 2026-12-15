@@ -281,10 +281,10 @@ export function ChunkMap({
         <details>
           <summary>Future review plans</summary>
           <p>
-            Learning restores this piece and hand’s saved position after
-            restarting Studio. It offers learned passage review when available.
-            Press Start review when ready, or Return to learning to continue
-            your assignment. Spaced review scheduling is planned.
+            Opening Learning prepares a review of learned passages when
+            available. Press Start review when ready, or Return to learning to
+            continue your saved assignment for this hand. Spaced review
+            scheduling is planned.
           </p>
         </details>
       </div>

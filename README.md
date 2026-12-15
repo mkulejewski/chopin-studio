@@ -48,7 +48,7 @@ PDF score collections, imported MusicXML references and sound libraries are **no
 - Choose **Middle pedal during reviews** in the Learning controls. The default restarts the review from the beginning. Choose **Retake the current measure** to rewind to the bar reached in the current take.
 - **Peek at score** stays open during an immediate retake, including pedal and automatic retries. Retakes after peeking remain assisted; finish or pause and start a fresh attempt for unassisted recall.
 - Set repetition counts, automatically finish correct passages and continue to the next attempt, or finish, pause and restart manually.
-- Choose a connected range under **Learned passages**, or use **Review all learned passages** to play them in score order and skip gaps. You can also review a single chunk from the chunk map. Reviews preserve your place in the lesson.
+- Opening Learning prepares **Start review** for all learned passages in score order, skipping gaps. Use the measure-range buttons to review one passage or **Review last page** when the final page is fully learned. **Return to learning** resumes your saved assignment.
 - Follow the live staff into the next measure as soon as you play the current measure's required notes, then review pitch differences after the take. During hidden recall, upcoming notes and error hints stay hidden unless you peek.
 - Save personal note adaptations, correct individual local reference notes, or explicitly count a take or stage by your own assessment. Automatic results and past attempts remain in history.
 - Use the middle pedal to repeat an attempt and keep the score beside an adjustable controls panel, including in fullscreen. Learning preloads and renders the assigned PDF pages during hidden recall, keeping them concealed until you peek or return to visible study.
@@ -99,7 +99,7 @@ Measurements depend on the reference edition and the quality of the alignment. E
 
 In Aeolian Harp Learning, **Review all learned · build backward** starts with the final two learned chunks. Each unassisted pass or **Mark review take correct** adds up to two earlier chunks. With automatic continuation enabled, the longer review starts after two seconds. Full-span and single-chunk reviews are also available.
 
-On Linux, Nocturne Op. 15 No. 1 follows its chunk progression after hidden recall. Connection stages play from the start of the current section through the new chunk. Use **Review learned passages** or select an individual learned chunk for extra practice. Startup offers a review of learned passages.
+On Linux, Nocturne Op. 15 No. 1 follows its chunk progression after hidden recall. Connection stages play from the start of the current section through the new chunk. When measures 50–74 are learned, **Review last page (50–74)** starts directly on the last page of the reviewed score.
 
 In Nocturne Op. 15 No. 1 Learning, **Edit routine & chunks** shows **Load default chunk ranges**. The button is enabled when the editor ranges differ from the defaults.
 

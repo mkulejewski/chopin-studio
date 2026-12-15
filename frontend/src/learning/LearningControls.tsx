@@ -1,5 +1,4 @@
 import { Check, Eye, EyeOff, Pause, Play, RotateCcw } from "lucide-react";
-import { useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { TouchButton as Button } from "../TouchButton";
 import { kindName, range } from "./format";
@@ -48,12 +47,8 @@ export function LearningControls({
   pedalStatus,
   previousResult,
 }: Props) {
-  const [selectedPassage, setSelectedPassage] = useState<number | null>(null);
   const passages = data.review.learned_passages ?? [];
-  const passage =
-    passages.length > 1
-      ? passages.find(([start]) => start === selectedPassage)
-      : undefined;
+  const lastPage = data.review.learned_last_page;
   const review = target?.review_full_target ?? target;
   const passageReview =
     review?.review_mode === "learned-passages" ? review : null;
@@ -114,7 +109,7 @@ export function LearningControls({
         <p role="status">
           {passageReview.review_complete
             ? "All learned passages reviewed."
-            : `Learned passage ${passageReview.passage_number} of ${passageReview.passage_count}`}
+            : `All learned passages · passage ${passageReview.passage_number} of ${passageReview.passage_count}`}
         </p>
       )}
       <div className="learning-controls">
@@ -214,46 +209,52 @@ export function LearningControls({
         )}
       </div>
       {!data.active && passages.length > 0 && (
-        <div className="learning-controls">
-          {passages.length > 1 && (
-            <label className="learning-hand-control">
-              Learned passages
-              <select
-                disabled={reviewDisabled}
-                value={passage ? passage[0] : "all"}
-                onChange={(event) =>
-                  setSelectedPassage(
-                    event.target.value === "all"
-                      ? null
-                      : Number(event.target.value),
-                  )
-                }
-              >
-                <option value="all">All learned passages (skip gaps)</option>
-                {passages.map(([start, end]) => (
-                  <option key={start} value={start}>
-                    {range(start, end)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
+        <div
+          className="learning-controls learning-passage-controls"
+          role="group"
+          aria-label="Learned passages"
+        >
           <Button
             disabled={reviewDisabled}
-            onClick={() =>
-              void run(
-                "/review",
-                passage
-                  ? { mode: "learned-passage", passage_start: passage[0] }
-                  : { mode: "learned-passages" },
-              )
-            }
+            onClick={() => void run("/review", { mode: "learned-passages" })}
           >
             <RotateCcw size={16} />
-            {passage
-              ? "Review selected passage"
-              : "Review all learned passages"}
+            Review all learned passages
           </Button>
+          {passages.length > 1 &&
+            passages
+              .filter(
+                ([start, end]) =>
+                  start !== lastPage?.[0] || end !== lastPage?.[1],
+              )
+              .map(([start, end]) => (
+                <Button
+                  key={start}
+                  disabled={reviewDisabled}
+                  onClick={() =>
+                    void run("/review", {
+                      mode: "learned-passage",
+                      passage_start: start,
+                    })
+                  }
+                >
+                  Review {range(start, end)}
+                </Button>
+              ))}
+          {lastPage && (
+            <Button
+              disabled={reviewDisabled}
+              onClick={() =>
+                void run("/review", {
+                  mode: "learned-passage",
+                  passage_start: lastPage[0],
+                  passage_end: lastPage[1],
+                })
+              }
+            >
+              Review last page ({range(...lastPage)})
+            </Button>
+          )}
         </div>
       )}
       {data.pending_at && (

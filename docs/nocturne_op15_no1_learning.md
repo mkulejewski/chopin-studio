@@ -86,14 +86,12 @@ A connection starts at the beginning of the current section and continues
 through the newly learned chunk. With automatic continuation enabled, the next
 assignment starts after the countdown.
 
-When the pickup through measure 24 and measures 49–74 are learned, the
-**Learned passages** selector offers **Pickup–24** and **49–74**. Select **49–74**
-and press **Review selected passage** to start at measure 49. Select **All learned
-passages (skip gaps)** and press **Review all learned passages** to play the opening
-and then jump from measure 24 to measure 49. Each passage gets its own take.
-Startup offers the all-passages review when learned chunks are available. You
-can also select a single learnt chunk in the chunk map. Reviews preserve course
-progress and the current streak.
+When the pickup through measure 24 and measures 49–74 are learned, **Start review**
+plays the opening and then jumps from measure 24 to measure 49. Learning prepares
+that sequence when you open the lesson, with a separate take for each passage.
+Use **Review 49–74** to start at measure 49, or **Review last page (50–74)** to
+start at measure 50 and review just PDF page 25. You can also select a single
+learnt chunk in the chunk map. Reviews preserve course progress and the current streak.
 
 ## Chunk division
 

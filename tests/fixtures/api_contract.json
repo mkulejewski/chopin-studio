@@ -1603,6 +1603,17 @@
             "title": "Mode",
             "type": "string"
           },
+          "passage_end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passage End"
+          },
           "passage_start": {
             "anyOf": [
               {
@@ -3691,6 +3702,43 @@
           }
         },
         "summary": "Mark Learnt"
+      }
+    },
+    "/api/learning/{piece}/open": {
+      "post": {
+        "operationId": "open_lesson_api_learning__piece__open_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "piece",
+            "required": true,
+            "schema": {
+              "title": "Piece",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Open Lesson"
       }
     },
     "/api/learning/{piece}/pause": {

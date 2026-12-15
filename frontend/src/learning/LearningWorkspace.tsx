@@ -141,11 +141,20 @@ export function LearningWorkspace({
         .catch((error) => {
           if (live) onError(error);
         });
-    void poll();
-    const timer = setInterval(() => {
-      setNow(Date.now());
-      void poll();
-    }, 900);
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const opening = new AbortController();
+    void api(endpoint + "/open", { method: "POST", signal: opening.signal })
+      .catch((error) => {
+        if (live) onError(error);
+      })
+      .then(() => {
+        if (!live) return;
+        void poll();
+        timer = setInterval(() => {
+          setNow(Date.now());
+          void poll();
+        }, 900);
+      });
     const visibility = () => {
       if (document.hidden)
         void api(endpoint + "/pause", { method: "POST" }).catch(onError);
@@ -153,6 +162,7 @@ export function LearningWorkspace({
     document.addEventListener("visibilitychange", visibility);
     return () => {
       live = false;
+      opening.abort();
       clearInterval(timer);
       document.removeEventListener("visibilitychange", visibility);
       void api(endpoint + "/pause", { method: "POST" }).catch(() => {});

@@ -1614,6 +1614,7 @@ def test_nocturne_reviews_connected_learned_passages_without_the_middle(app, aut
                 client.put(f'{base}/manual/{index}', json={'learnt': True}).raise_for_status()
         baseline = client.get(base).json()
         assert baseline['review']['learned_passages'] == [[0, 24], [49, 74]]
+        assert baseline['review']['learned_last_page'] == [50, 74]
 
         after_restart = Learning(app.state.store, app.state.recorder, 'n15-1', desktop_plan=True).snapshot()
         assert after_restart['target']['start'] == 0
@@ -1625,6 +1626,8 @@ def test_nocturne_reviews_connected_learned_passages_without_the_middle(app, aut
 
         assert review('learned-passage', passage_start=25).status_code == 400
         assert review('learned-passage', passage_start=53).status_code == 400
+        assert review('learned-passage', passage_start=24, passage_end=50).status_code == 400
+        assert review('learned-passage', passage_start=74, passage_end=50).status_code == 400
         assert review('learned-passages', include_current=True).status_code == 400
         selected = review('learned-passage', passage_start=49).raise_for_status().json()
         assert (selected['target']['start'], selected['target']['end']) == (49, 74)
@@ -1632,7 +1635,19 @@ def test_nocturne_reviews_connected_learned_passages_without_the_middle(app, aut
         assert 'review_remaining' not in selected['target']
         assert client.post(base + '/review/leave').json()['target'] == baseline['learning_target']
 
-        run = review('learned-passages').raise_for_status().json()
+        last_page = review('learned-passage', passage_start=50, passage_end=74).raise_for_status().json()
+        assert (last_page['target']['start'], last_page['target']['end'], last_page['target_page']) == (50, 74, 25)
+        play(app.state.recorder, attacks(lesson('n15-1'), 50, 74))
+        last_page_finished = client.post(base + '/finish').raise_for_status().json()
+        assert last_page_finished['history'][0]['result']['passed']
+        assert last_page_finished['target'] == last_page['target'] and last_page_finished['pending_at'] is None
+
+        client.post(base + '/open').raise_for_status()
+        prepared = client.get(base).json()
+        assert prepared['target']['review_mode'] == 'learned-passages'
+        assert prepared['target']['review_remaining'] == [[49, 74]]
+        assert prepared['active'] is None and prepared['pending_at'] is None
+        run = client.post(base + '/start').raise_for_status().json()
         assert (run['target']['start'], run['target']['end']) == (0, 24)
         assert run['target']['passage_number'] == 1 and run['target']['passage_count'] == 2
         assert client.post(base + '/finish').json()['target'] == run['target']  # Empty take.
@@ -1662,6 +1677,32 @@ def test_nocturne_reviews_connected_learned_passages_without_the_middle(app, aut
         assert finished['profile'] == baseline['profile']
         assert finished['manual_chunks'] == baseline['manual_chunks']
         assert client.post(base + '/review/leave').json()['target'] == baseline['learning_target']
+        assert client.get(base).json()['target'] == baseline['learning_target']
+
+
+def test_opening_learning_prepares_all_ranges_with_no_learned_prefix(app):
+    base = '/api/learning/e25-1'
+    with TestClient(app) as client:
+        chunks = client.get(base).json()['profile']['chunks']
+        for index in (1, 3):
+            client.put(f'{base}/manual/{index}', json={'learnt': True}).raise_for_status()
+        client.post(base + '/open').raise_for_status()
+        prepared = client.get(base).json()
+        assert prepared['review']['learned_end'] is None
+        assert prepared['review']['learned_last_page'] is None
+        assert prepared['target']['review_mode'] == 'learned-passages'
+        assert (prepared['target']['start'], prepared['target']['end']) == (chunks[1]['start'], chunks[1]['end'])
+        assert prepared['target']['review_remaining'] == [[chunks[3]['start'], chunks[3]['end']]]
+        assert prepared['active'] is None and app.state.recorder.active is None
+
+        started = client.post(base + '/start').raise_for_status().json()
+        client.post(base + '/open').raise_for_status()
+        assert client.get(base).json()['active'] == started['active']
+        resumed = client.post(base + '/review/leave').raise_for_status().json()
+        assert resumed['target'] == prepared['learning_target']
+        assert client.get(base).json()['target'] == resumed['target']
+        client.post(base + '/open').raise_for_status()
+        assert client.get(base).json()['target'] == prepared['target']
 
 
 def test_learned_passages_follow_selected_hand_and_exclude_cleared_chunks(app):

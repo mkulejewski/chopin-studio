@@ -110,6 +110,7 @@ export type Snapshot = {
     learned_end: number | null;
     current_end: number | null;
     learned_passages?: [number, number][];
+    learned_last_page?: [number, number] | null;
   };
   active: {
     mistake_detected?: boolean;

@@ -178,6 +178,17 @@ class Learning:
                 spans.append([chunk['start'], chunk['end']])
         return spans
 
+    @staticmethod
+    def _learned_last_page(measures, passages):
+        page = measures[-1]['pdf_page']
+        if not passages or page == measures[0]['pdf_page']:
+            return None
+        start = next(measure['number'] for measure in measures if measure['pdf_page'] == page)
+        end = measures[-1]['number']
+        if any(first <= start and end <= last for first, last in passages):
+            return [start, end]
+        return None
+
     def _passage_review_assignment(self, profile, spans, mode, passage_number=1):
         (start, end), *remaining = spans
         target = self.review_assignment(profile, start, end)
@@ -187,7 +198,7 @@ class Learning:
                           passage_count=passage_number + len(remaining))
         return target
 
-    def snapshot(self):
+    def snapshot(self, *, opening=False):
         with self.lock:
             bundle = self.lesson()
             profile = self.profile()
@@ -226,13 +237,13 @@ class Learning:
             if self._nocturne_reviews() and passages and learned_end is None:
                 learned_start, learned_end = passages[0]
             ready, source_notice = self.source_status()
-            if self.initial_view:
+            if self.initial_view or (opening and self.desktop_plan and not self.active and not self.pending):
                 self.initial_view = False
                 if learning_target and learning_target.get('relearning'):
                     self.review_target = None
-                elif self._nocturne_reviews():
-                    if ready and passages:
-                        self.review_target = self._passage_review_assignment(profile, passages, 'learned-passages')
+                elif self.desktop_plan:
+                    self.review_target = (self._passage_review_assignment(profile, passages, 'learned-passages')
+                                          if ready and passages else None)
                 elif learned_end is not None:
                     self.review_target = self.review_assignment(profile, learned_start, learned_end)
             target = self.review_target or learning_target
@@ -253,7 +264,9 @@ class Learning:
                     'review': {'active': self.review_target is not None, 'learned_start': learned_start, 'learned_end': learned_end,
                                'current_start': current_start if independent else bundle['measures'][0]['number'],
                                'current_end': current_end,
-                               **({'learned_passages': passages} if self.desktop_plan else {})},
+                               **({'learned_passages': passages,
+                                   'learned_last_page': self._learned_last_page(bundle['measures'], passages)}
+                                  if self.desktop_plan else {})},
                     'source_notice': source_notice, 'active': self.active,
                     'pending_at': self.pending, 'history': history, 'controller_error': self.error,
                     'progress': {'completed': profile['stage_index'], 'total': len(sequence)},
@@ -333,7 +346,7 @@ class Learning:
             return time.time() + REVIEW_PAUSE_SECONDS
         return None
 
-    def review(self, include_current=False, chunk_index=None, mode='standard', passage_start=None):
+    def review(self, include_current=False, chunk_index=None, mode='standard', passage_start=None, passage_end=None):
         with self.lock:
             if self.active and chunk_index is None:
                 raise ValueError('Finish or pause the current take before starting review.')
@@ -343,6 +356,8 @@ class Learning:
                 raise ValueError('Expanding review supports only learned Aeolian Harp chunks.')
             if (mode == 'learned-passage') != (passage_start is not None):
                 raise ValueError('Choose the start of one learned passage for a connected review.')
+            if passage_end is not None and (passage_start is None or passage_end < passage_start):
+                raise ValueError('Choose an ordered measure range for a connected review.')
             if mode in ('learned-passage', 'learned-passages') and (
                     not self.desktop_plan or include_current or chunk_index is not None):
                 raise ValueError('Passage reviews use only learned chunks in Linux Learning.')
@@ -356,7 +371,10 @@ class Learning:
                 if self.recorder.active:
                     raise ValueError('A recording is already active. Finish it before starting Learning.')
                 passages = snap['review']['learned_passages']
-                if passage_start is not None:
+                if passage_end is not None:
+                    passages = [[passage_start, passage_end]] if any(
+                        start <= passage_start <= passage_end <= end for start, end in passages) else []
+                elif passage_start is not None:
                     passages = [span for span in passages if span[0] == passage_start]
                 if not passages:
                     raise ValueError('No matching learned passage. Choose one of the currently learned ranges.')

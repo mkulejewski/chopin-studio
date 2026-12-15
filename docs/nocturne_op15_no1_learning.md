@@ -90,8 +90,10 @@ When the pickup through measure 24 and measures 49–74 are learned, **Start rev
 plays the opening and then jumps from measure 24 to measure 49. Learning prepares
 that sequence when you open the lesson, with a separate take for each passage.
 Use **Review 49–74** to start at measure 49, or **Review last page (50–74)** to
-start at measure 50 and review just PDF page 25. You can also select a single
-learnt chunk in the chunk map. Reviews preserve course progress and the current streak.
+start at measure 50 and review just PDF page 25. For your own selection, press
+**Review selected chunks**, tick the chunks to include, then press **Start selected
+review**. You can also select a single learnt chunk in the chunk map. Reviews
+preserve course progress and the current streak.
 
 ## Chunk division
 

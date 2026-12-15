@@ -294,6 +294,12 @@ form one range, including across section boundaries. The review controls use the
 same learnt status as the chunk map, including completed hidden recall and manual
 bookmarks. To review a single chunk, select it in the chunk map.
 
+**Review selected chunks**, next to **Review all learned passages**, opens a list
+of learned chunks for the selected hand. Tick the measures you want and press
+**Start selected review**. Adjacent selections form one take. If you leave a gap,
+the next take starts at the next checked chunk in score order. Unchecked chunks
+are skipped even when they are already learned.
+
 **Review all learned passages** starts at the first learned range in score order
 and skips unlearnt measures. Each range has its own MIDI take and evaluation.
 Play a passage to its end and use **Finish & evaluate** to move on, even if the

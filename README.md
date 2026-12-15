@@ -49,6 +49,7 @@ PDF score collections, imported MusicXML references and sound libraries are **no
 - **Peek at score** stays open during an immediate retake, including pedal and automatic retries. Retakes after peeking remain assisted; finish or pause and start a fresh attempt for unassisted recall.
 - Set repetition counts, automatically finish correct passages and continue to the next attempt, or finish, pause and restart manually.
 - Opening Learning prepares **Start review** for all learned passages in score order, skipping gaps. Use the measure-range buttons to review one passage or **Review last page** when the final page is fully learned. **Return to learning** resumes your saved assignment.
+- Use **Review selected chunks** in the main Learning controls, tick the learned ranges you want, then press **Start selected review**. Studio plays only those chunks in score order.
 - Follow the live staff into the next measure as soon as you play the current measure's required notes, then review pitch differences after the take. During hidden recall, upcoming notes and error hints stay hidden unless you peek.
 - Save personal note adaptations, correct individual local reference notes, or explicitly count a take or stage by your own assessment. Automatic results and past attempts remain in history.
 - Use the middle pedal to repeat an attempt and keep the score beside an adjustable controls panel, including in fullscreen. Learning preloads and renders the assigned PDF pages during hidden recall, keeping them concealed until you peek or return to visible study.

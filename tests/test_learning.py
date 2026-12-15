@@ -1705,6 +1705,44 @@ def test_opening_learning_prepares_all_ranges_with_no_learned_prefix(app):
         assert client.get(base).json()['target'] == prepared['target']
 
 
+def test_review_selected_chunks_skips_even_learned_chunks_outside_the_selection(app):
+    base = '/api/learning/e25-1'
+    with TestClient(app) as client:
+        configure(client)
+        for index in range(5):
+            client.put(f'{base}/manual/{index}', json={'learnt': True}).raise_for_status()
+        baseline = client.get(base).json()
+        chunks = baseline['profile']['chunks']
+        generation = baseline['profile']['generation']
+        options = {'mode': 'selected-chunks', 'generation': generation}
+        for invalid in ([], [0, 5], [100]):
+            assert client.post(base + '/review', json={**options, 'chunk_indices': invalid}).status_code == 400
+        assert client.post(base + '/review', json={
+            **options, 'generation': generation + 1, 'chunk_indices': [0],
+        }).status_code == 400
+        assert app.state.recorder.active is None
+
+        opened = client.post(base + '/review', json={
+            **options, 'chunk_indices': [4, 1, 0, 4],
+        }).raise_for_status().json()
+        expected = [(chunks[0]['start'], chunks[1]['end']), (chunks[4]['start'], chunks[4]['end'])]
+        assert opened['target']['review_remaining'] == [list(expected[1])]
+        for number, (start, end) in enumerate(expected, 1):
+            target = opened['active']['target']
+            assert (target['start'], target['end']) == (start, end)
+            assert target['review_mode'] == 'selected-chunks'
+            assert (target['passage_number'], target['passage_count']) == (number, 2)
+            play(app.state.recorder, attacks(lesson(), start, end))
+            finished = client.post(base + '/finish').raise_for_status().json()
+            assert finished['history'][0]['result']['passed']
+            assert finished['pending_at'] is None
+            if number == 1:
+                opened = client.post(base + '/start').raise_for_status().json()
+        assert finished['target']['review_complete']
+        assert finished['profile'] == baseline['profile']
+        assert finished['manual_chunks'] == baseline['manual_chunks']
+
+
 def test_learned_passages_follow_selected_hand_and_exclude_cleared_chunks(app):
     base = '/api/learning/e25-1'
     with TestClient(app) as client:

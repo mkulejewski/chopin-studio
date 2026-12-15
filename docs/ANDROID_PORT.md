@@ -41,7 +41,8 @@ after hidden recall. Finished Linux Learning results show the aligned measure
 for extra notes. The Linux middle-pedal control offers whole-review
 restart (the default) or current-measure retake. Opening Linux Learning prepares
 the score-order review that skips unlearnt gaps. Direct buttons start a connected
-learned range or the final page when fully learned. See the [Linux Nocturne plan](nocturne_op15_no1_learning.md#reviewing-learned-chunks).
+learned range or the final page when fully learned. **Review selected chunks**
+can also build a review from checked chunks. See the [Linux Nocturne plan](nocturne_op15_no1_learning.md#reviewing-learned-chunks).
 
 The [Learning progress format](LEARNING_PROGRESS_FORMAT.md) describes what the
 two platforms can exchange today. It does not synchronize recordings, automatic

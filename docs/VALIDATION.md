@@ -1,5 +1,19 @@
 # Validation history
 
+## 2026-12-15 — Review selected chunks in Linux Learning
+
+- All 487 tests in the capped backend suite passed. The new regression plays
+  two selected passages, merges adjacent selections,
+  and skips learned chunks left unchecked. It rejects a stale or unlearned
+  selection and verifies that the review preserves course progress.
+- The capped production build and 53 frontend unit tests passed. Six isolated
+  headless Chrome checks passed at 1920×1080, 1280×900 and 820×1180, including
+  the checklist in score fullscreen. The browser case uses a synthetic snapshot.
+  Physical piano and touchscreen use remain unverified.
+- After the desktop backend stopped, installed the verified assets in
+  `frontend/dist` with the entry HTML last. Verified that the installed entry
+  points to the rebuilt script containing **Review selected chunks**.
+
 ## 2026-12-15 — Default Learning review and last-page buttons on Linux
 
 - All 486 tests in the capped full backend suite passed. The fixtures

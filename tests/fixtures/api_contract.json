@@ -1587,6 +1587,33 @@
             ],
             "title": "Chunk Index"
           },
+          "chunk_indices": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 100,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chunk Indices"
+          },
+          "generation": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generation"
+          },
           "include_current": {
             "default": false,
             "title": "Include Current",
@@ -1598,7 +1625,8 @@
               "standard",
               "expanding",
               "learned-passage",
-              "learned-passages"
+              "learned-passages",
+              "selected-chunks"
             ],
             "title": "Mode",
             "type": "string"

@@ -175,6 +175,12 @@ test("Nocturne opens all learned passages and offers direct range and last-page 
     [49, 74],
   ];
   snapshot.review.learned_last_page = [50, 74];
+  snapshot.manual_chunks = snapshot.profile.chunks.map(
+    ({ start, end }: { start: number; end: number }) => ({
+      learnt: end <= 24 || start >= 49,
+      review: false,
+    }),
+  );
   const defaultReview = {
     ...snapshot.target,
     start: 0,
@@ -259,6 +265,33 @@ test("Nocturne opens all learned passages and offers direct range and last-page 
     controls.getByRole("button", { name: "Review all learned passages" }).tap(),
   ]);
   expect(allRequest.postDataJSON()).toEqual({ mode: "learned-passages" });
+  const chooseChunks = passages.getByRole("button", {
+    name: "Review selected chunks",
+    exact: true,
+  });
+  await chooseChunks.scrollIntoViewIfNeeded();
+  expect((await chooseChunks.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await chooseChunks.tap();
+  const picker = passages.getByRole("group", { name: "Choose learned chunks" });
+  const startSelected = picker.getByRole("button", {
+    name: "Start selected review",
+  });
+  await expect(startSelected).toBeDisabled();
+  await picker.getByRole("checkbox", { name: "71–74", exact: true }).check();
+  await picker.getByRole("checkbox", { name: "Pickup–4", exact: true }).check();
+  await expect(
+    picker.getByRole("checkbox", { name: "5–8", exact: true }),
+  ).not.toBeChecked();
+  await expect(picker.getByRole("checkbox", { name: /^25/ })).toHaveCount(0);
+  const [chunksRequest] = await Promise.all([
+    page.waitForRequest((request) => request.url().endsWith(`${path}/review`)),
+    startSelected.tap(),
+  ]);
+  expect(chunksRequest.postDataJSON()).toEqual({
+    mode: "selected-chunks",
+    chunk_indices: [0, snapshot.profile.chunks.length - 1],
+    generation: snapshot.profile.generation,
+  });
   await page.getByRole("button", { name: "Exit score fullscreen" }).tap();
   await page.getByRole("button", { name: "Practice", exact: true }).click();
   const reopening = page.waitForRequest(`**${path}/open`);

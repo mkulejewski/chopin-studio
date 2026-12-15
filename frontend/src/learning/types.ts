@@ -19,7 +19,7 @@ export type Chunk = {
 export type Target = {
   review_measure_retry?: boolean;
   review_full_target?: Target;
-  review_mode?: "expanding" | "learned-passage" | "learned-passages";
+  review_mode?: "expanding" | "learned-passage" | "learned-passages" | "selected-chunks";
   passage_number?: number;
   passage_count?: number;
   chunk_count?: number;

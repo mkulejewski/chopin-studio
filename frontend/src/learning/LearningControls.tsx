@@ -1,4 +1,5 @@
 import { Check, Eye, EyeOff, Pause, Play, RotateCcw } from "lucide-react";
+import { useId, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { TouchButton as Button } from "../TouchButton";
 import { kindName, range } from "./format";
@@ -28,6 +29,78 @@ type Props = {
   previousResult: Result | null | undefined;
 };
 
+function SelectedChunkReview({
+  data,
+  disabled,
+  run,
+}: {
+  data: Snapshot;
+  disabled: boolean;
+  run: Props["run"];
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const [selected, setSelected] = useState<number[]>([]);
+  const picker = useId();
+  const learned = data.profile.chunks.flatMap((chunk, index) =>
+    data.manual_chunks[index]?.learnt ? [{ ...chunk, index }] : [],
+  );
+  const chosen = learned.filter(({ index }) => selected.includes(index));
+
+  return (
+    <>
+      <Button
+        aria-expanded={expanded}
+        aria-controls={expanded ? picker : undefined}
+        disabled={disabled || learned.length === 0}
+        onClick={() => setExpanded(!expanded)}
+      >
+        Review selected chunks
+      </Button>
+      {expanded && (
+        <fieldset
+          id={picker}
+          className="learning-chunk-picker"
+          disabled={disabled}
+        >
+          <legend>Choose learned chunks</legend>
+          <div className="learning-chunk-options">
+            {learned.map(({ index, start, end }) => (
+              <label key={index}>
+                <input
+                  type="checkbox"
+                  checked={selected.includes(index)}
+                  onChange={(event) => {
+                    const checked = event.target.checked;
+                    setSelected((previous) =>
+                      checked
+                        ? [...previous, index]
+                        : previous.filter((item) => item !== index),
+                    );
+                  }}
+                />
+                {range(start, end)}
+              </label>
+            ))}
+          </div>
+          <Button
+            className="primary"
+            disabled={chosen.length === 0}
+            onClick={() =>
+              void run("/review", {
+                mode: "selected-chunks",
+                chunk_indices: chosen.map(({ index }) => index),
+                generation: data.profile.generation,
+              })
+            }
+          >
+            Start selected review
+          </Button>
+        </fieldset>
+      )}
+    </>
+  );
+}
+
 export function LearningControls({
   data,
   busy,
@@ -50,8 +123,14 @@ export function LearningControls({
   const passages = data.review.learned_passages ?? [];
   const lastPage = data.review.learned_last_page;
   const review = target?.review_full_target ?? target;
+  const selectedReview = review?.review_mode === "selected-chunks";
   const passageReview =
-    review?.review_mode === "learned-passages" ? review : null;
+    review?.review_mode === "learned-passages" || selectedReview
+      ? review
+      : null;
+  const passageLabel = selectedReview
+    ? "Selected chunks"
+    : "All learned passages";
   const reviewDisabled = busy || !data.ready || editing || !!rule;
 
   return (
@@ -108,8 +187,8 @@ export function LearningControls({
       {passageReview && (
         <p role="status">
           {passageReview.review_complete
-            ? "All learned passages reviewed."
-            : `All learned passages · passage ${passageReview.passage_number} of ${passageReview.passage_count}`}
+            ? `${passageLabel} reviewed.`
+            : `${passageLabel} · passage ${passageReview.passage_number} of ${passageReview.passage_count}`}
         </p>
       )}
       <div className="learning-controls">
@@ -214,6 +293,12 @@ export function LearningControls({
           role="group"
           aria-label="Learned passages"
         >
+          <SelectedChunkReview
+            key={data.profile.generation}
+            data={data}
+            disabled={reviewDisabled}
+            run={run}
+          />
           <Button
             disabled={reviewDisabled}
             onClick={() => void run("/review", { mode: "learned-passages" })}

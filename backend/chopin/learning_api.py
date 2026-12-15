@@ -37,11 +37,13 @@ class PlanUpdate(BaseModel):
 
 
 class ReviewOptions(BaseModel):
-    mode: Literal['standard', 'expanding', 'learned-passage', 'learned-passages'] = 'standard'
+    mode: Literal['standard', 'expanding', 'learned-passage', 'learned-passages', 'selected-chunks'] = 'standard'
     include_current: bool = False
     chunk_index: int | None = Field(default=None, ge=0, le=99)
     passage_start: int | None = None
     passage_end: int | None = None
+    chunk_indices: list[int] | None = Field(default=None, max_length=100)
+    generation: int | None = Field(default=None, ge=0)
 
 
 class RestartTake(BaseModel):
@@ -288,7 +290,8 @@ def attach_learning_routes(app, selection: LearningSelection):
     def review(piece: str, options: ReviewOptions = ReviewOptions(), learning: Learning = Depends(current)):
         check(piece)
         return learning.review(options.include_current, options.chunk_index, options.mode,
-                               options.passage_start, options.passage_end)
+                               options.passage_start, options.passage_end,
+                               chunk_indices=options.chunk_indices, generation=options.generation)
 
     @app.post('/api/learning/{piece}/review/leave')
     @serialized

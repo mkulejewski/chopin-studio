@@ -41,7 +41,7 @@ test("opt in, measure Learning controls and completed paths, pause and clear", a
   });
 
   await page.goto("/");
-  await expect(page).toHaveTitle("Chopin Studio · Usage Study");
+  await expect(page).toHaveTitle("Chopin Studio");
   await page.getByRole("button", { name: "Library", exact: true }).click();
   expect(await (await page.request.get(endpoint + "/report")).json()).toEqual({
     actions: {},
@@ -53,10 +53,18 @@ test("opt in, measure Learning controls and completed paths, pause and clear", a
   const close = () =>
     page.getByRole("button", { name: "Close dialog" }).click();
   const study = page.getByRole("region", { name: "Local usage study" });
+  const toggle = study.getByRole("switch", { name: "Collect usage analytics" });
+  const openReport = () =>
+    study.getByText("Usage report", { exact: true }).click();
   await settings();
   await expect(study.getByText("Collection off")).toBeVisible();
-  await study.getByRole("button", { name: "Enable collection" }).click();
+  await expect(toggle).not.toBeChecked();
+  await toggle.tap();
+  await expect(toggle).toBeChecked();
   await expect(study.getByText("Collecting on this device")).toBeVisible();
+  await page.reload();
+  await settings();
+  await expect(toggle).toBeChecked();
   await close();
 
   await page.getByRole("button", { name: "Learning", exact: true }).tap();
@@ -77,6 +85,8 @@ test("opt in, measure Learning controls and completed paths, pause and clear", a
     page.getByRole("button", { name: "Start attempt", exact: true }),
   ).toBeVisible();
   await settings();
+  await expect(toggle).toBeEnabled();
+  await openReport();
   await expect(
     study.getByText("Return to the lesson", { exact: true }),
   ).toBeVisible();
@@ -102,11 +112,18 @@ test("opt in, measure Learning controls and completed paths, pause and clear", a
   ]);
 
   await page.setViewportSize({ width: 820, height: 1000 });
-  await study.getByRole("button", { name: "Pause collection" }).tap();
+  await toggle.tap();
+  await expect(toggle).not.toBeChecked();
   await expect(study.getByText("Collection off")).toBeVisible();
+  await page.reload();
+  await settings();
+  await expect(toggle).toBeEnabled();
+  await expect(toggle).not.toBeChecked();
   await close();
   await page.getByRole("button", { name: "Progress", exact: true }).click();
   await settings();
+  await expect(toggle).toBeEnabled();
+  await openReport();
   await expect(
     study.getByRole("button", { name: "Clear history" }),
   ).toBeEnabled();

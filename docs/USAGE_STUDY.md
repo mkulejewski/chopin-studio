@@ -1,30 +1,23 @@
 # Linux interface usage study
 
-The analytical build measures the steps you take to finish common tasks in
-Chopin Studio. It stores measurements and displays the report on your device.
+Chopin Studio for Linux can measure the steps you take to finish common tasks.
+It stores measurements and displays the report on your device.
 
-## Build and launch
+## Turn collection on or off
 
-From the installed checkout, build with the usual resource cap:
+Launch Chopin Studio normally from the desktop menu or with `./start.sh`. Open
+**Settings & devices → Local usage study** and use **Collect usage analytics**.
+The switch saves immediately and persists across launches. A fresh data
+directory starts with collection off. Existing settings and history from the
+separate analytical build carry over automatically.
 
-```sh
-scripts/test-capped pnpm --dir frontend build:usage-study
-```
-
-This produces `frontend/dist-usage-study`. Use **Save & shut down** to close
-any running Studio instance before changing builds. Run `./start.sh
---usage-study` to open the analytical build with your usual repertoire and
-recordings. The window title is **Chopin Studio · Usage Study**. The regular
-launcher and desktop menu open the standard build.
-
-Open **Settings & devices → Local usage study**. Use **Enable collection** to
-opt in, **Pause collection** to stop measurement, and **Refresh report** to
-see recent counts. **Clear history** asks for confirmation and removes all
-collected measurements. If collection is enabled, it starts again with an
-empty history. The preference persists across launches. A fresh data directory
-starts with collection off. To opt in for a device without opening its app
-window, run `.venv/bin/python -m chopin.platform.linux.usage_study enable` from
-the checkout in the same environment you normally use to launch Studio.
+Turning collection off preserves the history so you can still open **Usage
+report**. Use **Refresh report** to see recent measurements. **Clear history**
+asks for confirmation and removes all collected measurements. If collection is
+enabled, it starts again with an empty history. To opt in for a device without
+opening its app window, run `.venv/bin/python -m chopin.platform.linux.usage_study
+enable` from the checkout in the same environment you normally use to launch
+Studio.
 
 ## Read the report
 

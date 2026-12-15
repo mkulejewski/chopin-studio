@@ -18,8 +18,9 @@ Reviewed against the working tree on **2026-11-20**. Unchecked items below are d
 
 ## Optional Linux interface usage study
 
-- [x] Add an opt-in Linux [usage-study build](USAGE_STUDY.md) with local collection,
-  pause and clear controls in Settings and its own database.
+- [x] Include the opt-in Linux [usage study](USAGE_STUDY.md) in the normal desktop
+  launch. Persist the on/off switch in Settings and keep the report and clear
+  controls backed by a separate local database.
 - [x] Report control activations, foreground time by panel and completed paths,
   including starting a review and returning to the lesson inside Learning.
 - [ ] Use frequent completed paths to identify and verify layout changes that

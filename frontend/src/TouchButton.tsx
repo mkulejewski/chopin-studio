@@ -1,11 +1,11 @@
 import { useRef, type ButtonHTMLAttributes, type MouseEvent } from "react";
-import { touchControl } from "./usage/bridge";
+import { measuring, touchControl } from "./usage/bridge";
 
 function emitActivation(event: {
   currentTarget: HTMLButtonElement;
   isTrusted: boolean;
 }) {
-  if (import.meta.env.MODE === "usage-study" && event.isTrusted) {
+  if (measuring && event.isTrusted) {
     event.currentTarget.dispatchEvent(
       new CustomEvent(touchControl, { bubbles: true }),
     );
@@ -28,7 +28,7 @@ export function TouchButton({
   return (
     <button
       {...props}
-      data-usage-touch={import.meta.env.MODE === "usage-study" ? "" : undefined}
+      data-usage-touch=""
       onPointerDown={(e) => {
         onPointerDown?.(e);
         if (e.pointerType === "touch")

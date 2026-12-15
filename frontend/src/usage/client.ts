@@ -1,5 +1,5 @@
 import { api, json } from "../api";
-import { touchControl, usageEvent, type Signal } from "./bridge";
+import { observeUsage, setMeasuring, touchControl } from "./bridge";
 import {
   actions,
   UsageWindow,
@@ -29,6 +29,7 @@ function apply(next: Preference) {
   if (preference && next.generation <= preference.generation) return;
   preference = next;
   study = next.enabled ? new UsageWindow(panel()) : undefined;
+  setMeasuring(next.enabled);
   show();
   observers.forEach((notify) => notify());
 }
@@ -109,8 +110,7 @@ export function startUsageStudy() {
       apply(event.data),
     );
   }
-  window.addEventListener(usageEvent, (event) => {
-    const signal = (event as CustomEvent<Signal>).detail;
+  observeUsage((signal) => {
     switch (signal.kind) {
       case "panel":
         basePanel = signal.panel;

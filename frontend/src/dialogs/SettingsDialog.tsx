@@ -12,10 +12,9 @@ import { TouchButton } from "../TouchButton";
 import { api, json, type Session, type Settings } from "../api";
 import type { Status } from "../appTypes";
 
-const UsageStudySettings =
-  import.meta.env.MODE === "usage-study"
-    ? React.lazy(() => import("../usage/UsageStudySettings"))
-    : null;
+const UsageStudySettings = React.lazy(
+  () => import("../usage/UsageStudySettings"),
+);
 
 type Props = {
   settings: Settings;
@@ -40,11 +39,9 @@ export function SettingsDialog({
 }: Props) {
   return (
     <>
-      {UsageStudySettings && (
-        <React.Suspense fallback={<p>Loading local usage study…</p>}>
-          <UsageStudySettings />
-        </React.Suspense>
-      )}
+      <React.Suspense fallback={<p>Loading usage analytics settings…</p>}>
+        <UsageStudySettings />
+      </React.Suspense>
       <div className="settings-section">
         <h3>
           <Cable size={21} />

@@ -1,6 +1,5 @@
 import type { LearningTask, Panel, Task } from "./model";
 
-export const usageEvent = "chopin-usage-study";
 export const touchControl = "chopin-control-activation";
 export type Signal =
   | { kind: "panel"; panel: Panel | null }
@@ -9,11 +8,17 @@ export type Signal =
   | { kind: "finish"; task: Task; destination?: Panel }
   | { kind: "record-start" | "record-cancel" };
 
-// A production-mode build eliminates the emitter and its calls' effects.
+let listener: ((signal: Signal) => void) | undefined;
+export let measuring = false;
+
+export function observeUsage(receive: (signal: Signal) => void) {
+  listener = receive;
+}
+
+export function setMeasuring(active: boolean) {
+  measuring = active;
+}
+
 export function usage(signal: Signal) {
-  if (import.meta.env.MODE === "usage-study") {
-    window.dispatchEvent(
-      new CustomEvent<Signal>(usageEvent, { detail: signal }),
-    );
-  }
+  listener?.(signal);
 }

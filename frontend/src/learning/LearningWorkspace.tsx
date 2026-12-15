@@ -195,15 +195,13 @@ export function LearningWorkspace({
   async function run(path: string, body?: unknown, method = "POST") {
     if (busy) return;
     const task =
-      import.meta.env.MODE === "usage-study"
-        ? path === "/review"
-          ? "open-review"
-          : path === "/start" && reviewing
-            ? "start-review-take"
-            : path === "/review/leave" && reviewing
-              ? "return-to-learning"
-              : null
-        : null;
+      path === "/review"
+        ? "open-review"
+        : path === "/start" && reviewing
+          ? "start-review-take"
+          : path === "/review/leave" && reviewing
+            ? "return-to-learning"
+            : null;
     if (task) usage({ kind: "learning-start", task });
     setBusy(true);
     try {

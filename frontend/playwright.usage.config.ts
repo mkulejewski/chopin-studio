@@ -20,7 +20,9 @@ export default defineConfig({
     ...server,
     env: {
       ...server.env,
-      CHOPIN_USAGE_STUDY_DIST: resolve("dist-usage-study"),
+      CHOPIN_TEST_FRONTEND_DIST: resolve(
+        process.env.CHOPIN_TEST_FRONTEND_DIST ?? "dist",
+      ),
     },
   },
 });

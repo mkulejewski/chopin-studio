@@ -58,13 +58,11 @@ export default function UsageStudySettings() {
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState("");
 
-  const refresh = async (change?: () => Promise<void>) => {
+  const update = async (change: () => Promise<void>) => {
     setBusy(true);
     setError("");
     try {
-      if (change) await change();
-      else await loadPreference();
-      setReport(await getReport());
+      await change();
     } catch (e) {
       setError(
         e instanceof Error
@@ -75,8 +73,9 @@ export default function UsageStudySettings() {
       setBusy(false);
     }
   };
+  const refresh = () => update(async () => setReport(await getReport()));
   useEffect(() => {
-    void refresh();
+    void update(loadPreference);
   }, []);
 
   return (
@@ -93,106 +92,124 @@ export default function UsageStudySettings() {
             : "Collection off"
           : "Checking collection status…"}
       </p>
-      <p className="muted">
-        The analytical build stores counts, foreground times and completed paths
-        on this device.
-      </p>
-      <div className="button-row">
-        <TouchButton
+      <label className="toggle-row">
+        Collect usage analytics
+        <input
+          type="checkbox"
+          role="switch"
+          checked={preference?.enabled ?? false}
           disabled={busy || !preference}
-          onClick={() => void refresh(() => setEnabled(!preference?.enabled))}
-        >
-          {preference?.enabled ? "Pause collection" : "Enable collection"}
-        </TouchButton>
-        <TouchButton disabled={busy} onClick={() => void refresh()}>
-          Refresh report
-        </TouchButton>
-        <TouchButton
-          disabled={busy || !preference?.generation}
-          onClick={() => setConfirm(true)}
-        >
-          Clear history
-        </TouchButton>
-      </div>
-      {confirm && (
-        <div className="info-box">
-          <p>
-            Clear all control counts, panel times and completed paths from this
-            device?
-          </p>
-          <div className="button-row">
-            <TouchButton disabled={busy} onClick={() => setConfirm(false)}>
-              Cancel
-            </TouchButton>
-            <TouchButton
-              disabled={busy}
-              onClick={() =>
-                void refresh(async () => {
-                  await clearHistory();
-                  setConfirm(false);
-                })
-              }
-            >
-              Clear usage history
-            </TouchButton>
-          </div>
-        </div>
-      )}
+          onChange={(event) => {
+            const enabled = event.currentTarget.checked;
+            void update(() => setEnabled(enabled));
+          }}
+        />
+      </label>
       {error && <p role="alert">{error}</p>}
-      {report && (
-        <>
-          <Ranking
-            title="Control activations"
-            totals={report.actions}
-            labels={actions}
-            format={(count) => count}
-          />
-          <Ranking
-            title="Foreground time by panel"
-            totals={report.panels}
-            labels={panels}
-            format={duration}
-          />
-          <details open>
-            <summary>Completed tasks</summary>
-            <p className="muted">
-              Medians and common paths from the most recent 500 completions.
+      <details
+        onToggle={(event) => {
+          if (event.currentTarget.open && !report && !busy) void refresh();
+        }}
+      >
+        <summary>Usage report</summary>
+        <p className="muted">
+          Control counts, foreground times and completed paths stay on this
+          device.
+        </p>
+        <div className="button-row">
+          <TouchButton disabled={busy} onClick={() => void refresh()}>
+            Refresh report
+          </TouchButton>
+          <TouchButton
+            disabled={busy || !preference?.generation}
+            onClick={() => setConfirm(true)}
+          >
+            Clear history
+          </TouchButton>
+        </div>
+        {confirm && (
+          <div className="info-box">
+            <p>
+              Clear all control counts, panel times and completed paths from
+              this device?
             </p>
-            {Object.keys(report.tasks).length ? (
-              <ul>
-                {Object.entries(report.tasks).map(([id, task]) => (
-                  <li key={id}>
-                    <strong>{tasks[id as keyof typeof tasks]}</strong>
-                    <p>
-                      {task.completed} completed · median {task.median_presses}{" "}
-                      presses · median {task.median_changes} screen changes
-                    </p>
-                    <ul>
-                      {task.paths.map(({ screens, controls, count }) => (
-                        <li key={`${screens.join(",")}/${controls.join(",")}`}>
-                          <div>
-                            {screens
-                              .map((screen) => panels[screen])
-                              .join(" → ")}{" "}
-                            · {count}
-                          </div>
-                          <div className="muted">
-                            {controls
-                              .map((control) => actions[control])
-                              .join(" → ")}
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p>No completed tasks yet.</p>
-            )}
-          </details>
-        </>
-      )}
+            <div className="button-row">
+              <TouchButton disabled={busy} onClick={() => setConfirm(false)}>
+                Cancel
+              </TouchButton>
+              <TouchButton
+                disabled={busy}
+                onClick={() =>
+                  void update(async () => {
+                    await clearHistory();
+                    setConfirm(false);
+                    setReport(await getReport());
+                  })
+                }
+              >
+                Clear usage history
+              </TouchButton>
+            </div>
+          </div>
+        )}
+        {report && (
+          <>
+            <Ranking
+              title="Control activations"
+              totals={report.actions}
+              labels={actions}
+              format={(count) => count}
+            />
+            <Ranking
+              title="Foreground time by panel"
+              totals={report.panels}
+              labels={panels}
+              format={duration}
+            />
+            <details open>
+              <summary>Completed tasks</summary>
+              <p className="muted">
+                Medians and common paths from the most recent 500 completions.
+              </p>
+              {Object.keys(report.tasks).length ? (
+                <ul>
+                  {Object.entries(report.tasks).map(([id, task]) => (
+                    <li key={id}>
+                      <strong>{tasks[id as keyof typeof tasks]}</strong>
+                      <p>
+                        {task.completed} completed · median{" "}
+                        {task.median_presses} presses · median{" "}
+                        {task.median_changes} screen changes
+                      </p>
+                      <ul>
+                        {task.paths.map(({ screens, controls, count }) => (
+                          <li
+                            key={`${screens.join(",")}/${controls.join(",")}`}
+                          >
+                            <div>
+                              {screens
+                                .map((screen) => panels[screen])
+                                .join(" → ")}{" "}
+                              · {count}
+                            </div>
+                            <div className="muted">
+                              {controls
+                                .map((control) => actions[control])
+                                .join(" → ")}
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>No completed tasks yet.</p>
+              )}
+            </details>
+          </>
+        )}
+      </details>
     </section>
   );
 }

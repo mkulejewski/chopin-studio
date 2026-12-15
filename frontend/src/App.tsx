@@ -448,7 +448,7 @@ export function App() {
     localStorage.setItem("chopin-piece", p.id);
     setTab("Practice");
     setHidden(false);
-    if (import.meta.env.MODE === "usage-study" && track) {
+    if (track) {
       if (tab === "Practice")
         usage({
           kind: "finish",
@@ -556,7 +556,6 @@ export function App() {
     selectedSession?.source !== "learning" ? selectedSession : null;
 
   useLayoutEffect(() => {
-    if (import.meta.env.MODE !== "usage-study") return;
     const workspace: Panel = (() => {
       switch (tab) {
         case "Practice":
@@ -610,7 +609,6 @@ export function App() {
   ]);
 
   useLayoutEffect(() => {
-    if (import.meta.env.MODE !== "usage-study") return;
     if (tab === "Learning") usage({ kind: "finish", task: "open-learning" });
     if (tab === "Practice" && scoreOpened.current) {
       scoreOpened.current = false;

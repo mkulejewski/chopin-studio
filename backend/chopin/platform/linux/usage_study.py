@@ -1,4 +1,4 @@
-"""Private storage and endpoints for the separate Linux analytical build."""
+"""Private storage and endpoints for opt-in usage analytics on Linux."""
 
 import argparse
 import sqlite3

@@ -5,11 +5,9 @@ import shutil
 import subprocess
 
 log = logging.getLogger(__name__)
-STUDIO_TITLE = 'Chopin Studio'
-USAGE_STUDY_TITLE = 'Chopin Studio · Usage Study'
 
 
-def close_studio_windows(*, usage_study=False):
+def close_studio_windows():
     wmctrl = shutil.which('wmctrl') if os.environ.get('DISPLAY') else None
     if not wmctrl:
         return
@@ -20,7 +18,7 @@ def close_studio_windows(*, usage_study=False):
             # Chrome app windows have a localhost WM_CLASS. Ordinary browser
             # windows, including tabs titled Chopin Studio, must stay open.
             if (len(fields) == 5 and fields[2].lower().startswith('127.0.0.1.')
-                    and fields[4] == (USAGE_STUDY_TITLE if usage_study else STUDIO_TITLE)):
+                    and fields[4] == 'Chopin Studio'):
                 subprocess.run([wmctrl, '-ic', fields[0]], timeout=2, check=True,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except (OSError, subprocess.SubprocessError):

@@ -1,4 +1,4 @@
-import { BookOpen, EyeOff, GraduationCap } from "lucide-react";
+import { BookOpen, EyeOff, GraduationCap, Settings } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, json } from "../api";
 import { LearningStaves } from "../LearningStaves";
@@ -8,6 +8,7 @@ import { AttemptReview } from "./AttemptReview";
 import { ChunkMap } from "./ChunkMap";
 import { LearningControls, LearningReviewOptions } from "./LearningControls";
 import { NoteRuleEditor } from "./NoteRuleEditor";
+import { RoutineEditor } from "./RoutineEditor";
 import { useReviewMistakeSound } from "./useReviewMistakeSound";
 
 import { kindName, noteName, range } from "./format";
@@ -574,6 +575,39 @@ export function LearningWorkspace({
               />
               <span>Personal note rules: {data.profile.variants.length}</span>
             </div>
+            <Button
+              disabled={busy || !!data.active || !!data.pending_at || !!rule}
+              aria-expanded={editing}
+              onClick={() => {
+                if (!editing) {
+                  setConfig({ ...data.profile.config });
+                  setChunkText(
+                    data.profile.chunks
+                      .map((chunk) => `${chunk.start}-${chunk.end}`)
+                      .join(", "),
+                  );
+                }
+                setEditing(!editing);
+              }}
+            >
+              <Settings size={16} aria-hidden="true" />
+              Learning settings
+            </Button>
+            {editing && config && (
+              <div className="learning-card">
+                <RoutineEditor
+                  chunkText={chunkText}
+                  data={data}
+                  run={run}
+                  setEditing={setEditing}
+                  onError={onError}
+                  config={config}
+                  setConfig={setConfig}
+                  setChunkText={setChunkText}
+                  busy={busy}
+                />
+              </div>
+            )}
             <div
               className="learning-score-controls"
               ref={setScoreControlsHost}
@@ -675,9 +709,6 @@ export function LearningWorkspace({
             <ChunkMap
               busy={busy}
               data={data}
-              setConfig={setConfig}
-              setChunkText={setChunkText}
-              setEditing={setEditing}
               editing={editing}
               target={target}
               reviewEnd={reviewEnd}
@@ -685,9 +716,6 @@ export function LearningWorkspace({
               run={run}
               includeCurrent={includeCurrent}
               setIncludeCurrent={setIncludeCurrent}
-              config={config}
-              chunkText={chunkText}
-              onError={onError}
             />
             <details className="learning-panel-disclosure">
               <summary>Lesson tools</summary>
@@ -712,9 +740,11 @@ export function LearningWorkspace({
                     <span>
                       Measure {correction.measure}:{" "}
                       {noteName(correction.original_pitch)} →{" "}
-                      {correction.spelling
-                        ? `${correction.spelling.step}${correction.spelling.alter === -1 ? "♭" : correction.spelling.alter === 1 ? "♯" : "♮"}${correction.spelling.octave}`
-                        : noteName(correction.pitch)}
+                      {correction.action === "omit"
+                        ? "Omitted"
+                        : correction.spelling
+                          ? `${correction.spelling.step}${correction.spelling.alter === -1 ? "♭" : correction.spelling.alter === 1 ? "♯" : "♮"}${correction.spelling.octave}`
+                          : noteName(correction.pitch)}
                       . {correction.reason}
                     </span>
                     <Button

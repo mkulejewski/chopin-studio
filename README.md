@@ -102,11 +102,13 @@ In Aeolian Harp Learning, **Review all learned · build backward** starts with t
 
 On Linux, Nocturne Op. 15 No. 1 follows its chunk progression after hidden recall. Connection stages play from the start of the current section through the new chunk. **Review 49–74** covers the complete learned ending, including the first measure of the return on the preceding score page.
 
-In Nocturne Op. 15 No. 1 Learning, **Edit routine & chunks** shows **Load default chunk ranges**. The button is enabled when the editor ranges differ from the defaults.
+Open **Learning settings** at the top of the Learning controls to turn off **Automatically restart takes on mistakes**, then select **Save routine**. Use **Fix reference note → Omit note** for an extra note in the local Learning reference.
+
+In Nocturne Op. 15 No. 1 Learning, **Learning settings** shows **Load default chunk ranges**. The button is enabled when the editor ranges differ from the defaults.
 
 With automatic continuation enabled, finishing a score-assisted take in Learning or Review starts a fresh take with the score hidden. Use **Pause learning** during the countdown to keep the result open. After an assisted take of the entire assigned build-backward range, you can mark the take correct to move on to the longer range. The assisted result stays in history, and ordinary Learning credit requires unassisted recall.
 
-In Learning, open **Your chunk map → Edit routine & chunks**, check **Sound and retake the measure on review mistakes**, and select **Save routine**. The option starts off for pieces without a saved preference. When enabled, a definite pitch or note-order mistake sounds a local tone. Release all keys to resume recording from the start of the affected bar, then play through the original end. **Retake last measure** and **Restart whole review** are also available as manual actions. A correct unassisted retry advances build-backward review. If a finished retry has note differences, **Mark review sequence correct** lets you advance by your own judgement. Each retry keeps its own MIDI and result. See [Learning review retries](docs/LEARNING.md#measure-retries-in-review).
+In Learning, open **Learning settings**, check **Sound and retake the measure on review mistakes**, and select **Save routine**. The option starts off for pieces without a saved preference. When enabled, a definite pitch or note-order mistake sounds a local tone. Release all keys to resume recording from the start of the affected bar, then play through the original end. **Retake last measure** and **Restart whole review** are also available as manual actions. A correct unassisted retry advances build-backward review. If a finished retry has note differences, **Mark review sequence correct** lets you advance by your own judgement. Each retry keeps its own MIDI and result. See [Learning review retries](docs/LEARNING.md#measure-retries-in-review).
 
 In Learning, **Practice options → Turn visible score pages automatically** is on by default and remembered in this browser. In a reviewed lesson, the PDF follows visible study and score peeks. In visible study it advances when you finish the last measure on the page. Uncertain or unmatched notes hold the page, and manual navigation pauses automatic turns for ten seconds. Hidden recall keeps the score concealed.
 
@@ -232,12 +234,12 @@ a 3 GiB memory ceiling with reclaim pressure from 2 GiB, zero swap and 256
 processes or threads. It lowers CPU and I/O priority. For example, run
 `scripts/test-capped .venv/bin/python -m pytest -q` from the repository root,
 or `scripts/test-capped pnpm --dir frontend test` for frontend tests.
-
-The backend is Python/FastAPI; the interface is React/TypeScript. These commands assume installation has completed; development commands use pnpm:
 After implementing an application change, rebuild the Linux frontend under the
 same cap. The desktop launcher serves `frontend/dist`. Install the validated
 build there when Chopin Studio is stopped. If the desktop is running when the
 change is ready, queue the rebuild for its next launch after shutdown.
+
+The backend is Python/FastAPI; the interface is React/TypeScript. These commands assume installation has completed; development commands use pnpm:
 
 ```sh
 .venv/bin/python -m pytest -q

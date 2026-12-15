@@ -188,6 +188,8 @@ order above is unchanged):
 
 - [x] Let Linux Learning choose whether CC66 restarts a review from its beginning or retakes the current measure. Restart from the beginning is the default.
 
+- [x] Put **Learning settings** by the main controls and allow **Omit note** in local reference corrections.
+
 - [ ] Show only the assigned region of the original PDF, using chunk masks/crops; provide faithful digital excerpts and overlays on the scan. Full-page reading and passage-scoped live comparison staves already exist.
 - [ ] Allow within-measure/note-level chunk boundaries and overlapping boundary drills. Current editable chunks use whole measures within the six reviewed sections.
 - [ ] Add dedicated guided note-by-note acquisition with prompts, separate from complete-passage recall tests.
@@ -344,9 +346,9 @@ Digital Score Studio supports versioned measure edits, adjacent measure splits a
 
 - [x] Start OMR or a versioned MusicXML review from **Digitize/Review score** on each Score Library card. Track digitization jobs and resume current reviews in **Score Review**.
 - [x] Review the best copy per piece, including the Nocturne's Learning study, and allow removal of idle digitization jobs from the working list.
+- [x] Require a capped Linux frontend rebuild after application changes and verify the desktop assets when installing them.
 - [x] Let the Score Library filters collapse to **All** and **Learnt**.
 
-- [x] Require a capped Linux frontend rebuild after application changes and verify the desktop assets when installing them.
 - [x] Engrave full pages in Digital Score Studio, preserve note selection across measures, and handle the nearly zero layout spacing that blocked the Nocturne Op. 15 No. 1 candidate.
 
 - [x] Discover user-local OCR installations and document a separate private audit workspace. [Engine setup](OMR_ENGINE_SETUP.md) · [Audit workspace](DIGITAL_SCORE_STUDIO.md#resuming-the-isolated-catalogue-audit)

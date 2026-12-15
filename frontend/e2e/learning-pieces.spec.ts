@@ -135,7 +135,7 @@ test("Nocturne's revised defaults can be loaded into a saved chunk map", async (
   await page
     .getByRole("combobox", { name: "Learning piece" })
     .selectOption("n15-1");
-  const editor = page.getByRole("button", { name: "Edit routine & chunks" });
+  const editor = page.getByRole("button", { name: "Learning settings" });
   await editor.click();
   const ranges = page.getByRole("textbox", {
     name: "Chunk ranges (printed measures)",
@@ -347,7 +347,7 @@ test("Heroic restores its separate routine, hand and startup selection", async (
     page.getByRole("combobox", { name: "Practice hands", exact: true }),
   ).toHaveValue("left");
   await page
-    .getByRole("button", { name: "Edit routine & chunks", exact: true })
+    .getByRole("button", { name: "Learning settings", exact: true })
     .click();
   await expect(
     page.getByRole("spinbutton", { name: "Visible repetitions", exact: true }),
@@ -357,7 +357,7 @@ test("Heroic restores its separate routine, hand and startup selection", async (
     .getByRole("combobox", { name: "Learning piece", exact: true })
     .selectOption("e25-1");
   await page
-    .getByRole("button", { name: "Edit routine & chunks", exact: true })
+    .getByRole("button", { name: "Learning settings", exact: true })
     .click();
   await expect(
     page.getByRole("spinbutton", { name: "Visible repetitions", exact: true }),

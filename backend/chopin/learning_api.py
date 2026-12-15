@@ -67,7 +67,7 @@ class ReferenceCorrection(BaseModel):
     note_id: str = Field(min_length=1, max_length=100)
     replacement: str = Field(default='', max_length=12)
     reason: str = Field(min_length=1, max_length=1000)
-    action: Literal['replace', 'revoke'] = 'replace'
+    action: Literal['omit', 'replace', 'revoke'] = 'replace'
 
 
 class ManualLearnt(BaseModel):

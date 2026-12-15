@@ -32,7 +32,8 @@ below; the consolidated project checklist is in [TODO](TODO.md).
 
 Open **Learning**, connect MIDI, and start an attempt. The initial routine uses
 three consecutive correct visible attempts, three correct hidden attempts and two
-correct connection attempts. Change these in **Edit routine & chunks**. Learning
+correct connection attempts. Change these in **Learning settings** at the top of
+the Learning controls. Learning
 always records MIDI only; it neither opens the microphone nor renders audio.
 
 In Aeolian Harp, a chunk has visible study and hidden recall stages. Later chunks are connected
@@ -260,7 +261,7 @@ remain labelled in history. In reviews, the primary button is **Retake last meas
 Paused/abandoned takes do not receive misleading missing-note error lists.
 
 **Automatically restart takes on mistakes** is an optional setting in
-**Edit routine & chunks**, off by default and saved with the routine. A definite
+**Learning settings**, off by default and saved with the routine. A definite
 pitch or note-order mismatch restarts the same assignment once all keys are
 released. It works independently of automatic finish and continuation, including
 ordinary visible and hidden recall. Reviews have a separate opt-in measure
@@ -394,8 +395,9 @@ Older results and takes without enough alignment evidence show **measure uncerta
 
 A note difference with an identified score occurrence offers **Fix reference note**
 separately from **Overrule error**. Enter the corrected pitch (for example `Eb5`)
-and a reason. This saves a local reference correction for that one occurrence;
-future Learning evaluation and staves use it. The PDF and previous takes retain
+or choose **Omit note** under **Suggested corrections** when the printed score
+has no such note. Give a reason and save the correction for that one occurrence.
+Future Learning evaluation and staves use it. The PDF and previous takes retain
 their original content. Corrections persist across app restarts and are listed
 under **Reference note corrections**, with **Undo correction**. Personal playing
 adaptations remain under **Personal note rules**. Changing or undoing a correction
@@ -476,7 +478,7 @@ After hidden recall, Linux continues to the next planned assignment. Connection 
 chunks. The opening and return use four full measures per chunk, with a short
 cadence at 69–70. The Con fuoco uses two-measure chunks, and 71–74 is studied
 early as one unit. To adopt the new ranges in a saved plan, choose
-**Edit routine & chunks**, **Load default chunk ranges**, then **Save routine**.
+**Learning settings**, **Load default chunk ranges**, then **Save routine**.
 The load button is disabled when the editor already shows the default ranges.
 Saving changed ranges restarts staged progression and preserves attempt history.
 Open the course from the Library card or the
@@ -492,7 +494,7 @@ With automatic continuation enabled, each longer range starts after a two-second
 
 After finishing a score-assisted take of the entire assigned build-backward range, the countdown begins for a fresh recall. Choose **Pause learning** during the countdown to keep the result open, then **Mark review take correct** to expand by your own judgement. Marking a finished take or a retry with note differences correct starts the longer range automatically when continuation is enabled. Marking the full learned range correct completes the review. The assisted flag, pitch verdict and errors remain in history. Manual acceptance requires a finished take with intact capture and a current assignment.
 
-Learning offers **Turn visible score pages automatically**, on by default and remembered in this browser. During an active visible lesson, the PDF follows the reviewed measure position and advances at a completed page break. In Nocturne measures 49–52, finishing measure 49 opens PDF page 25 for measure 50. During an active score peek, the PDF follows the latest matched attack. Uncertain or unmatched notes hold the page. Manual navigation pauses automatic turns for ten seconds. Hidden recall keeps the score concealed.
+**Turn visible score pages automatically**, under **Practice options**, is on by default and remembered in this browser. During an active visible lesson, the PDF follows the reviewed measure position and advances at a completed page break. In Nocturne measures 49–52, finishing measure 49 opens PDF page 25 for measure 50. During an active score peek, the PDF follows the latest matched attack. Uncertain or unmatched notes hold the page. Manual navigation pauses automatic turns for ten seconds. Hidden recall keeps the score concealed.
 
 
 ### Measure retries in review

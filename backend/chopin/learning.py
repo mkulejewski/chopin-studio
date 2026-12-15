@@ -864,7 +864,8 @@ class Learning:
             self.review_target = None
             profile[collection] = [v for v in profile[collection] if v['note_id'] != note_id]
             if action != 'revoke':
-                profile[collection].append({'note_id': note_id, 'action': action, 'pitch': pitch,
+                profile[collection].append({'note_id': note_id, 'action': action,
+                    'pitch': note['pitch'] if correction and action == 'omit' else pitch,
                     'reason': reason, 'measure': note['measure'], 'staff': note['staff'],
                     'original_pitch': note['pitch'], 'kind': 'correction' if correction else 'personal',
                     'spelling': spelling})
@@ -886,7 +887,7 @@ class Learning:
 
     def correct_note(self, note_id, replacement, reason, action='replace'):
         pitch, spelling = 60, None
-        if action != 'revoke':
+        if action == 'replace':
             match = re.fullmatch(r'([A-Ga-g])([#b♯♭♮]?)(-?\d)', replacement.strip())
             if not match:
                 raise ValueError('Enter a note such as E5, Eb5 or F#4.')

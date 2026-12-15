@@ -60,7 +60,8 @@ export function NoteRuleEditor({
             fixReference
               ? {
                   note_id: rule.id,
-                  replacement,
+                  action,
+                  replacement: action === "replace" ? replacement : undefined,
                   reason,
                 }
               : {
@@ -80,7 +81,7 @@ export function NoteRuleEditor({
       </h2>
       <p>
         {fixReference
-          ? "Correct this exact note occurrence in the local Learning reference. Future attempts and staff comparisons will use the corrected pitch. The source PDF and old takes remain unchanged."
+          ? "Correct this exact note occurrence in the local Learning reference. Future attempts and staff comparisons will use the correction. The source PDF and old takes remain unchanged."
           : "This changes only this note occurrence in your personal Learning edition. The printed score and original reference remain intact."}{" "}
         The affected chunk and its later connections will need fresh attempts.
       </p>
@@ -104,14 +105,35 @@ export function NoteRuleEditor({
           />
         </label>
       )}
-      {action === "replace" && (
+      {(action === "replace" || fixReference) && (
         <div
           className="learning-note-suggestions"
           role="group"
-          aria-label="Nearby replacement notes"
+          aria-label={
+            fixReference ? "Suggested corrections" : "Nearby replacement notes"
+          }
         >
-          <span>Nearby pitches</span>
+          <span>{fixReference ? "Suggested corrections" : "Nearby pitches"}</span>
           <div>
+            {fixReference && (
+              <Button
+                type="button"
+                disabled={busy}
+                aria-pressed={action === "omit"}
+                onClick={() => setAction("omit")}
+              >
+                Omit note
+              </Button>
+            )}
+            {fixReference && action === "omit" && (
+              <Button
+                type="button"
+                disabled={busy}
+                onClick={() => setAction("replace")}
+              >
+                Enter replacement pitch
+              </Button>
+            )}
             {[-2, -1, 1, 2]
               .map((offset) => rule.pitch + offset)
               .filter((pitch) => pitch >= 0 && pitch <= 127)
@@ -121,8 +143,13 @@ export function NoteRuleEditor({
                   type="button"
                   disabled={busy}
                   aria-label={`Use ${noteName(pitch)} as replacement`}
-                  aria-pressed={replacement === noteName(pitch)}
-                  onClick={() => setReplacement(noteName(pitch))}
+                  aria-pressed={
+                    action === "replace" && replacement === noteName(pitch)
+                  }
+                  onClick={() => {
+                    setAction("replace");
+                    setReplacement(noteName(pitch));
+                  }}
                 >
                   {noteName(pitch)}
                 </Button>

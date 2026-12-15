@@ -1248,24 +1248,34 @@ def test_hidden_live_engraving_retains_only_sounded_score_notes_and_rhythm():
     assert any(n['duration'] < 1 for g in hidden['groups'] for n in g['score_notes'])
 
 
-def test_reference_correction_is_separate_durable_and_frozen_in_old_takes(app):
+@pytest.mark.parametrize('action', ['replace', 'omit'])
+def test_reference_correction_is_separate_durable_and_frozen_in_old_takes(app, action):
     with TestClient(app) as client:
         configure(client)
         base = '/api/learning/e25-1'
         original = lesson()['measures'][0]['staves'][0][0][1][0]
         payload = {'note_id': 'm0:s1:g0:n0', 'replacement': 'E5', 'reason': 'Printed note checked by pianist'}
+        if action == 'omit':
+            payload.pop('replacement')
+            payload['action'] = action
         response = client.post(base+'/corrections', json=payload)
         assert response.status_code == 200, response.text
         profile = response.json()['profile']
         assert profile['variants'] == []
-        assert profile['corrections'][0]['pitch'] == 76
-        assert profile['corrections'][0]['spelling'] == {'step': 'E', 'alter': 0, 'octave': 5}
+        correction = profile['corrections'][0]
+        assert correction['action'] == action
+        assert correction['pitch'] == (76 if action == 'replace' else original)
+        assert correction['spelling'] == ({'step': 'E', 'alter': 0, 'octave': 5} if action == 'replace' else None)
         assert Learning(app.state.store, app.state.recorder).profile()['corrections'] == profile['corrections']
         started = client.post(base+'/start').json()
         old_target = copy.deepcopy(started['active']['target'])
         assert client.post(base+'/corrections', json=payload).status_code == 400
         projection = client.get(base+f"/attempts/{started['active']['id']}/staves").json()
-        assert projection['groups'][0]['expected'] == [76]
+        if action == 'replace':
+            assert projection['groups'][0]['expected'] == [76]
+        else:
+            assert not any(group['measure'] == 0 and original in group['expected']
+                           for group in projection['groups'])
         play(app.state.recorder, attacks(lesson(), 0, 2, old_target['variants']))
         finished = client.post(base+'/finish').json()
         assert finished['history'][0]['result']['passed']

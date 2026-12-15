@@ -780,6 +780,79 @@ test("Learning divider supports drag, keyboard, saved width and reset", async ({
     .click();
 });
 
+test("Fix reference note can omit a note from Nocturne Learning", async ({
+  page,
+}) => {
+  const nocturne = "/api/learning/n15-1";
+  await page.request.post("/api/learning/selection", {
+    data: { piece_id: "n15-1" },
+  });
+  await page.route("**/api/learning/n15-1", async (route) => {
+    const response = await route.fetch();
+    const snapshot = await response.json();
+    // Give the editor one synthetic discrepancy. Saving uses the real API.
+    snapshot.history = [
+      {
+        id: "synthetic-discrepancy",
+        target: snapshot.target,
+        result: {
+          notice: "Synthetic reference discrepancy.",
+          errors: [
+            {
+              id: "m0:s1:g0:n0",
+              kind: "missing",
+              name: "C5",
+              pitch: 72,
+              measure: 0,
+              staff: 1,
+            },
+          ],
+          error_count: 1,
+        },
+      },
+    ];
+    await route.fulfill({ response, json: snapshot });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Learning", exact: true }).click();
+  await page
+    .getByRole("combobox", { name: "Learning piece" })
+    .selectOption("n15-1");
+  await page
+    .getByRole("button", { name: "Fix reference note", exact: true })
+    .click();
+  const suggestions = page.getByRole("group", {
+    name: "Suggested corrections",
+  });
+  await suggestions
+    .getByRole("button", { name: "Omit note", exact: true })
+    .click();
+  await expect(page.getByLabel("Replacement note")).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Save reference correction", exact: true })
+    .click();
+  await expect
+    .poll(async () => {
+      const { profile } = await (await page.request.get(nocturne)).json();
+      return profile.corrections[0]?.action;
+    })
+    .toBe("omit");
+  await page.getByText("Lesson tools", { exact: true }).click();
+  await page
+    .getByText("Reference note corrections (1)", { exact: true })
+    .click();
+  await expect(page.getByText(/→ Omitted/)).toBeVisible();
+  await page
+    .getByRole("button", { name: "Undo correction", exact: true })
+    .click();
+  await expect(
+    page.getByText("Reference note corrections (0)", { exact: true }),
+  ).toBeVisible();
+  await page.request.post("/api/learning/selection", {
+    data: { piece_id: "e25-1" },
+  });
+});
+
 test("automatic mistake retries are optional and the routine remembers them", async ({
   page,
 }) => {
@@ -792,10 +865,9 @@ test("automatic mistake retries are optional and the routine remembers them", as
   });
   await page.goto("/");
   await page.getByRole("button", { name: "Learning", exact: true }).click();
-  const edit = page.getByRole("button", {
-    name: "Edit routine & chunks",
-    exact: true,
-  });
+  const edit = page
+    .getByRole("complementary", { name: "Learning controls" })
+    .getByRole("button", { name: "Learning settings", exact: true });
   await edit.click();
   const option = page.getByRole("checkbox", {
     name: "Automatically restart takes on mistakes",
@@ -1237,7 +1309,8 @@ test("live staff shows the next measure before its first attack", async ({
   await page.route("**" + base + "{,/**}", (route) => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith("/peek")) state.active.assisted = true;
-    if (!url.pathname.endsWith("/staves")) return route.fulfill({ json: state });
+    if (!url.pathname.endsWith("/staves"))
+      return route.fulfill({ json: state });
     const expected = url.searchParams.get("show_expected") === "true";
     const measure = Number(
       url.searchParams.get("first_measure") ?? (attacks === 3 ? 0 : 1),

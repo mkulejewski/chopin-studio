@@ -14,15 +14,11 @@ import {
   type TransferPreview,
 } from "./ProgressTransfer";
 import { range } from "./format";
-import { RoutineEditor } from "./RoutineEditor";
-import type { Config, NoteError, Snapshot, Target } from "./types";
+import type { NoteError, Snapshot, Target } from "./types";
 
 type Props = {
   busy: boolean;
   data: Snapshot;
-  setConfig: Dispatch<SetStateAction<Config | null>>;
-  setChunkText: Dispatch<SetStateAction<string>>;
-  setEditing: Dispatch<SetStateAction<boolean>>;
   editing: boolean;
   target: Target | null;
   reviewEnd: number | null;
@@ -34,17 +30,11 @@ type Props = {
   ) => Promise<boolean | undefined>;
   includeCurrent: boolean;
   setIncludeCurrent: Dispatch<SetStateAction<boolean>>;
-  config: Config | null;
-  chunkText: string;
-  onError: (error: unknown) => void;
 };
 
 export function ChunkMap({
   busy,
   data,
-  setConfig,
-  setChunkText,
-  setEditing,
   editing,
   target,
   reviewEnd,
@@ -52,27 +42,10 @@ export function ChunkMap({
   run,
   includeCurrent,
   setIncludeCurrent,
-  config,
-  chunkText,
-  onError,
 }: Props) {
   return (
     <div className="learning-card learning-chunk-map">
-      <div className="section-heading">
-        <h2>Your chunk map</h2>
-        <Button
-          disabled={busy || !!data.active || !!data.pending_at}
-          onClick={() => {
-            setConfig({ ...data.profile.config });
-            setChunkText(
-              data.profile.chunks.map((c) => `${c.start}-${c.end}`).join(", "),
-            );
-            setEditing(!editing);
-          }}
-        >
-          Edit routine & chunks
-        </Button>
-      </div>
+      <h2>Your chunk map</h2>
       {data.lesson.section_order && (
         <details open className="learning-progression">
           <summary>Proposed section progression</summary>
@@ -312,19 +285,6 @@ export function ChunkMap({
           }
         />
       </details>
-      {editing && config && (
-        <RoutineEditor
-          chunkText={chunkText}
-          data={data}
-          run={run}
-          setEditing={setEditing}
-          onError={onError}
-          config={config}
-          setConfig={setConfig}
-          setChunkText={setChunkText}
-          busy={busy}
-        />
-      )}
     </div>
   );
 }

@@ -1,5 +1,20 @@
 # Validation history
 
+## 2026-12-15 — Queued rebuild from the desktop menu
+
+- The first desktop restart fell back to the installed bundle because the menu
+  environment could not find pnpm or npm. The queue now remembers the absolute
+  Node.js and package manager paths from the development terminal. A queued
+  rebuild with `PATH=/usr/bin:/bin` succeeded in a temporary checkout using the
+  installed dependencies, without running a package install.
+- All 15 capped launcher tests and six isolated Chrome checks passed. The
+  rebuilt bundle kept the played notes and **Finish & evaluate** in view while
+  scrolling options in Score fullscreen at 1920×1080, 1280×900 and 820×1180.
+  The browser checks used synthetic MIDI evidence.
+- Applied the real queue with Studio stopped and the desktop `PATH`. The
+  queue cleared, and both installed `index.html` and its entry script matched
+  the browser-tested build byte for byte.
+
 ## 2026-12-15 — Learning panel and Nocturne ending
 
 - The capped backend suite passed 494 tests. The Nocturne fixture verifies

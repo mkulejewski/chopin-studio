@@ -21,8 +21,10 @@ python-rtmidi. ALSA utilities and FluidSynth are optional system tools. The
 reporting provider remains an explicit optional cloud integration.
 
 The Linux desktop launcher checks for a queued frontend rebuild after checking
-for a reusable backend. The request belongs to the source checkout. A cold
-launch builds into a temporary directory through `scripts/test-capped`, then
+for a reusable backend. The request and the discovered Node.js and package
+manager executable paths belong to the source checkout. A cold launch can use
+those tools even with a shorter desktop `PATH`. It uses the installed
+dependencies and builds into a temporary directory through `scripts/test-capped`, then
 installs the assets before switching the entry HTML. A running backend for the
 checkout defers installation. A failed or interrupted rebuild keeps the request
 for a later launch and preserves the previous usable frontend.

@@ -1,6 +1,7 @@
 """Install a queued desktop frontend build at the next cold launch."""
 
 import fcntl
+import json
 import os
 from pathlib import Path
 import re
@@ -11,11 +12,43 @@ import tempfile
 
 PENDING = '.rebuild-on-startup'
 BUILDING = '.rebuild-on-startup.building'
+TOOLCHAIN = '.rebuild-on-startup.toolchain.json'
 ENTRY_SCRIPT = re.compile(r'<script\b[^>]*\bsrc=["\'](/assets/[\w.-]+\.js)["\']')
 
 
+def _find_toolchain():
+    node = shutil.which('node')
+    manager = shutil.which('pnpm') or shutil.which('npm')
+    if node and manager:
+        return {'node': str(Path(node).absolute()), 'manager': str(Path(manager).absolute())}
+    return None
+
+
+def _saved_toolchain(frontend):
+    try:
+        saved = json.loads((frontend / TOOLCHAIN).read_text())
+        node, manager = Path(saved['node']), Path(saved['manager'])
+        if (manager.name in ('pnpm', 'npm') and node.name == 'node'
+                and all(tool.is_absolute() and tool.is_file() and os.access(tool, os.X_OK)
+                        for tool in (node, manager))):
+            return node, manager
+    except (OSError, ValueError, TypeError, KeyError):
+        pass
+    return None
+
+
 def queue_frontend_rebuild(root):
-    (root / 'frontend' / PENDING).touch()
+    frontend = root / 'frontend'
+    if toolchain := _find_toolchain():
+        fd, name = tempfile.mkstemp(dir=frontend, prefix=PENDING)
+        temporary = Path(name)
+        try:
+            with os.fdopen(fd, 'w') as handle:
+                json.dump(toolchain, handle)
+            temporary.replace(frontend / TOOLCHAIN)
+        finally:
+            temporary.unlink(missing_ok=True)
+    (frontend / PENDING).touch()
 
 
 def _checkout_backend_running(root):
@@ -55,14 +88,25 @@ def _replace_file(source, destination):
 
 
 def _build(root, destination, log):
-    if shutil.which('pnpm'):
-        command = ['pnpm', '--dir', 'frontend', 'build', '--outDir', str(destination)]
-    elif shutil.which('npm'):
-        command = ['npm', '--prefix', 'frontend', 'run', 'build', '--', '--outDir', str(destination)]
+    toolchain = _saved_toolchain(root / 'frontend')
+    if toolchain is None:
+        found = _find_toolchain()
+        if found is None:
+            raise RuntimeError('queue the rebuild from a terminal with Node.js and pnpm or npm on PATH')
+        toolchain = Path(found['node']), Path(found['manager'])
+    node, manager = toolchain
+    if manager.name == 'pnpm':
+        # A desktop rebuild uses installed dependencies. Recent pnpm versions
+        # can otherwise run an implicit install before a package script.
+        command = [str(manager), '--config.verify-deps-before-run=false', '--dir', 'frontend',
+                   'build', '--outDir', str(destination)]
     else:
-        raise RuntimeError('pnpm or npm is needed to rebuild the installed frontend')
+        command = [str(manager), '--prefix', 'frontend', 'run', 'build', '--', '--outDir', str(destination)]
+    # App-menu launches may lack the terminal's tool directories. Preserve the
+    # rest of the launcher environment and supply Node for package build scripts.
+    path = os.pathsep.join((str(node.parent), str(manager.parent), os.environ.get('PATH', os.defpath)))
     subprocess.run([str(root / 'scripts/test-capped'), *command], cwd=root,
-                   stdout=log, stderr=subprocess.STDOUT, check=True)
+                   env={**os.environ, 'PATH': path}, stdout=log, stderr=subprocess.STDOUT, check=True)
 
 
 def apply_pending_frontend(root, log_path):

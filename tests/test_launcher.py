@@ -1,4 +1,5 @@
 """Desktop startup and dedicated app window behavior."""
+import os
 import socket
 import subprocess
 from types import SimpleNamespace
@@ -220,17 +221,51 @@ def test_backend_starting_during_build_keeps_the_old_frontend(tmp_path, monkeypa
 
 
 @pytest.mark.parametrize(('manager', 'build_command'), [
-    ('pnpm', ['pnpm', '--dir', 'frontend', 'build']),
-    ('npm', ['npm', '--prefix', 'frontend', 'run', 'build', '--']),
+    ('pnpm', ['--config.verify-deps-before-run=false', '--dir', 'frontend', 'build']),
+    ('npm', ['--prefix', 'frontend', 'run', 'build', '--']),
 ])
 def test_deferred_build_uses_cap_with_installed_package_manager(tmp_path, monkeypatch, manager, build_command):
     target = tmp_path / 'staging'
+    tools = tmp_path / 'tools'
     calls = []
-    monkeypatch.setattr(frontend_update.shutil, 'which', lambda name: name if name == manager else None)
+    monkeypatch.setattr(frontend_update.shutil, 'which', lambda name: str(tools / name) if name in ('node', manager) else None)
     monkeypatch.setattr(frontend_update.subprocess, 'run', lambda command, **kwargs: calls.append((command, kwargs)))
     with (tmp_path / 'launcher.log').open('w') as log:
         frontend_update._build(tmp_path, target, log)
-        assert calls == [(
-            [str(tmp_path / 'scripts/test-capped'), *build_command, '--outDir', str(target)],
-            {'cwd': tmp_path, 'stdout': log, 'stderr': subprocess.STDOUT, 'check': True},
-        )]
+        (command, options), = calls
+        assert command == [str(tmp_path / 'scripts/test-capped'), str(tools / manager), *build_command, '--outDir', str(target)]
+        child_environment = options.pop('env')
+        assert child_environment['PATH'].split(os.pathsep)[:2] == [str(tools), str(tools)]
+        assert options == {'cwd': tmp_path, 'stdout': log, 'stderr': subprocess.STDOUT, 'check': True}
+
+
+def test_queued_build_remembers_terminal_tools_for_a_desktop_with_no_node_on_path(tmp_path, monkeypatch):
+    frontend = tmp_path / 'frontend'
+    frontend.mkdir()
+    node = tmp_path / 'node-bin' / 'node'
+    manager = tmp_path / 'package-manager' / 'pnpm'
+    for executable in (node, manager):
+        executable.parent.mkdir()
+        executable.write_text('#!/bin/sh\nexit 0\n')
+        executable.chmod(0o700)
+    monkeypatch.setenv('PATH', os.pathsep.join(map(str, (node.parent, manager.parent))))
+    frontend_update.queue_frontend_rebuild(tmp_path)
+    toolchain = frontend / frontend_update.TOOLCHAIN
+    original = toolchain.read_bytes()
+    bare_path = str(tmp_path / 'desktop-path')
+    monkeypatch.setenv('PATH', bare_path)
+    frontend_update.queue_frontend_rebuild(tmp_path)
+    assert toolchain.read_bytes() == original
+
+    calls = []
+    monkeypatch.setattr(frontend_update.subprocess, 'run', lambda command, **kwargs: calls.append((command, kwargs)))
+    with (tmp_path / 'launcher.log').open('w') as log:
+        frontend_update._build(tmp_path, tmp_path / 'staging', log)
+    (command, options), = calls
+    assert command[1] == str(manager)
+    assert options['env']['PATH'].split(os.pathsep) == [str(node.parent), str(manager.parent), bare_path]
+
+    node.unlink()
+    with (tmp_path / 'launcher.log').open('a') as log:
+        with pytest.raises(RuntimeError, match='queue the rebuild from a terminal'):
+            frontend_update._build(tmp_path, tmp_path / 'staging', log)

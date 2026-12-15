@@ -148,7 +148,7 @@ The desktop launcher normally starts the local service at [127.0.0.1:8765](http:
 
 The launcher opens a dedicated Chromium/Chrome app window when available, falling back to the default browser. Rerun the installer after moving the repository.
 
-Run `./start.sh --queue-frontend-rebuild` to defer a desktop update while Studio is in use. The command records the request and exits. After **Save & shut down**, the next normal launch rebuilds the frontend under the resource cap, installs it, and starts the backend from the current checkout. If the rebuild fails, the last usable interface opens and the rebuild stays queued for a later startup. Details go into `launcher.log` in the Chopin Studio state directory. Use `./start.sh --skip-frontend-rebuild` to skip the queued rebuild for one launch.
+Run `./start.sh --queue-frontend-rebuild` from your development terminal to defer a desktop update while Studio is in use. The command records the request and the paths to Node.js and pnpm or npm when available. After **Save & shut down**, the next normal launch uses those tools to rebuild the frontend under the resource cap, installs it, and starts the backend from the current checkout. This also works when the desktop menu has a shorter `PATH` than the terminal. If the rebuild fails, the last usable interface opens and the rebuild stays queued for a later startup. Details go into `launcher.log` in the Chopin Studio state directory. Use `./start.sh --skip-frontend-rebuild` to skip the queued rebuild for one launch.
 
 Optional MIDI-to-audio rendering needs FluidSynth and an SF2/SF3 soundfont. Optional OpenAI reports need `.venv/bin/python -m pip install -e '.[ai]'` and an API key configured in the AI panel or through `OPENAI_API_KEY`.
 

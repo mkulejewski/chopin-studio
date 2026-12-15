@@ -222,6 +222,7 @@ test("visible Nocturne study follows the page break without a score peek", async
   await expect(
     page.getByRole("heading", { name: "Measures 49–52", exact: true }),
   ).toBeVisible();
+  await page.getByText("Practice options", { exact: true }).tap();
   await expect(
     page.getByLabel("Turn visible score pages automatically"),
   ).toBeChecked();

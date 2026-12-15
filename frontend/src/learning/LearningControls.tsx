@@ -21,10 +21,6 @@ type Props = {
   peek: boolean;
   setPeek: Dispatch<SetStateAction<boolean>>;
   countDown: number;
-  pedalRepeatEnabled: boolean;
-  setPedalRepeatEnabled: Dispatch<SetStateAction<boolean>>;
-  pedalRetakeMeasure: boolean;
-  onPedalRetakeMeasure: (retake: boolean) => void;
   pedalStatus: string;
   previousResult: Result | null | undefined;
 };
@@ -101,6 +97,82 @@ function SelectedChunkReview({
   );
 }
 
+export function LearningReviewOptions({
+  data,
+  busy,
+  editing,
+  rule,
+  run,
+}: Pick<Props, "data" | "busy" | "editing" | "rule" | "run">) {
+  const passages = data.review.learned_passages ?? [];
+  const lastPage = data.review.learned_last_page;
+  const disabled = busy || !data.ready || editing || !!rule;
+  if (data.active || passages.length === 0) return null;
+
+  return (
+    <div
+      className="learning-review-options"
+      role="group"
+      aria-label="Learned passages"
+    >
+      <div className="learning-controls learning-passage-controls">
+        <SelectedChunkReview
+          key={data.profile.generation}
+          data={data}
+          disabled={disabled}
+          run={run}
+        />
+      </div>
+      <details className="learning-panel-disclosure">
+        <summary>Review ranges</summary>
+        <div className="learning-controls learning-passage-controls">
+          <Button
+            disabled={disabled}
+            onClick={() => void run("/review", { mode: "learned-passages" })}
+          >
+            <RotateCcw size={16} />
+            Review all learned passages
+          </Button>
+          {passages.length > 1 &&
+            passages
+              .filter(
+                ([start, end]) =>
+                  start !== lastPage?.[0] || end !== lastPage?.[1],
+              )
+              .map(([start, end]) => (
+                <Button
+                  key={start}
+                  disabled={disabled}
+                  onClick={() =>
+                    void run("/review", {
+                      mode: "learned-passage",
+                      passage_start: start,
+                    })
+                  }
+                >
+                  Review {range(start, end)}
+                </Button>
+              ))}
+          {lastPage && (
+            <Button
+              disabled={disabled}
+              onClick={() =>
+                void run("/review", {
+                  mode: "learned-passage",
+                  passage_start: lastPage[0],
+                  passage_end: lastPage[1],
+                })
+              }
+            >
+              Review last page ({range(...lastPage)})
+            </Button>
+          )}
+        </div>
+      </details>
+    </div>
+  );
+}
+
 export function LearningControls({
   data,
   busy,
@@ -113,15 +185,9 @@ export function LearningControls({
   peek,
   setPeek,
   countDown,
-  pedalRepeatEnabled,
-  setPedalRepeatEnabled,
-  pedalRetakeMeasure,
-  onPedalRetakeMeasure,
   pedalStatus,
   previousResult,
 }: Props) {
-  const passages = data.review.learned_passages ?? [];
-  const lastPage = data.review.learned_last_page;
   const review = target?.review_full_target ?? target;
   const selectedReview = review?.review_mode === "selected-chunks";
   const passageReview =
@@ -131,27 +197,28 @@ export function LearningControls({
   const passageLabel = selectedReview
     ? "Selected chunks"
     : "All learned passages";
-  const reviewDisabled = busy || !data.ready || editing || !!rule;
 
   return (
     <div className="learning-target">
       <div>
-        <label className="learning-hand-control">
-          Hands
-          <select
-            aria-label="Practice hands"
-            title="Progress is saved separately for each hand. Finish or pause the current attempt before switching."
-            value={data.profile.hand || "both"}
-            disabled={busy || !!data.active || editing || !!rule}
-            onChange={(event) =>
-              void run("/hand", { hand: event.target.value }, "PUT")
-            }
-          >
-            <option value="both">Both hands</option>
-            <option value="right">Right hand</option>
-            <option value="left">Left hand</option>
-          </select>
-        </label>
+        {!data.active && (
+          <label className="learning-hand-control">
+            Hands
+            <select
+              aria-label="Practice hands"
+              title="Progress is saved separately for each hand. Finish or pause the current attempt before switching."
+              value={data.profile.hand || "both"}
+              disabled={busy || editing || !!rule}
+              onChange={(event) =>
+                void run("/hand", { hand: event.target.value }, "PUT")
+              }
+            >
+              <option value="both">Both hands</option>
+              <option value="right">Right hand</option>
+              <option value="left">Left hand</option>
+            </select>
+          </label>
+        )}
         {!data.automatic_ready && (
           <p className="learning-reference-badge">
             Scan study · self-assessed progress · digital notes provisional
@@ -159,8 +226,8 @@ export function LearningControls({
         )}
         <span className="eyebrow">{kindName(target?.kind)}</span>
         <p className="learning-location">
-          {data.review.active ? "This review starts" : "Current chunk starts"} on
-          PDF page {data.target_page}
+          {data.review.active ? "This review starts" : "Current chunk starts"}{" "}
+          on PDF page {data.target_page}
         </p>
         <h2>
           {target
@@ -173,8 +240,7 @@ export function LearningControls({
             ? "Review only: no repetition quota or stage advancement."
             : target
               ? `${data.profile.streak} / ${required} consecutive ${data.automatic_ready ? "correct" : "self-assessed remembered"} attempts in this stage.`
-              : ""}{" "}
-          No tempo, duration, dynamics or pedal grade.
+              : ""}
         </p>
       </div>
       {target?.review_mode === "expanding" && (
@@ -287,88 +353,12 @@ export function LearningControls({
           </Button>
         )}
       </div>
-      {!data.active && passages.length > 0 && (
-        <div
-          className="learning-controls learning-passage-controls"
-          role="group"
-          aria-label="Learned passages"
-        >
-          <SelectedChunkReview
-            key={data.profile.generation}
-            data={data}
-            disabled={reviewDisabled}
-            run={run}
-          />
-          <Button
-            disabled={reviewDisabled}
-            onClick={() => void run("/review", { mode: "learned-passages" })}
-          >
-            <RotateCcw size={16} />
-            Review all learned passages
-          </Button>
-          {passages.length > 1 &&
-            passages
-              .filter(
-                ([start, end]) =>
-                  start !== lastPage?.[0] || end !== lastPage?.[1],
-              )
-              .map(([start, end]) => (
-                <Button
-                  key={start}
-                  disabled={reviewDisabled}
-                  onClick={() =>
-                    void run("/review", {
-                      mode: "learned-passage",
-                      passage_start: start,
-                    })
-                  }
-                >
-                  Review {range(start, end)}
-                </Button>
-              ))}
-          {lastPage && (
-            <Button
-              disabled={reviewDisabled}
-              onClick={() =>
-                void run("/review", {
-                  mode: "learned-passage",
-                  passage_start: lastPage[0],
-                  passage_end: lastPage[1],
-                })
-              }
-            >
-              Review last page ({range(...lastPage)})
-            </Button>
-          )}
-        </div>
-      )}
       {data.pending_at && (
         <p role="status">
           Next {data.review.active ? "review" : "attempt"} starts in {countDown}
           s. Pause to keep the result open.
         </p>
       )}
-      <label className="learning-checkbox learning-pedal-control">
-        <input
-          type="checkbox"
-          checked={pedalRepeatEnabled}
-          onChange={(event) => setPedalRepeatEnabled(event.target.checked)}
-        />
-        Middle pedal: repeat attempt
-      </label>
-      <label className="learning-hand-control learning-pedal-control">
-        Middle pedal during reviews
-        <select
-          value={pedalRetakeMeasure ? "measure" : "beginning"}
-          disabled={!pedalRepeatEnabled}
-          onChange={(event) =>
-            onPedalRetakeMeasure(event.target.value === "measure")
-          }
-        >
-          <option value="beginning">Restart from the beginning</option>
-          <option value="measure">Retake the current measure</option>
-        </select>
-      </label>
       {pedalStatus && <p role="status">{pedalStatus}</p>}
       {(data.review.active
         ? data.profile.config.review_measure_retry
@@ -402,23 +392,6 @@ export function LearningControls({
           no button press is needed to continue. Score peeks stay recorded.
         </p>
       )}
-      <details className="learning-guidance">
-        <summary>Passage guidance & attempt help</summary>
-        <p>
-          {target?.focus ||
-            "Your note-learning history is saved. Performance work remains available in Practice."}
-        </p>
-        <p>
-          Auto finish waits for a complete correct passage, released keys and a
-          short settling interval. For a mistaken or unfinished attempt, use
-          Finish & evaluate. Edit routine & chunks has separate automatic retry
-          options for piece reviews and other Learning takes. Long thinking
-          pauses are allowed. In Learning, press and
-          release the middle pedal (CC66) to restart the current take, or start
-          a new one when idle. It does not turn pages and does not change the
-          piano’s sostenuto function.
-        </p>
-      </details>
     </div>
   );
 }

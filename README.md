@@ -45,12 +45,12 @@ PDF score collections, imported MusicXML references and sound libraries are **no
 
 - Work through 35 editable chunks, alternating score-visible study and hidden recall, then connect sections and the whole piece.
 - Practise both hands, the right hand or the left hand. Completed both-hands stages also count for each separate hand, including previously saved progress; higher separate-hand progress is preserved. Streaks and take histories stay specific to each mode. Hand selection follows the score's upper and lower staves.
-- Choose **Middle pedal during reviews** in the Learning controls. The default restarts the review from the beginning. Choose **Retake the current measure** to rewind to the bar reached in the current take.
+- Find **Middle pedal during reviews** under **Practice options**. The default restarts the review from the beginning. Choose **Retake the current measure** to rewind to the bar reached in the current take.
 - **Peek at score** stays open during an immediate retake, including pedal and automatic retries. Retakes after peeking remain assisted; finish or pause and start a fresh attempt for unassisted recall.
 - Set repetition counts, automatically finish correct passages and continue to the next attempt, or finish, pause and restart manually.
-- Opening Learning prepares **Start review** for all learned passages in score order, skipping gaps. Use the measure-range buttons to review one passage or **Review last page** when the final page is fully learned. **Return to learning** resumes your saved assignment.
+- Opening Learning prepares **Start review** for all learned passages in score order, skipping gaps. Open **Review ranges** for individual passages. **Return to learning** resumes your saved assignment.
 - Use **Review selected chunks** in the main Learning controls, tick the learned ranges you want, then press **Start selected review**. Studio plays only those chunks in score order.
-- Follow the live staff into the next measure as soon as you play the current measure's required notes, then review pitch differences after the take. During hidden recall, upcoming notes and error hints stay hidden unless you peek.
+- During a take, the live staff and attempt controls stay in view when you scroll other Learning options, including in score fullscreen. The staff advances after you play the current measure's required notes. Hidden recall shows the pitches you play, and a peek reveals the score.
 - Save personal note adaptations, correct individual local reference notes, or explicitly count a take or stage by your own assessment. Automatic results and past attempts remain in history.
 - Use the middle pedal to repeat an attempt and keep the score beside an adjustable controls panel, including in fullscreen. Learning preloads and renders the assigned PDF pages during hidden recall, keeping them concealed until you peek or return to visible study.
 
@@ -100,7 +100,7 @@ Measurements depend on the reference edition and the quality of the alignment. E
 
 In Aeolian Harp Learning, **Review all learned · build backward** starts with the final two learned chunks. Each unassisted pass or **Mark review take correct** adds up to two earlier chunks. With automatic continuation enabled, the longer review starts after two seconds. Full-span and single-chunk reviews are also available.
 
-On Linux, Nocturne Op. 15 No. 1 follows its chunk progression after hidden recall. Connection stages play from the start of the current section through the new chunk. When measures 50–74 are learned, **Review last page (50–74)** starts directly on the last page of the reviewed score.
+On Linux, Nocturne Op. 15 No. 1 follows its chunk progression after hidden recall. Connection stages play from the start of the current section through the new chunk. **Review 49–74** covers the complete learned ending, including the first measure of the return on the preceding score page.
 
 In Nocturne Op. 15 No. 1 Learning, **Edit routine & chunks** shows **Load default chunk ranges**. The button is enabled when the editor ranges differ from the defaults.
 
@@ -108,7 +108,7 @@ With automatic continuation enabled, finishing a score-assisted take in Learning
 
 In Learning, open **Your chunk map → Edit routine & chunks**, check **Sound and retake the measure on review mistakes**, and select **Save routine**. The option starts off for pieces without a saved preference. When enabled, a definite pitch or note-order mistake sounds a local tone. Release all keys to resume recording from the start of the affected bar, then play through the original end. **Retake last measure** and **Restart whole review** are also available as manual actions. A correct unassisted retry advances build-backward review. If a finished retry has note differences, **Mark review sequence correct** lets you advance by your own judgement. Each retry keeps its own MIDI and result. See [Learning review retries](docs/LEARNING.md#measure-retries-in-review).
 
-Learning offers **Turn visible score pages automatically**, on by default and remembered in this browser. In a reviewed lesson, the PDF follows visible study and score peeks. In visible study it advances when you finish the last measure on the page. Uncertain or unmatched notes hold the page, and manual navigation pauses automatic turns for ten seconds. Hidden recall keeps the score concealed.
+In Learning, **Practice options → Turn visible score pages automatically** is on by default and remembered in this browser. In a reviewed lesson, the PDF follows visible study and score peeks. In visible study it advances when you finish the last measure on the page. Uncertain or unmatched notes hold the page, and manual navigation pauses automatic turns for ten seconds. Hidden recall keeps the score concealed.
 
 ### Try live recognition and page following
 

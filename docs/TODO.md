@@ -179,6 +179,8 @@ order above is unchanged):
 
 ## Learning: display and acquisition
 
+- [x] Keep the active Learning staff and take controls above the scrolling options, including in Score fullscreen. Group preset reviews, practice settings and lesson tools into disclosures.
+
 - [x] Advance the Linux Learning and Score Certification live staves at the last required note of each measure, including rolled chords. Keep upcoming pitches hidden during recall.
 
 - [x] Show the aligned measure or barline for extra notes in finished Linux Learning results.
@@ -201,7 +203,7 @@ order above is unchanged):
 
 - [ ] Add random-start scheduling and generally editable connection strategies. Heroic already uses independent sections, backward coda acquisition and explicit transition drills.
 - [ ] Extend the adaptive recall queue to randomized entry points, learned connections and independently reviewed digital scores outside authored lessons. Linux Progress already shows evidence-based due dates and separate self-assessed recall.
-- [x] Prepare all learned passages in score order on opening or reopening Linux Learning. Add direct range buttons and a fully learned last-page review.
+- [x] Prepare all learned passages in score order on opening or reopening Linux Learning. Offer the Nocturne ending as its full connected learned range, including measure 49.
 - [ ] Suggest review after time away and offer configurable gap-based review startup. Opening Learning prepares the review without starting capture.
 - [ ] Suggest adaptive chunk splits and workloads rather than relying on manual chunk editing.
 - [ ] Automatically segment failed repetitions. Manual Finish, Restart take and middle-pedal repeat already exist.

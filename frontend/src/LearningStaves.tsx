@@ -85,12 +85,78 @@ export function LearningStaves({
       : null;
   const expected = !!current?.expected_visible && revealExpected;
   const layout = expected ? view : "played";
+  const tools = expected && (
+    <>
+      <div className="learning-staves-tools">
+        <label>
+          Layout
+          <select
+            aria-label="Staff layout"
+            value={view}
+            onChange={(event) => setView(event.target.value as ScoreView)}
+          >
+            <option value="overlay">Overlay</option>
+            <option value="played">Played only</option>
+            {!active && <option value="stacked">Expected above played</option>}
+            {!active && <option value="reference">Expected only</option>}
+          </select>
+        </label>
+        <Button
+          aria-label="Previous measure"
+          title="Previous measure"
+          disabled={
+            current?.range_start === null ||
+            current?.first_measure === current?.range_start
+          }
+          onClick={() =>
+            setFirst(
+              Math.max(current!.range_start!, current!.first_measure! - 1),
+            )
+          }
+        >
+          ‹ <span className="learning-wide-label">Previous</span>
+        </Button>
+        <Button
+          aria-label="Next measure"
+          title="Next measure"
+          disabled={
+            current?.range_end === null ||
+            current?.last_measure === current?.range_end
+          }
+          onClick={() =>
+            setFirst(Math.min(current!.range_end!, current!.first_measure! + 1))
+          }
+        >
+          <span className="learning-wide-label">Next</span> ›
+        </Button>
+        <Button
+          aria-label="Follow latest notes"
+          title="Follow latest notes"
+          className={first === null ? "selected" : ""}
+          onClick={() => setFirst(null)}
+        >
+          Follow
+        </Button>
+      </div>
+      <details className="learning-notation-help">
+        <summary>Notation key</summary>
+        <p className="muted">
+          Grey: expected/pending · dark: played · red: provisional pitch
+          differences. Final evaluation decides the take. Four-flat key
+          signature; expected notes retain the score spelling. Note lengths are
+          schematic.
+        </p>
+      </details>
+    </>
+  );
   return (
     <section className="learning-staves" aria-label="Learning staff comparison">
       <h3>
         {active ? "Live note comparison" : "Played versus expected notes"}
       </h3>
-      <p>{failure || current?.notice || "Listening for MIDI notes…"}</p>
+      {(failure || !current || !active) && (
+        <p>{failure || current?.notice || "Listening for MIDI notes…"}</p>
+      )}
       {current && (
         <p role="status">
           {current.played_attacks} played attacks
@@ -98,72 +164,6 @@ export function LearningStaves({
             ? ` · ${current.first_measure === 0 ? "pickup" : `measure ${current.first_measure}`}`
             : " · played notes only"}
         </p>
-      )}
-      {expected && (
-        <div className="learning-staves-tools">
-          <label>
-            Layout
-            <select
-              aria-label="Staff layout"
-              value={view}
-              onChange={(event) => setView(event.target.value as ScoreView)}
-            >
-              <option value="overlay">Overlay</option>
-              <option value="stacked">Expected above played</option>
-              <option value="played">Played only</option>
-              <option value="reference">Expected only</option>
-            </select>
-          </label>
-          <Button
-            aria-label="Previous measure"
-            title="Previous measure"
-            disabled={
-              current?.range_start === null ||
-              current?.first_measure === current?.range_start
-            }
-            onClick={() =>
-              setFirst(
-                Math.max(current!.range_start!, current!.first_measure! - 1),
-              )
-            }
-          >
-            ‹ <span className="learning-wide-label">Previous</span>
-          </Button>
-          <Button
-            aria-label="Next measure"
-            title="Next measure"
-            disabled={
-              current?.range_end === null ||
-              current?.last_measure === current?.range_end
-            }
-            onClick={() =>
-              setFirst(
-                Math.min(current!.range_end!, current!.first_measure! + 1),
-              )
-            }
-          >
-            <span className="learning-wide-label">Next</span> ›
-          </Button>
-          <Button
-            aria-label="Follow latest notes"
-            title="Follow latest notes"
-            className={first === null ? "selected" : ""}
-            onClick={() => setFirst(null)}
-          >
-            Follow
-          </Button>
-        </div>
-      )}
-      {expected && (
-        <details className="learning-notation-help">
-          <summary>Notation key</summary>
-          <p className="muted">
-            Grey: expected/pending · dark: played · red: provisional pitch
-            differences. Final evaluation decides the take. Four-flat key
-            signature; expected notes retain the score spelling. Note lengths
-            are schematic.
-          </p>
-        </details>
       )}
       {current?.uncertain && (
         <p className="warning-text">
@@ -177,6 +177,7 @@ export function LearningStaves({
         expected={expected}
         fifths={current?.key_fifths ?? -4}
         emptyMeasure={active ? current?.first_measure : null}
+        minimumLayoutWidth={active ? 420 : undefined}
       />
       {current?.groups.length === 0 && (
         <p>
@@ -184,6 +185,14 @@ export function LearningStaves({
             ? "Waiting for notes in this measure."
             : "No notes played yet."}
         </p>
+      )}
+      {active && expected ? (
+        <details className="learning-panel-disclosure learning-live-tools">
+          <summary>Staff tools</summary>
+          {tools}
+        </details>
+      ) : (
+        tools
       )}
     </section>
   );

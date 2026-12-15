@@ -182,10 +182,10 @@ class Learning:
                 spans.append([chunk['start'], chunk['end']])
         return spans
 
-    @staticmethod
-    def _learned_last_page(measures, passages):
+    def _learned_last_page(self, measures, passages):
         page = measures[-1]['pdf_page']
-        if not passages or page == measures[0]['pdf_page']:
+        # The Nocturne's return starts on the preceding scan page at measure 49.
+        if self._nocturne_reviews() or not passages or page == measures[0]['pdf_page']:
             return None
         start = next(measure['number'] for measure in measures if measure['pdf_page'] == page)
         end = measures[-1]['number']

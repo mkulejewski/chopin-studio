@@ -6,7 +6,7 @@ import { Score } from "../Score";
 import { TouchButton as Button } from "../TouchButton";
 import { AttemptReview } from "./AttemptReview";
 import { ChunkMap } from "./ChunkMap";
-import { LearningControls } from "./LearningControls";
+import { LearningControls, LearningReviewOptions } from "./LearningControls";
 import { NoteRuleEditor } from "./NoteRuleEditor";
 import { useReviewMistakeSound } from "./useReviewMistakeSound";
 
@@ -62,8 +62,13 @@ export function LearningWorkspace({
       `[data-rule-id="${CSS.escape(ruleFocus.noteId)}"][data-correction="${ruleFocus.correction}"]`,
     );
     if (!row) return;
-    const details = row.closest("details");
-    if (details) details.open = true;
+    for (
+      let details = row.closest("details");
+      details;
+      details = details.parentElement?.closest("details") ?? null
+    ) {
+      details.open = true;
+    }
     row.focus();
     row.scrollIntoView({ block: "center" });
     viewedRule.current = ruleFocus;
@@ -386,7 +391,7 @@ export function LearningWorkspace({
             onFullscreenHost={(host) => {
               if (host)
                 host
-                  .querySelector(".learning-control-panel")
+                  .querySelector(".learning-panel-scroll")
                   ?.scrollTo({ top: 0 });
             }}
             concealed={!scoreVisible || !data.ready}
@@ -498,28 +503,6 @@ export function LearningWorkspace({
           className="learning-control-panel"
           aria-label="Learning controls"
         >
-          <div
-            className={`banner learning-source-status ${data.ready ? "" : "error"}`}
-            role="status"
-          >
-            {data.source_notice}. {data.lesson.corrections.length} documented
-            corrections to the first-edition conversion.
-          </div>
-          {data.controller_error && (
-            <div className="banner error" role="alert">
-              {data.controller_error}
-            </div>
-          )}
-          <div className="learning-summary">
-            <span>
-              {data.progress.completed} / {data.progress.total} stages completed
-            </span>
-            <progress
-              max={data.progress.total}
-              value={data.progress.completed}
-            />
-            <span>Personal note rules: {data.profile.variants.length}</span>
-          </div>
           <LearningControls
             data={data}
             busy={busy}
@@ -532,44 +515,12 @@ export function LearningWorkspace({
             peek={peeking}
             setPeek={setPeek}
             countDown={countDown}
-            pedalRepeatEnabled={pedalRepeatEnabled}
-            setPedalRepeatEnabled={setPedalRepeatEnabled}
-            pedalRetakeMeasure={pedalRetakeMeasure}
-            onPedalRetakeMeasure={(retake) => {
-              setPedalRetakeMeasure(retake);
-              localStorage.setItem(
-                "chopin-learning-pedal-review",
-                retake ? "measure" : "beginning",
-              );
-            }}
             pedalStatus={pedalStatus}
             previousResult={previousResult}
           />
-          <label className="learning-checkbox">
-            <input
-              type="checkbox"
-              checked={followPages}
-              onChange={(event) => {
-                setFollowPages(event.target.checked);
-                localStorage.setItem(
-                  "chopin-learning-peek-turns",
-                  String(event.target.checked),
-                );
-              }}
-            />
-            Turn visible score pages automatically
-          </label>
-          {data.active?.assisted && hidden && (
-            <div className="banner">
-              {target?.review_mode === "expanding"
-                ? "Score peek recorded. Finish the take, then use Mark review take correct to expand the review by your own judgement."
-                : "Assisted attempt: consulting the score means this recall will not count toward advancement."}
-            </div>
-          )}
-          <div className="learning-score-controls" ref={setScoreControlsHost} />
           {data.active && data.automatic_ready && (
             <div
-              className="learning-card learning-result"
+              className="learning-live-dock"
               role="region"
               aria-label="Review this attempt"
             >
@@ -592,234 +543,334 @@ export function LearningWorkspace({
               />
             </div>
           )}
-          {result && (
-            <AttemptReview
-              result={result}
+          <div className="learning-panel-scroll">
+            <LearningReviewOptions
               data={data}
               busy={busy}
-              run={run}
-              pieceId={pieceId}
-              scoreVisible={scoreVisible}
-              setRule={setRule}
-              setFixReference={setFixReference}
-              setReason={setReason}
-              setReplacement={setReplacement}
-              setAction={setAction}
-            />
-          )}
-          {rule && (
-            <NoteRuleEditor
-              dictatingReason={dictatingReason}
+              editing={editing}
               rule={rule}
-              action={action}
-              replacement={replacement}
-              onError={onError}
               run={run}
-              fixReference={fixReference}
-              setRule={setRule}
-              setAction={setAction}
-              setReplacement={setReplacement}
-              busy={busy}
-              reason={reason}
-              setReason={setReason}
-              setDictatingReason={setDictatingReason}
             />
-          )}
-          <details className="learning-card">
-            <summary>
-              Reference note corrections (
-              {data.profile.corrections?.length || 0})
-            </summary>
-            <p>
-              Corrections to individual notes in this local Learning reference,
-              separate from personal playing adaptations. Old takes retain their
-              original reference.
-            </p>
-            {(data.profile.corrections || []).map((correction) => (
-              <div
-                className="learning-rule"
-                key={correction.note_id}
-                tabIndex={-1}
-                data-rule-id={correction.note_id}
-                data-correction="true"
-              >
-                <span>
-                  Measure {correction.measure}:{" "}
-                  {noteName(correction.original_pitch)} →{" "}
-                  {correction.spelling
-                    ? `${correction.spelling.step}${correction.spelling.alter === -1 ? "♭" : correction.spelling.alter === 1 ? "♯" : "♮"}${correction.spelling.octave}`
-                    : noteName(correction.pitch)}
-                  . {correction.reason}
-                </span>
-                <Button
-                  disabled={busy || !!data.active}
-                  onClick={() =>
-                    void run("/corrections", {
-                      note_id: correction.note_id,
-                      action: "revoke",
-                      reason: "Undo reference correction",
-                    })
-                  }
-                >
-                  Undo correction
-                </Button>
-              </div>
-            ))}
-          </details>
-          <details className="learning-card">
-            <summary>
-              Personal note rules ({data.profile.variants.length})
-            </summary>
-            <p>
-              These rules apply to this edition revision and carry through
-              cumulative passages. Old attempts retain the rules used at the
-              time.
-            </p>
-            {data.profile.variants.map((v) => (
-              <div
-                className="learning-rule"
-                key={v.note_id}
-                tabIndex={-1}
-                data-rule-id={v.note_id}
-                data-correction="false"
-              >
-                <span>
-                  Measure {v.measure}: {noteName(v.original_pitch)} →{" "}
-                  {v.action === "omit" ? "omitted" : noteName(v.pitch)}.{" "}
-                  {v.reason}
-                </span>
-                <Button
-                  disabled={busy || !!data.active}
-                  onClick={() =>
-                    void run("/variants", {
-                      ...v,
-                      action: "revoke",
-                      reason: "Restore the printed note",
-                    })
-                  }
-                >
-                  Revoke rule
-                </Button>
-              </div>
-            ))}
-          </details>
-          <ChunkMap
-            busy={busy}
-            data={data}
-            setConfig={setConfig}
-            setChunkText={setChunkText}
-            setEditing={setEditing}
-            editing={editing}
-            target={target}
-            reviewEnd={reviewEnd}
-            rule={rule}
-            run={run}
-            includeCurrent={includeCurrent}
-            setIncludeCurrent={setIncludeCurrent}
-            config={config}
-            chunkText={chunkText}
-            onError={onError}
-          />
-          <details className="learning-card">
-            <summary>Lesson analysis & edition evidence</summary>
-            <p>
-              {data.lesson.reviewer}. {data.lesson.scope}
-            </p>
-            <p>
-              {data.lesson.plan_summary ||
-                "The plan uses short opening patterns, single measures through the changing middle, then return and coda groups. Similar passages are learned as separate occurrences."}
-            </p>
-            <p>
-              Each chunk receives visible study and hidden recall, then section
-              connections.
-              {data.lesson.section_order
-                ? " Independent sections follow the order below; transition drills and larger assemblies join the form afterward. The coda is acquired backwards from its ending."
-                : " Completed sections are cumulatively connected from the pickup."}
-            </p>
-            <p>
-              Every new proper Learning piece requires an in-depth model
-              analysis and edition review. Automatic chunk proposals, if added,
-              must remain flagged provisional.
-            </p>
-            {data.lesson.review_gaps && (
-              <ul>
-                {data.lesson.review_gaps.map((gap) => (
-                  <li key={gap}>{gap}</li>
-                ))}
-              </ul>
-            )}
-            <a href={`/api/learning/${pieceId}/reference`} download>
-              {data.automatic_ready
-                ? "Download the reviewed digital counterpart and correction log"
-                : "Download the provisional digital draft and review gaps"}
-            </a>
-            <p>
-              <a
-                href={`/api/learning/${pieceId}/reference?format=musicxml`}
-                download
-              >
-                {data.automatic_ready
-                  ? "Download the unmeasured pitch/attack study (MusicXML)"
-                  : "Download the provisional unmeasured draft (MusicXML)"}
-              </a>
-            </p>
-          </details>
-          <details className="learning-card">
-            <summary>Recent attempts</summary>
-            {data.history.map((h) => (
-              <p key={h.id}>
-                Measures {range(h.target.start, h.target.end)} ·{" "}
-                {kindName(h.target.kind)} ·{" "}
-                {h.result?.manual_accepted
-                  ? "self-assessed remembered"
-                  : h.result?.passed
-                    ? "correct"
-                    : h.result?.auto_restarted
-                      ? "automatically restarted (streak kept)"
-                      : h.result?.restarted
-                        ? "restarted (streak kept)"
-                        : h.result?.aborted
-                          ? "paused"
-                          : h.status === "interrupted"
-                            ? "interrupted"
-                            : h.result
-                              ? data.automatic_ready
-                                ? "needs another attempt"
-                                : "ungraded · awaiting self-assessment"
-                              : "recording"}{" "}
-                ·{" "}
-                {h.session_id ? (
-                  <a href={`/api/sessions/${h.session_id}/midi`}>MIDI</a>
-                ) : (
-                  "MIDI deleted"
-                )}
-              </p>
-            ))}
-          </details>
-          <div className="learning-controls">
-            <Button
-              disabled={busy || !!data.active}
-              onClick={() => setRestart(!restart)}
+            <div
+              className={`banner learning-source-status ${data.ready ? "" : "error"}`}
+              role="status"
             >
-              Restart this piece’s progression
-            </Button>
-            {restart && (
-              <>
-                <span>
-                  Progress resets; recordings and personal note rules stay
-                  saved.
-                </span>
-                <Button
-                  disabled={busy}
-                  onClick={async () => {
-                    await run("/restart");
-                    setRestart(false);
+              {data.source_notice}. {data.lesson.corrections.length} documented
+              corrections to the first-edition conversion.
+            </div>
+            {data.controller_error && (
+              <div className="banner error" role="alert">
+                {data.controller_error}
+              </div>
+            )}
+            <div className="learning-summary">
+              <span>
+                {data.progress.completed} / {data.progress.total} stages
+                completed
+              </span>
+              <progress
+                max={data.progress.total}
+                value={data.progress.completed}
+              />
+              <span>Personal note rules: {data.profile.variants.length}</span>
+            </div>
+            <div
+              className="learning-score-controls"
+              ref={setScoreControlsHost}
+            />
+            <details className="learning-panel-disclosure">
+              <summary>Practice options</summary>
+              <label className="learning-checkbox learning-pedal-control">
+                <input
+                  type="checkbox"
+                  checked={pedalRepeatEnabled}
+                  onChange={(event) =>
+                    setPedalRepeatEnabled(event.target.checked)
+                  }
+                />
+                Middle pedal: repeat attempt
+              </label>
+              <label className="learning-hand-control learning-pedal-control">
+                Middle pedal during reviews
+                <select
+                  value={pedalRetakeMeasure ? "measure" : "beginning"}
+                  disabled={!pedalRepeatEnabled}
+                  onChange={(event) => {
+                    setPedalRetakeMeasure(event.target.value === "measure");
+                    localStorage.setItem(
+                      "chopin-learning-pedal-review",
+                      event.target.value,
+                    );
                   }}
                 >
-                  Confirm restart
-                </Button>
-              </>
+                  <option value="beginning">Restart from the beginning</option>
+                  <option value="measure">Retake the current measure</option>
+                </select>
+              </label>
+              <label className="learning-checkbox">
+                <input
+                  type="checkbox"
+                  checked={followPages}
+                  onChange={(event) => {
+                    setFollowPages(event.target.checked);
+                    localStorage.setItem(
+                      "chopin-learning-peek-turns",
+                      String(event.target.checked),
+                    );
+                  }}
+                />
+                Turn visible score pages automatically
+              </label>
+              <details className="learning-guidance">
+                <summary>Passage guidance &amp; attempt help</summary>
+                <p>{target?.focus}</p>
+                <p>
+                  Auto finish waits for a complete correct passage and released
+                  keys. Use Finish &amp; evaluate to finish manually. The middle
+                  pedal repeats the attempt when enabled. Learning checks pitch
+                  and note order.
+                </p>
+              </details>
+            </details>
+            {data.active?.assisted && hidden && (
+              <div className="banner">
+                {target?.review_mode === "expanding"
+                  ? "Score peek recorded. Finish the take, then use Mark review take correct to expand the review by your own judgement."
+                  : "Assisted attempt: consulting the score means this recall will not count toward advancement."}
+              </div>
             )}
+            {result && (
+              <AttemptReview
+                result={result}
+                data={data}
+                busy={busy}
+                run={run}
+                pieceId={pieceId}
+                scoreVisible={scoreVisible}
+                setRule={setRule}
+                setFixReference={setFixReference}
+                setReason={setReason}
+                setReplacement={setReplacement}
+                setAction={setAction}
+              />
+            )}
+            {rule && (
+              <NoteRuleEditor
+                dictatingReason={dictatingReason}
+                rule={rule}
+                action={action}
+                replacement={replacement}
+                onError={onError}
+                run={run}
+                fixReference={fixReference}
+                setRule={setRule}
+                setAction={setAction}
+                setReplacement={setReplacement}
+                busy={busy}
+                reason={reason}
+                setReason={setReason}
+                setDictatingReason={setDictatingReason}
+              />
+            )}
+            <ChunkMap
+              busy={busy}
+              data={data}
+              setConfig={setConfig}
+              setChunkText={setChunkText}
+              setEditing={setEditing}
+              editing={editing}
+              target={target}
+              reviewEnd={reviewEnd}
+              rule={rule}
+              run={run}
+              includeCurrent={includeCurrent}
+              setIncludeCurrent={setIncludeCurrent}
+              config={config}
+              chunkText={chunkText}
+              onError={onError}
+            />
+            <details className="learning-panel-disclosure">
+              <summary>Lesson tools</summary>
+              <details className="learning-card">
+                <summary>
+                  Reference note corrections (
+                  {data.profile.corrections?.length || 0})
+                </summary>
+                <p>
+                  Corrections to individual notes in this local Learning
+                  reference, separate from personal playing adaptations. Old
+                  takes retain their original reference.
+                </p>
+                {(data.profile.corrections || []).map((correction) => (
+                  <div
+                    className="learning-rule"
+                    key={correction.note_id}
+                    tabIndex={-1}
+                    data-rule-id={correction.note_id}
+                    data-correction="true"
+                  >
+                    <span>
+                      Measure {correction.measure}:{" "}
+                      {noteName(correction.original_pitch)} →{" "}
+                      {correction.spelling
+                        ? `${correction.spelling.step}${correction.spelling.alter === -1 ? "♭" : correction.spelling.alter === 1 ? "♯" : "♮"}${correction.spelling.octave}`
+                        : noteName(correction.pitch)}
+                      . {correction.reason}
+                    </span>
+                    <Button
+                      disabled={busy || !!data.active}
+                      onClick={() =>
+                        void run("/corrections", {
+                          note_id: correction.note_id,
+                          action: "revoke",
+                          reason: "Undo reference correction",
+                        })
+                      }
+                    >
+                      Undo correction
+                    </Button>
+                  </div>
+                ))}
+              </details>
+              <details className="learning-card">
+                <summary>
+                  Personal note rules ({data.profile.variants.length})
+                </summary>
+                <p>
+                  These rules apply to this edition revision and carry through
+                  cumulative passages. Old attempts retain the rules used at the
+                  time.
+                </p>
+                {data.profile.variants.map((v) => (
+                  <div
+                    className="learning-rule"
+                    key={v.note_id}
+                    tabIndex={-1}
+                    data-rule-id={v.note_id}
+                    data-correction="false"
+                  >
+                    <span>
+                      Measure {v.measure}: {noteName(v.original_pitch)} →{" "}
+                      {v.action === "omit" ? "omitted" : noteName(v.pitch)}.{" "}
+                      {v.reason}
+                    </span>
+                    <Button
+                      disabled={busy || !!data.active}
+                      onClick={() =>
+                        void run("/variants", {
+                          ...v,
+                          action: "revoke",
+                          reason: "Restore the printed note",
+                        })
+                      }
+                    >
+                      Revoke rule
+                    </Button>
+                  </div>
+                ))}
+              </details>
+              <details className="learning-card">
+                <summary>Lesson analysis & edition evidence</summary>
+                <p>
+                  {data.lesson.reviewer}. {data.lesson.scope}
+                </p>
+                <p>
+                  {data.lesson.plan_summary ||
+                    "The plan uses short opening patterns, single measures through the changing middle, then return and coda groups. Similar passages are learned as separate occurrences."}
+                </p>
+                <p>
+                  Each chunk receives visible study and hidden recall, then
+                  section connections.
+                  {data.lesson.section_order
+                    ? " Independent sections follow the order below; transition drills and larger assemblies join the form afterward. The coda is acquired backwards from its ending."
+                    : " Completed sections are cumulatively connected from the pickup."}
+                </p>
+                <p>
+                  Every new proper Learning piece requires an in-depth model
+                  analysis and edition review. Automatic chunk proposals, if
+                  added, must remain flagged provisional.
+                </p>
+                {data.lesson.review_gaps && (
+                  <ul>
+                    {data.lesson.review_gaps.map((gap) => (
+                      <li key={gap}>{gap}</li>
+                    ))}
+                  </ul>
+                )}
+                <a href={`/api/learning/${pieceId}/reference`} download>
+                  {data.automatic_ready
+                    ? "Download the reviewed digital counterpart and correction log"
+                    : "Download the provisional digital draft and review gaps"}
+                </a>
+                <p>
+                  <a
+                    href={`/api/learning/${pieceId}/reference?format=musicxml`}
+                    download
+                  >
+                    {data.automatic_ready
+                      ? "Download the unmeasured pitch/attack study (MusicXML)"
+                      : "Download the provisional unmeasured draft (MusicXML)"}
+                  </a>
+                </p>
+              </details>
+              <details className="learning-card">
+                <summary>Recent attempts</summary>
+                {data.history.map((h) => (
+                  <p key={h.id}>
+                    Measures {range(h.target.start, h.target.end)} ·{" "}
+                    {kindName(h.target.kind)} ·{" "}
+                    {h.result?.manual_accepted
+                      ? "self-assessed remembered"
+                      : h.result?.passed
+                        ? "correct"
+                        : h.result?.auto_restarted
+                          ? "automatically restarted (streak kept)"
+                          : h.result?.restarted
+                            ? "restarted (streak kept)"
+                            : h.result?.aborted
+                              ? "paused"
+                              : h.status === "interrupted"
+                                ? "interrupted"
+                                : h.result
+                                  ? data.automatic_ready
+                                    ? "needs another attempt"
+                                    : "ungraded · awaiting self-assessment"
+                                  : "recording"}{" "}
+                    ·{" "}
+                    {h.session_id ? (
+                      <a href={`/api/sessions/${h.session_id}/midi`}>MIDI</a>
+                    ) : (
+                      "MIDI deleted"
+                    )}
+                  </p>
+                ))}
+              </details>
+              <div className="learning-controls">
+                <Button
+                  disabled={busy || !!data.active}
+                  onClick={() => setRestart(!restart)}
+                >
+                  Restart this piece’s progression
+                </Button>
+                {restart && (
+                  <>
+                    <span>
+                      Progress resets; recordings and personal note rules stay
+                      saved.
+                    </span>
+                    <Button
+                      disabled={busy}
+                      onClick={async () => {
+                        await run("/restart");
+                        setRestart(false);
+                      }}
+                    >
+                      Confirm restart
+                    </Button>
+                  </>
+                )}
+              </div>
+            </details>
           </div>
         </aside>
       </div>

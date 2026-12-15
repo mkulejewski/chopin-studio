@@ -240,8 +240,11 @@ page-following override purposes.
 Learning uses two columns in normal and score-fullscreen views: a full-height
 score sits on the left, occupying about two-thirds of the space by default; the
 current chunk, repetition status, feedback and controls occupy the right third.
-The divider is adjustable and its position is saved. The controls panel scrolls independently, so feedback
-and note-rule forms do not reduce the page height. Learning opens with one page.
+The divider is adjustable and its position is saved. Attempt controls and the
+live staff stay above the independently scrolling options. **Review ranges**
+holds the preset reviews, **Practice options** holds pedal and page settings,
+and **Lesson tools** holds note rules, edition evidence and past attempts.
+Learning opens with one page.
 **Two-page view** remains optional and places both pages in the same score area,
 so the notation is smaller. Score rendering uses narrow margins in Learning to
 make the available page larger. Practice keeps its existing viewer layout.
@@ -287,14 +290,15 @@ with blank side padding when appropriate, rather than stretching the notation.
 ### Previously learned chunks review
 
 Opening or reopening Linux Learning prepares **Start review** for all learned
-passages for the selected hand. It waits for you to start recording. Use a button
-such as **Review 49–74** to start just that connected range, or **Review last page**
-when the final page of a multi-page score is fully learned. Adjacent learned chunks
+passages for the selected hand. It waits for you to start recording. Open
+**Review ranges** and choose **Review 49–74** to start just that connected range.
+Lessons with a
+**Review last page** shortcut offer it when that page is fully learned. Adjacent learned chunks
 form one range, including across section boundaries. The review controls use the
 same learnt status as the chunk map, including completed hidden recall and manual
 bookmarks. To review a single chunk, select it in the chunk map.
 
-**Review selected chunks**, next to **Review all learned passages**, opens a list
+**Review selected chunks**, above **Review ranges**, opens a list
 of learned chunks for the selected hand. Tick the measures you want and press
 **Start selected review**. Adjacent selections form one take. If you leave a gap,
 the next take starts at the next checked chunk in score order. Unchecked chunks
@@ -347,14 +351,16 @@ return. **Return to learning** stays in the main attempt controls above the pane
 
 ### Live staves in Review this attempt
 
-**Review this attempt** now shows live staff notation for the current Learning
-assignment (including connections and manual review ranges). Grey notes are
+Live staff notation stays in view during a take, including connections and
+manual review ranges. Scrolling the options below it keeps both the staff and
+attempt controls in place, including in Score fullscreen. Grey notes are
 expected/pending; played notes appear dark, with provisional pitch differences in
 red. The live display moves to the next measure as soon as it matches all
 required notes in the current one, including every key of a chord and all
-notes for the selected hands. You can browse previous or next measures and
-select **Follow** to resume live tracking. The engraving fits the controls
-panel and supports overlay, expected-above-played and individual layers.
+notes for the selected hands. Open **Staff tools** to browse earlier or later
+measures and select **Follow** to resume live tracking. Live staff layout
+choices always show played notes. The finished-take comparison also supports
+expected-only and stacked layouts.
 
 During hidden recall, sounded notes use the same reference positions, staff
 assignment, spelling and rhythmic beaming as the visible live comparison. Only
@@ -402,7 +408,7 @@ current lesson revision, like personal rules.
 
 **Middle pedal: repeat attempt** is enabled when Learning is open. Press and
 release CC66 to restart a recording take without grading it or losing the
-existing streak. In **Middle pedal during reviews**, choose **Restart from the
+existing streak. In **Practice options → Middle pedal during reviews**, choose **Restart from the
 beginning** (the default) or **Retake the current measure**. The browser
 remembers the choice. Measure retake uses the captured MIDI to locate the bar
 and keeps recording if the location is uncertain. While idle, the pedal starts
@@ -418,9 +424,9 @@ trigger pedal repeats.
 The Learning score toolbar uses inline controls, with larger buttons, text and
 spacing on Full HD displays and a tighter layout on smaller screens. In score fullscreen,
 reference-review metadata and the redundant PDF-start location are omitted;
-notation explanations are under **Notation key**. Opening score fullscreen
-returns the control panel to the top so the live staves can be seen without
-scrolling at laptop sizes.
+notation explanations are under **Staff tools → Notation key** during visible
+practice. Opening score fullscreen resets the options scroll position. Active
+notation stays above that scroll area throughout the take.
 
 ### Hands separately
 
@@ -464,7 +470,7 @@ unsupported or denied.
 
 ### Nocturne Op. 15 No. 1
 
-After hidden recall, Linux continues to the next planned assignment. Connection stages play from the beginning of the current section through the newly learned chunk. **Review 49–74** starts at measure 49, while **Review last page (50–74)** starts at measure 50 on PDF page 25 when that page is fully learned.
+After hidden recall, Linux continues to the next planned assignment. Connection stages play from the beginning of the current section through the newly learned chunk. **Review 49–74** keeps the complete learned ending together. Measure 49 starts the return on PDF page 24, before the final page turns at measure 50.
 
 [The Paderewski course](nocturne_op15_no1_learning.md) has 25 editable default Linux
 chunks. The opening and return use four full measures per chunk, with a short
@@ -491,7 +497,7 @@ Learning offers **Turn visible score pages automatically**, on by default and re
 
 ### Measure retries in review
 
-To enable automatic measure retries, open **Your chunk map → Edit routine & chunks**, check **Sound and retake the measure on review mistakes**, and click **Save routine**. The option is off by default and saved per piece. Existing saved choices still apply. It works independently of the whole-take restart for ordinary Learning stages. The reviewed-reference pitch/order matcher reads authoritative saved capture events. After a definite mismatch, Learning displays an error and plays a short, locally synthesized browser tone. The error pauses the run at the affected measure. Release all keys to save the interrupted MIDI and immediately resume capture from the beginning of that measure through the original review end. Click or press a key in Learning first to enable browser audio; muted/blocked audio does not prevent the visible notice or retry. Pauses, incomplete passages and uncertainty do not trigger retries. No MIDI output, cloud service or microphone is used for the cue.
+To enable automatic measure retries, open **Learning settings**, check **Sound and retake the measure on review mistakes**, and click **Save routine**. The option is off by default and saved per piece. Existing saved choices still apply. It works independently of the whole-take restart for ordinary Learning stages. The reviewed-reference pitch/order matcher reads authoritative saved capture events. After a definite mismatch, Learning displays an error and plays a short, locally synthesized browser tone. The error pauses the run at the affected measure. Release all keys to save the interrupted MIDI and immediately resume capture from the beginning of that measure through the original review end. Click or press a key in Learning first to enable browser audio; muted/blocked audio does not prevent the visible notice or retry. Pauses, incomplete passages and uncertainty do not trigger retries. No MIDI output, cloud service or microphone is used for the cue.
 
 During a review, **Retake last measure** saves the active take and rewinds to that measure, continuing through the original review end. At an exact completed barline, manual retake returns to the last played measure; a wrong first attack of the next bar automatically retries the next bar. When the staves overlap a boundary, unfinished earlier staff notes keep the retry at the earlier measure. Uncertain locations are not guessed: finish or use **Restart whole review**. The manual button is also available after a finished current review when its capture is intact. Provisional lessons cannot locate measures for retry; whole-review restart remains available.
 

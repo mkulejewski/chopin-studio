@@ -1614,7 +1614,7 @@ def test_nocturne_reviews_connected_learned_passages_without_the_middle(app, aut
                 client.put(f'{base}/manual/{index}', json={'learnt': True}).raise_for_status()
         baseline = client.get(base).json()
         assert baseline['review']['learned_passages'] == [[0, 24], [49, 74]]
-        assert baseline['review']['learned_last_page'] == [50, 74]
+        assert baseline['review']['learned_last_page'] is None
 
         after_restart = Learning(app.state.store, app.state.recorder, 'n15-1', desktop_plan=True).snapshot()
         assert after_restart['target']['start'] == 0
@@ -1633,14 +1633,11 @@ def test_nocturne_reviews_connected_learned_passages_without_the_middle(app, aut
         assert (selected['target']['start'], selected['target']['end']) == (49, 74)
         assert selected['target_page'] == 24
         assert 'review_remaining' not in selected['target']
+        play(app.state.recorder, attacks(lesson('n15-1'), 49, 74))
+        ending = client.post(base + '/finish').raise_for_status().json()
+        assert ending['history'][0]['result']['passed']
+        assert ending['target'] == selected['target'] and ending['pending_at'] is None
         assert client.post(base + '/review/leave').json()['target'] == baseline['learning_target']
-
-        last_page = review('learned-passage', passage_start=50, passage_end=74).raise_for_status().json()
-        assert (last_page['target']['start'], last_page['target']['end'], last_page['target_page']) == (50, 74, 25)
-        play(app.state.recorder, attacks(lesson('n15-1'), 50, 74))
-        last_page_finished = client.post(base + '/finish').raise_for_status().json()
-        assert last_page_finished['history'][0]['result']['passed']
-        assert last_page_finished['target'] == last_page['target'] and last_page_finished['pending_at'] is None
 
         client.post(base + '/open').raise_for_status()
         prepared = client.get(base).json()

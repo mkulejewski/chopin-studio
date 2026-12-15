@@ -1,5 +1,18 @@
 # Validation history
 
+## 2026-12-15 — Learning panel and Nocturne ending
+
+- The capped backend suite passed 494 tests. The Nocturne fixture verifies
+  that the review includes measure 49 and that the page-only shortcut is absent.
+- The production frontend and 53 frontend unit tests passed under the cap.
+  Twenty-seven isolated browser checks covered the reorganized controls, the
+  Nocturne ending and the live staff at 1920×1080, 1280×900 and 820×1180. The
+  final larger staff passed nine focused browser checks, including visible
+  notes and accessible Finish during fullscreen scrolling. These checks used
+  synthetic data. Physical piano and touchscreen use remain unverified.
+- Studio was running, so the launcher rebuild flag was set and verified for
+  the next launch after shutdown.
+
 ## 2026-12-15 — Deferred Linux desktop frontend builds
 
 - All 494 tests in the capped backend suite passed. Launcher fixtures cover

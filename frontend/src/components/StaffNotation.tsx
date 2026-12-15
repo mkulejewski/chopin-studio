@@ -12,6 +12,7 @@ export function StaffNotation({
   label,
   fifths,
   emptyMeasure,
+  minimumLayoutWidth = 760,
 }: {
   groups: NoteGroup[];
   context: string;
@@ -21,6 +22,7 @@ export function StaffNotation({
   label?: string;
   fifths: number;
   emptyMeasure?: number | null;
+  minimumLayoutWidth?: number;
 }) {
   const [width, setWidth] = useState(320);
   const [status, setStatus] = useState("");
@@ -61,7 +63,7 @@ export function StaffNotation({
         const { OpenSheetMusicDisplay } = await import("opensheetmusicdisplay");
         if (cancelled || !canvas.current) return;
         const target = document.createElement("div");
-        target.style.width = `${Math.max(760, width)}px`;
+        target.style.width = `${Math.max(minimumLayoutWidth, width)}px`;
         display = new OpenSheetMusicDisplay(target, {
           backend: "svg",
           autoResize: false,
@@ -121,7 +123,15 @@ export function StaffNotation({
       cancelled = true;
       if (display && committedDisplay.current !== display) display.clear();
     };
-  }, [signature, fifths, layout, width, measureNumbers, context]);
+  }, [
+    signature,
+    fifths,
+    layout,
+    width,
+    measureNumbers,
+    context,
+    minimumLayoutWidth,
+  ]);
   return (
     <>
       <div ref={frame} className="learning-staves-scroll">

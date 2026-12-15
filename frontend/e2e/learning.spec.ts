@@ -1208,6 +1208,10 @@ test("a correct build-backward retry shows the next range and countdown", async 
 test("live staff shows the next measure before its first attack", async ({
   page,
 }) => {
+  const selection = await page.request.post("/api/learning/selection", {
+    data: { piece_id: "e25-1" },
+  });
+  expect(selection.ok()).toBeTruthy();
   await page.request.post("/api/volumes/etudes/pdf", {
     multipart: {
       file: {
@@ -1253,6 +1257,7 @@ test("live staff shows the next measure before its first attack", async ({
                   time: null,
                   expected: expected ? [played ? 60 : 64] : [],
                   observed: played ? [60] : [],
+                  live_neutral: !expected && played ? [60] : [],
                 },
               ]
             : [],
@@ -1267,12 +1272,41 @@ test("live staff shows the next measure before its first attack", async ({
   });
   await page.goto("/");
   await page.getByRole("button", { name: "Learning", exact: true }).click();
-  await page.getByRole("button", { name: "Peek at score", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Enter score fullscreen", exact: true })
+    .tap();
+  await expect
+    .poll(() => page.evaluate(() => document.fullscreenElement?.className))
+    .toBe("learning-workspace");
+  const staff = page.getByRole("region", { name: "Learning staff comparison" });
+  const status = staff.getByRole("status");
+  await expect(status).toHaveText("3 played attacks · played notes only");
+  const playedStaff = staff.getByRole("img", { name: "Played notes on staves" });
+  await expect(playedStaff.locator("svg")).toBeInViewport({ ratio: 0.9 });
+  await expect(
+    playedStaff.locator('.vf-notehead [fill]:not([fill="#00000000"])').first(),
+  ).toBeVisible();
+  await expect(playedStaff.locator('[fill="#c1273d" i]')).toHaveCount(0);
+  const scrollingOptions = page.locator(".learning-panel-scroll");
+  await scrollingOptions.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
+  await expect
+    .poll(() => scrollingOptions.evaluate((element) => element.scrollTop))
+    .toBeGreaterThan(0);
+  await expect(playedStaff.locator("svg")).toBeInViewport({ ratio: 0.9 });
+  await expect(
+    page.getByRole("button", { name: "Finish & evaluate", exact: true }),
+  ).toBeInViewport({ ratio: 1 });
+  await page.screenshot({
+    path: test.info().outputPath("fullscreen-live-staff.png"),
+  });
+  await page
+    .getByRole("button", { name: "Peek at score", exact: true })
+    .click();
   await expect(
     page.getByLabel(`Score PDF page ${state.target_page}`, { exact: true }),
   ).toBeVisible();
-  const staff = page.getByRole("region", { name: "Learning staff comparison" });
-  const status = staff.getByRole("status");
   await expect(status).toHaveText("3 played attacks · pickup");
   attacks = 4;
   await expect(status).toHaveText("4 played attacks · measure 1");
@@ -1282,6 +1316,7 @@ test("live staff shows the next measure before its first attack", async ({
   await expect(
     visible.locator("svg text").filter({ hasText: /^m\. 1$/ }),
   ).toBeVisible();
+  await staff.getByText("Staff tools", { exact: true }).tap();
   await staff.getByRole("button", { name: "Previous measure" }).click();
   await expect(status).toHaveText("4 played attacks · pickup");
   await staff.getByRole("button", { name: "Follow latest notes" }).click();
@@ -1293,6 +1328,7 @@ test("live staff shows the next measure before its first attack", async ({
   ).toBeVisible();
   const hidden = staff.getByRole("img", { name: "Played notes on staves" });
   await expect(hidden.locator("svg")).toBeVisible();
+  await expect(hidden.locator("svg")).toBeInViewport({ ratio: 0.9 });
   await expect(
     hidden.locator('.vf-notehead [fill]:not([fill="#00000000"])'),
   ).toHaveCount(0);
@@ -1357,6 +1393,8 @@ test("peek page turning defaults on and can be disabled persistently", async ({
   const option = page.getByLabel("Turn visible score pages automatically", {
     exact: true,
   });
+  const practice = page.getByText("Practice options", { exact: true });
+  await practice.click();
   await expect(option).toBeChecked();
   await page
     .getByRole("button", { name: "Peek at score", exact: true })
@@ -1379,5 +1417,6 @@ test("peek page turning defaults on and can be disabled persistently", async ({
   await expect(page.locator(".learning-pdf canvas")).toHaveCount(0);
   await page.reload();
   await page.getByRole("button", { name: "Learning", exact: true }).click();
+  await practice.click();
   await expect(option).not.toBeChecked();
 });

@@ -59,11 +59,15 @@
   If the scope is unavailable, use an isolated environment with equivalent
   limits. Use a dedicated ADB server inside the emulator's capped scope.
 - After implementing any application change, including backend-only changes,
-  always rebuild the Linux frontend through `scripts/test-capped` before
-  completion. Build in an isolated output directory while Chopin Studio is
+  rebuild the Linux frontend through `scripts/test-capped` when possible.
+  Build in an isolated output directory while Chopin Studio is
   running. When the application is stopped, install the validated assets into
   `frontend/dist`, replacing `index.html` last, and verify that it points to
-  the rebuilt entry script. Report the build and desktop installation status.
+  the rebuilt entry script. If the running app prevents a rebuild or desktop
+  installation, run `./start.sh --queue-frontend-rebuild` in this checkout.
+  Continue the work while the app runs. The next launch after shutdown performs
+  the capped rebuild and installs the assets before starting the backend. A
+  failed rebuild stays queued. Report the build, queue and installation status.
 
 Run checks appropriate to the changed behavior using the existing environment and package manager:
 

@@ -146,7 +146,9 @@ for example `./start.sh --fullscreen`. `make launch` remains available.
 
 The desktop launcher normally starts the local service at [127.0.0.1:8765](http://127.0.0.1:8765). If another service occupies that port, it tries ports 8780–8783 and opens the address it chose. Launching again reuses the running service. Set `CHOPIN_PORT` to use a specific port. Browser preferences saved on one port remain associated with that port. Recordings, scores and progress are stored in the application data directory.
 
-The launcher opens a dedicated Chromium/Chrome app window when available, falling back to the default browser. Rerun the installer after moving the repository. After updating, rebuild the interface and restart the app to load backend changes.
+The launcher opens a dedicated Chromium/Chrome app window when available, falling back to the default browser. Rerun the installer after moving the repository.
+
+Run `./start.sh --queue-frontend-rebuild` to defer a desktop update while Studio is in use. The command records the request and exits. After **Save & shut down**, the next normal launch rebuilds the frontend under the resource cap, installs it, and starts the backend from the current checkout. If the rebuild fails, the last usable interface opens and the rebuild stays queued for a later startup. Details go into `launcher.log` in the Chopin Studio state directory. Use `./start.sh --skip-frontend-rebuild` to skip the queued rebuild for one launch.
 
 Optional MIDI-to-audio rendering needs FluidSynth and an SF2/SF3 soundfont. Optional OpenAI reports need `.venv/bin/python -m pip install -e '.[ai]'` and an API key configured in the AI panel or through `OPENAI_API_KEY`.
 
@@ -234,7 +236,8 @@ or `scripts/test-capped pnpm --dir frontend test` for frontend tests.
 The backend is Python/FastAPI; the interface is React/TypeScript. These commands assume installation has completed; development commands use pnpm:
 After implementing an application change, rebuild the Linux frontend under the
 same cap. The desktop launcher serves `frontend/dist`. Install the validated
-build there when Chopin Studio is stopped.
+build there when Chopin Studio is stopped. If the desktop is running when the
+change is ready, queue the rebuild for its next launch after shutdown.
 
 ```sh
 .venv/bin/python -m pytest -q

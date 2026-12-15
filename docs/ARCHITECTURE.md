@@ -20,6 +20,13 @@ adds FastAPI, multipart handling and Uvicorn. The `linux` extra adds
 python-rtmidi. ALSA utilities and FluidSynth are optional system tools. The
 reporting provider remains an explicit optional cloud integration.
 
+The Linux desktop launcher checks for a queued frontend rebuild after checking
+for a reusable backend. The request belongs to the source checkout. A cold
+launch builds into a temporary directory through `scripts/test-capped`, then
+installs the assets before switching the entry HTML. A running backend for the
+checkout defers installation. A failed or interrupted rebuild keeps the request
+for a later launch and preserves the previous usable frontend.
+
 An additional host creates a private root, supplies `StudioPlatform` with
 compatible file and device adapters, calls `Studio.start()`, schedules device
 and Learning checks, and owns orderly shutdown. `MidiInput` handles preferred

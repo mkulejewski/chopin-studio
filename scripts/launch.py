@@ -16,6 +16,7 @@ import sys
 import time
 import webbrowser
 
+from chopin.platform.linux.frontend_update import apply_pending_frontend, queue_frontend_rebuild
 from chopin.platform.linux.paths import data_identity, data_root, state_root
 
 
@@ -106,7 +107,7 @@ def studio_available(port, instance_id):
         return False
 
 
-def ensure_backend(root, log, ports):
+def ensure_backend(root, log, ports, *, skip_frontend_rebuild=False):
     instance_id = data_identity(root / data_root())
     # Reuse the running service even if an earlier port has since become free.
     for port in ports:
@@ -123,6 +124,9 @@ def ensure_backend(root, log, ports):
                 if exc.errno == errno.EADDRINUSE:
                     continue
                 raise
+
+            if not skip_frontend_rebuild:
+                apply_pending_frontend(root, log)
 
             # Keep the port reserved until the backend takes over the socket.
             fd = listener.fileno()
@@ -156,7 +160,21 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--fullscreen', action='store_true')
     parser.add_argument('--no-browser', action='store_true')
+    frontend = parser.add_mutually_exclusive_group()
+    frontend.add_argument('--queue-frontend-rebuild', action='store_true',
+                          help='queue a capped frontend rebuild for the next cold launch and exit')
+    frontend.add_argument('--skip-frontend-rebuild', action='store_true',
+                          help='use the installed frontend for this launch and keep any rebuild queued')
     args = parser.parse_args()
+    root = Path(__file__).resolve().parents[1]
+    if args.queue_frontend_rebuild:
+        try:
+            queue_frontend_rebuild(root)
+        except OSError as exc:
+            print(f'Could not queue the frontend rebuild: {exc}', file=sys.stderr)
+            return 1
+        print('Frontend rebuild queued for the next launch after Chopin Studio is stopped.')
+        return 0
     ports = DEFAULT_PORTS
     if 'CHOPIN_PORT' in os.environ:
         try:
@@ -167,7 +185,6 @@ def main():
             parser.error('CHOPIN_PORT must be an integer from 1 to 65535')
         ports = (port,)
 
-    root = Path(__file__).resolve().parents[1]
     state = state_root()
     log = state / 'launcher.log'
     # Launcher lock avoids two simultaneous desktop clicks spawning competing services.
@@ -175,7 +192,7 @@ def main():
         state.mkdir(parents=True, exist_ok=True)
         with (state / 'launcher.lock').open('a') as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
-            port = ensure_backend(root, log, ports)
+            port = ensure_backend(root, log, ports, skip_frontend_rebuild=args.skip_frontend_rebuild)
     except (OSError, RuntimeError) as exc:
         message = f'Chopin Studio could not start. {exc}. See {log}.'
         print(message, file=sys.stderr)

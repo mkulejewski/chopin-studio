@@ -1,5 +1,12 @@
 # Validation history
 
+## 2026-12-15 — Deferred Linux desktop frontend builds
+
+- All 494 tests in the capped backend suite passed. Launcher fixtures cover
+  queuing without opening Studio, reuse of a running backend, skipping a queued
+  update for one launch, the capped pnpm/npm commands, installing assets before
+  entry HTML, and retaining the last working bundle after a failure.
+
 ## 2026-12-15 — Review selected chunks in Linux Learning
 
 - All 487 tests in the capped backend suite passed. The new regression plays

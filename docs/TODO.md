@@ -120,6 +120,7 @@ See [Android build, operation and acceptance](ANDROID_PORT.md).
 
 ## Completed startup updates
 
+- [x] Queue a capped Linux frontend rebuild during use and apply it on the next launch after shutdown. Keep a working installed bundle and retry the queue after a failed rebuild.
 - [x] Add executable `start.sh` in the project root, forwarding options to the existing launcher and resolving the project directory when started from elsewhere.
 - [x] Recover Linux desktop launch when the default loopback port is occupied. Reuse the running instance or reserve an alternate port and open its address.
 

@@ -16,6 +16,18 @@ Reviewed against the working tree on **2026-11-20**. Unchecked items below are d
 
 - [x] Open in Practice with a random Learnt piece. Keep the current piece when reopening during a recording.
 
+## Optional Linux interface usage study
+
+- [ ] Create a separate analytical build for personal use. Keep the measurement
+  code separate from recording and practice logic. Store results on the device,
+  default collection to off, and provide controls to enable, pause and clear it.
+- [ ] Count control activations and foreground time per panel. For common tasks,
+  measure the controls used and the number and order of screen changes through
+  confirmed completion. Include starting a review and returning to the lesson
+  within an ongoing Learning session, even when both actions stay in Learning.
+- [ ] Use frequent completed paths to identify and verify layout changes that
+  reduce presses and screen changes.
+
 ## Piano LED lighting
 
 - [ ] Add optional reactive lighting in Linux Practice so key LEDs follow the

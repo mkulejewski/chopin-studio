@@ -313,6 +313,13 @@ can finish a correct take for you. **Start the next attempt after a two-second
 review** starts the next range after a countdown. Otherwise, press **Start review**.
 Pausing an active take keeps the current range selected.
 
+After the final passage, **Review passage** lists the evaluated takes in score
+order. Choose a passage to see its **Played versus expected notes**, browse its
+measures from the beginning, inspect any note differences and download its MIDI.
+The same selector appears after a multi-passage **Review selected chunks** session.
+With automatic continuation enabled, you can wait until the entire review ends
+to inspect earlier passages.
+
 The chunk map also offers the learned range from the beginning or within the
 current section, depending on the lesson. Select **Include the current chunk**
 there to review the material currently being learned.

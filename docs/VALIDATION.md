@@ -1,5 +1,19 @@
 # Validation history
 
+## 2026-12-16 — Final multi-passage Learning comparison
+
+- All 159 focused backend tests passed. The review kept both saved takes across
+  a gap with manual and automatic continuation, including an earlier take with
+  pitch differences. The comparison also survived reopening Learning and the
+  first take falling out of Recent attempts.
+- The capped production build, 57 frontend unit tests and nine isolated
+  headless Chrome checks passed. The browser checks used synthetic results at
+  1920×1080, 1280×900 and 820×1180 and exercised passage selection, staff
+  navigation, note differences and MIDI links. Physical piano and touchscreen
+  acceptance remains open.
+- Installed the validated assets while Studio was stopped. The installed
+  index and its entry script match the tested build byte for byte.
+
 ## 2026-12-15 — Visible Learning review ranges
 
 - The capped production frontend build and all 53 frontend unit tests passed.

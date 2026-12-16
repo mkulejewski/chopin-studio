@@ -102,6 +102,9 @@
   border-color: #7d9569;
   background: #f2f6ed;
 }
+.learning-review-passage select {
+  min-height: 44px;
+}
 .learning-result ul {
   padding: 0;
   list-style: none;

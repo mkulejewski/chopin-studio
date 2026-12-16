@@ -19,7 +19,8 @@ export type Chunk = {
 export type Target = {
   review_measure_retry?: boolean;
   review_full_target?: Target;
-  review_mode?: "expanding" | "learned-passage" | "learned-passages" | "selected-chunks";
+  review_mode?:
+    "expanding" | "learned-passage" | "learned-passages" | "selected-chunks";
   passage_number?: number;
   passage_count?: number;
   chunk_count?: number;
@@ -64,6 +65,13 @@ export type Variant = {
   measure: number;
   original_pitch: number;
   spelling?: { step: string; alter: number; octave: number } | null;
+};
+export type LearningAttempt = {
+  id: string;
+  session_id: string | null;
+  status: string;
+  target: Target;
+  result: Result | null;
 };
 export type Snapshot = {
   lesson: {
@@ -122,13 +130,8 @@ export type Snapshot = {
   } | null;
   pending_at: number | null;
   progress: { completed: number; total: number };
-  history: {
-    id: string;
-    session_id: string | null;
-    status: string;
-    target: Target;
-    result: Result | null;
-  }[];
+  history: LearningAttempt[];
+  review_passage_attempts?: LearningAttempt[];
 };
 export type LearningProps = {
   pieces: Piece[];

@@ -1664,6 +1664,8 @@ def test_nocturne_reviews_connected_learned_passages_without_the_middle(app, aut
         client.post(base + '/start').raise_for_status()
         play(app.state.recorder, [1])
         next_passage = client.post(base + '/finish').raise_for_status().json()
+        first_take = next_passage['history'][0]
+        assert 'review_passage_attempts' not in next_passage
         assert not next_passage['history'][0]['result']['passed']
         assert next_passage['history'][0]['result']['error_count'] > 0
         assert (next_passage['target']['start'], next_passage['target']['end']) == (49, 74)
@@ -1681,10 +1683,17 @@ def test_nocturne_reviews_connected_learned_passages_without_the_middle(app, aut
         assert finished['target']['review_complete'] and finished['pending_at'] is None
         assert finished['history'][0]['result']['passed']
         assert [(row['target']['start'], row['target']['end']) for row in finished['history'][:2]] == [(49, 74), (0, 24)]
+        assert finished['review_passage_attempts'] == [first_take, finished['history'][0]]
+        for take, measure, count in zip(finished['review_passage_attempts'], [0, 49], [1, len(attacks(lesson('n15-1'), 49, 74))]):
+            projection = client.get(f"{base}/attempts/{take['id']}/staves", params={'first_measure': measure}).raise_for_status().json()
+            assert projection['expected_visible'] and projection['first_measure'] == measure
+            assert projection['played_attacks'] == count
         assert finished['profile'] == baseline['profile']
         assert finished['manual_chunks'] == baseline['manual_chunks']
         assert client.post(base + '/review/leave').json()['target'] == baseline['learning_target']
         assert client.get(base).json()['target'] == baseline['learning_target']
+        client.post(base + '/open').raise_for_status()
+        assert client.get(base).json()['review_passage_attempts'] == finished['review_passage_attempts']
 
 
 def test_opening_learning_prepares_all_ranges_with_no_learned_prefix(app):
@@ -1748,6 +1757,34 @@ def test_review_selected_chunks_skips_even_learned_chunks_outside_the_selection(
         assert finished['target']['review_complete']
         assert finished['profile'] == baseline['profile']
         assert finished['manual_chunks'] == baseline['manual_chunks']
+
+
+def test_passage_comparison_outlasts_recent_attempt_history(app):
+    base = '/api/learning/e25-1'
+    with TestClient(app) as client:
+        configure(client)
+        for index in (0, 2):
+            client.put(f'{base}/manual/{index}', json={'learnt': True}).raise_for_status()
+        client.post(base + '/review', json={'mode': 'learned-passages'}).raise_for_status()
+        play(app.state.recorder, [1])
+        first = client.post(base + '/finish').raise_for_status().json()['history'][0]
+        for _ in range(12):
+            client.post(base + '/start').raise_for_status()
+            client.post(base + '/pause').raise_for_status()
+        client.post(base + '/start').raise_for_status()
+        play(app.state.recorder, [1])
+        completed = client.post(base + '/finish').raise_for_status().json()
+        assert first not in completed['history']
+        assert completed['review_passage_attempts'] == [first, completed['history'][0]]
+
+        # A new run over the same ranges must link its own recordings.
+        client.post(base + '/review', json={'mode': 'learned-passages'}).raise_for_status()
+        play(app.state.recorder, [1])
+        new_first = client.post(base + '/finish').raise_for_status().json()['history'][0]
+        client.post(base + '/start').raise_for_status()
+        play(app.state.recorder, [1])
+        new_run = client.post(base + '/finish').raise_for_status().json()
+        assert new_run['review_passage_attempts'] == [new_first, new_run['history'][0]]
 
 
 def test_learned_passages_follow_selected_hand_and_exclude_cleared_chunks(app):

@@ -25,12 +25,14 @@ export function LearningStaves({
   attemptId,
   active,
   revealExpected,
+  initialMeasure = null,
   onFollowPage,
 }: {
   pieceId: string;
   attemptId: string;
   active: boolean;
   revealExpected: boolean;
+  initialMeasure?: number | null;
   onFollowPage?: (page: number | null) => void;
 }) {
   const followCallback = useRef(onFollowPage);
@@ -38,7 +40,7 @@ export function LearningStaves({
   const [projection, setProjection] = useState<Projection | null>(null);
   const [failure, setFailure] = useState("");
   const [view, setView] = useState<ScoreView>("overlay");
-  const [first, setFirst] = useState<number | null>(null);
+  const [first, setFirst] = useState(initialMeasure);
   const context = `${attemptId}:${active}:${revealExpected}`;
   const [renderedContext, setRenderedContext] = useState("");
   useEffect(() => {

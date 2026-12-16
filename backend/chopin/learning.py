@@ -262,6 +262,7 @@ class Learning:
             for row in history:
                 row['target'] = json.loads(row['target'])
                 row['result'] = json.loads(row['result']) if row['result'] else None
+            passage_attempts = self._completed_passage_attempts(history)
             return {'lesson': {k: v for k, v in bundle.items() if k not in ('measures', 'chunks')},
                     **({'default_chunks': bundle['chunks']} if self.desktop_plan and self.piece_id == 'n15-1' else {}),
                     'profile': profile, 'manual_chunks': manual_chunks, 'stages': sequence, 'automatic_ready': self.automatic_ready(), 'target': target, 'learning_target': learning_target, 'ready': ready,
@@ -273,8 +274,27 @@ class Learning:
                                   if self.desktop_plan else {})},
                     'source_notice': source_notice, 'active': self.active,
                     'pending_at': self.pending, 'history': history, 'controller_error': self.error,
+                    **({'review_passage_attempts': passage_attempts} if passage_attempts else {}),
                     'progress': {'completed': profile['stage_index'], 'total': len(sequence)},
                     'target_page': next((m['pdf_page'] for m in bundle['measures'] if target and m['number'] == target['start']), bundle['source']['pdf_pages'][0])}
+
+    def _completed_passage_attempts(self, history):
+        if not history or not (history[0]['result'] or {}).get('passage_review_complete'):
+            return []
+        final = history[0]
+        target = final['target'].get('review_full_target', final['target'])
+        previous_ids = target.get('previous_passage_attempt_ids', [])
+        if not previous_ids:
+            return []
+        # A long review can outlast the recent history window. Load its exact
+        # takes from storage in passage order, even after reopening Learning.
+        previous = self.store.query(
+            'SELECT a.* FROM json_each(?) AS passage JOIN learning_attempts AS a ON a.id=passage.value '
+            'WHERE a.piece_id=? ORDER BY passage.key', (json.dumps(previous_ids), self.piece_id))
+        for row in previous:
+            row['target'] = json.loads(row['target'])
+            row['result'] = json.loads(row['result'])
+        return [*previous, final]
 
     def select_hand(self, hand):
         if hand not in HANDS:
@@ -577,10 +597,13 @@ class Learning:
                 if remaining:
                     next_review = self._passage_review_assignment(
                         profile, remaining, passage_mode, passage_review['passage_number'] + 1)
+                    next_review['previous_passage_attempt_ids'] = [
+                        *passage_review.get('previous_passage_attempt_ids', []), active['id']]
                     review_advanced = True
                     result['notice'] += ' The next learned passage is ready to review.'
                 else:
                     next_review = {**passage_review, 'review_complete': True}
+                    result['passage_review_complete'] = True
                     result['notice'] += ' All passages in this review have a saved take.'
             # The desktop commits history and progress together. The phone
             # retains attempt evidence only in its memory-backed store.

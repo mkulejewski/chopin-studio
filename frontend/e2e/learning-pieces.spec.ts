@@ -304,6 +304,102 @@ test("Nocturne opens all learned passages and offers the full ending and selecte
   ).toBeVisible();
 });
 
+test("finished passage review compares the saved takes in score order", async ({
+  page,
+}) => {
+  const path = "/api/learning/n15-1";
+  await page.request.post("/api/learning/selection", {
+    data: { piece_id: "n15-1" },
+  });
+  const state = await (await page.request.get(path)).json();
+  const takes = [
+    { id: "opening", session_id: "opening-midi", start: 0, end: 24, count: 8 },
+    { id: "ending", session_id: "ending-midi", start: 49, end: 74, count: 20 },
+  ];
+  state.review_passage_attempts = takes.map((take, index) => ({
+    id: take.id,
+    session_id: take.session_id,
+    status: "evaluated",
+    target: {
+      ...state.target,
+      id: take.id,
+      kind: "review",
+      review_mode: "learned-passages",
+      start: take.start,
+      end: take.end,
+    },
+    result: {
+      passed: index === 1,
+      errors: index === 0 ? [{ kind: "extra", name: "C4", measure: 2 }] : [],
+      error_count: index === 0 ? 1 : 0,
+      played_attacks: take.count,
+    },
+  }));
+  state.history = [state.review_passage_attempts[1]];
+  state.target = { ...state.history[0].target, review_complete: true };
+  state.ready = state.automatic_ready = state.review.active = true;
+  state.active = state.pending_at = null;
+  await page.route(`**${path}`, (route) => route.fulfill({ json: state }));
+  await page.route(new RegExp(`${path}/attempts/[^/]+/staves`), (route) => {
+    const url = new URL(route.request().url());
+    const id = url.pathname.split("/").at(-2);
+    const take = takes.find((entry) => entry.id === id)!;
+    const measure = Number(url.searchParams.get("first_measure"));
+    return route.fulfill({
+      json: {
+        attempt_id: id,
+        active: false,
+        expected_visible: true,
+        played_attacks: take.count,
+        groups: [
+          {
+            measure,
+            beat: measure === 0 ? -1 : (measure - 1) * 4,
+            time: null,
+            expected: [60],
+            observed: id === "opening" ? [61] : [60],
+          },
+        ],
+        first_measure: measure,
+        last_measure: measure,
+        range_start: take.start,
+        range_end: take.end,
+      },
+    });
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Learning", exact: true }).click();
+  await expect(page.getByText("Passage review complete")).toBeVisible();
+  const picker = page.getByRole("combobox", { name: "Review passage" });
+  await expect(picker.locator("option")).toHaveText([
+    "Passage 1 of 2 · Measures Pickup–24",
+    "Passage 2 of 2 · Measures 49–74",
+  ]);
+  const staff = page.getByRole("region", { name: "Learning staff comparison" });
+  await expect(staff.getByText("Played versus expected notes")).toBeVisible();
+  await expect(
+    staff.getByRole("img", { name: "Expected and played notes on staves" }),
+  ).toBeVisible();
+  await expect(staff.getByText("8 played attacks · pickup")).toBeVisible();
+  await expect(page.getByText("Extra C4 · measure 2")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Download this attempt’s MIDI" }),
+  ).toHaveAttribute("href", "/api/sessions/opening-midi/midi");
+  await staff.getByRole("button", { name: "Next measure" }).click();
+  await expect(staff.getByText("8 played attacks · measure 1")).toBeVisible();
+
+  await picker.selectOption("ending");
+  await expect(staff.getByText("20 played attacks · measure 49")).toBeVisible();
+  await expect(page.getByText("Extra C4 · measure 2")).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "Download this attempt’s MIDI" }),
+  ).toHaveAttribute("href", "/api/sessions/ending-midi/midi");
+  await picker.selectOption("opening");
+  await expect(staff.getByText("8 played attacks · pickup")).toBeVisible();
+  await expect(page.getByText("Extra C4 · measure 2")).toBeVisible();
+});
+
 test("Heroic restores its separate routine, hand and startup selection", async ({
   page,
 }) => {

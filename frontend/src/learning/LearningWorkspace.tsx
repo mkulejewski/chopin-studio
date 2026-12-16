@@ -694,6 +694,7 @@ export function LearningWorkspace({
             )}
             {result && (
               <AttemptReview
+                key={data.history[0].id}
                 result={result}
                 data={data}
                 busy={busy}

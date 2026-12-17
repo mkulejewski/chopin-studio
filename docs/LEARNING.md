@@ -305,6 +305,10 @@ chunks for the selected hand. Tick the measures you want and press
 the next take starts at the next checked chunk in score order. Unchecked chunks
 are skipped even when they are already learned.
 
+After **Selected chunks reviewed** appears, press **Repeat selected review** in
+the main controls to record the same chunks again from the beginning. The new
+review uses the same hand and skips the same gaps. Each run keeps its own takes.
+
 **Review all learned passages** starts at the first learned range in score order
 and skips unlearnt measures. Each range has its own MIDI take and evaluation.
 Play a passage to its end and use **Finish & evaluate** to move on, even if the

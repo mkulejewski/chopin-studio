@@ -1721,7 +1721,11 @@ def test_opening_learning_prepares_all_ranges_with_no_learned_prefix(app):
         assert client.get(base).json()['target'] == prepared['target']
 
 
-def test_review_selected_chunks_skips_even_learned_chunks_outside_the_selection(app):
+@pytest.mark.parametrize(('selection', 'ranges'), [
+    ([4], [(4, 4)]),
+    ([4, 1, 0, 4], [(0, 1), (4, 4)]),
+])
+def test_review_selected_chunks_repeats_only_the_selected_ranges(app, selection, ranges):
     base = '/api/learning/e25-1'
     with TestClient(app) as client:
         configure(client)
@@ -1738,25 +1742,37 @@ def test_review_selected_chunks_skips_even_learned_chunks_outside_the_selection(
         }).status_code == 400
         assert app.state.recorder.active is None
 
-        opened = client.post(base + '/review', json={
-            **options, 'chunk_indices': [4, 1, 0, 4],
-        }).raise_for_status().json()
-        expected = [(chunks[0]['start'], chunks[1]['end']), (chunks[4]['start'], chunks[4]['end'])]
-        assert opened['target']['review_remaining'] == [list(expected[1])]
-        for number, (start, end) in enumerate(expected, 1):
-            target = opened['active']['target']
-            assert (target['start'], target['end']) == (start, end)
-            assert target['review_mode'] == 'selected-chunks'
-            assert (target['passage_number'], target['passage_count']) == (number, 2)
-            play(app.state.recorder, attacks(lesson(), start, end))
-            finished = client.post(base + '/finish').raise_for_status().json()
-            assert finished['history'][0]['result']['passed']
-            assert finished['pending_at'] is None
-            if number == 1:
-                opened = client.post(base + '/start').raise_for_status().json()
-        assert finished['target']['review_complete']
-        assert finished['profile'] == baseline['profile']
-        assert finished['manual_chunks'] == baseline['manual_chunks']
+        expected = [(chunks[first]['start'], chunks[last]['end']) for first, last in ranges]
+        recorded_ids = []
+        request_selection = selection
+        for _ in range(2):
+            opened = client.post(base + '/review', json={
+                **options, 'chunk_indices': request_selection,
+            }).raise_for_status().json()
+            assert opened['target']['review_remaining'] == [list(span) for span in expected[1:]]
+            take_ids = []
+            for number, (start, end) in enumerate(expected, 1):
+                target = opened['active']['target']
+                assert (target['start'], target['end']) == (start, end)
+                assert target['review_mode'] == 'selected-chunks'
+                assert (target['passage_number'], target['passage_count']) == (number, len(expected))
+                take_ids.append(opened['active']['id'])
+                play(app.state.recorder, attacks(lesson(), start, end))
+                finished = client.post(base + '/finish').raise_for_status().json()
+                assert finished['history'][0]['result']['passed']
+                assert finished['pending_at'] is None
+                if number < len(expected):
+                    opened = client.post(base + '/start').raise_for_status().json()
+            assert finished['target']['review_complete']
+            request_selection = finished['target']['review_chunk_indices']
+            assert request_selection == sorted(set(selection))
+            if len(expected) > 1:
+                assert [take['id'] for take in finished['review_passage_attempts']] == take_ids
+            assert not set(take_ids).intersection(recorded_ids)
+            recorded_ids.extend(take_ids)
+            assert {take['id'] for take in finished['history']} == set(recorded_ids)
+            assert finished['profile'] == baseline['profile']
+            assert finished['manual_chunks'] == baseline['manual_chunks']
 
 
 def test_passage_comparison_outlasts_recent_attempt_history(app):

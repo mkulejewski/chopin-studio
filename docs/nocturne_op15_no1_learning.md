@@ -92,8 +92,9 @@ that sequence when you open the lesson, with a separate take for each passage.
 Choose **Review 49–74** from the visible range buttons for the complete ending,
 including the first measure of the return on PDF page 24. For your own selection,
 expand **Review selected chunks**, tick the chunks to include, then press
-**Start selected review**. You can also select a single learnt chunk in the chunk map. Reviews
-preserve course progress and the current streak.
+**Start selected review**. After finishing, press **Repeat selected review**
+to record the same chunks again from the beginning. You can also select a single
+learnt chunk in the chunk map. Reviews preserve course progress and the current streak.
 
 ## Chunk division
 

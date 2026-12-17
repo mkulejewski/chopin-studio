@@ -179,6 +179,8 @@ export function LearningControls({
 }: Props) {
   const review = target?.review_full_target ?? target;
   const selectedReview = review?.review_mode === "selected-chunks";
+  const repeatChunks =
+    selectedReview && review.review_complete && review.review_chunk_indices;
   const passageReview =
     review?.review_mode === "learned-passages" || selectedReview
       ? review
@@ -293,6 +295,24 @@ export function LearningControls({
               </Button>
             )}
           </>
+        ) : repeatChunks ? (
+          <Button
+            className="primary"
+            disabled={
+              busy || !data.ready || !!data.pending_at || editing || !!rule
+            }
+            data-usage-action="review-selected"
+            onClick={() =>
+              void run("/review", {
+                mode: "selected-chunks",
+                chunk_indices: repeatChunks,
+                generation: data.profile.generation,
+              })
+            }
+          >
+            <RotateCcw size={18} />
+            Repeat selected review
+          </Button>
         ) : (
           target &&
           !passageReview?.review_complete && (

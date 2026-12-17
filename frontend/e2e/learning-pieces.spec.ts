@@ -193,12 +193,22 @@ test("Nocturne opens all learned passages and offers the full ending and selecte
   await page.route(`**${path}/open`, (route) => {
     snapshot.review.active = true;
     snapshot.target = defaultReview;
+    snapshot.active = null;
     return route.fulfill({ json: { opened: true } });
   });
   await page.route(`**${path}`, (route) => route.fulfill({ json: snapshot }));
-  await page.route(`**${path}/review`, (route) =>
-    route.fulfill({ json: snapshot }),
-  );
+  await page.route(`**${path}/review`, (route) => {
+    if (snapshot.target.review_complete) {
+      snapshot.target = {
+        ...defaultReview,
+        start: 0,
+        end: 4,
+        review_mode: "selected-chunks",
+      };
+      snapshot.active = { id: "repeated-take", target: snapshot.target };
+    }
+    return route.fulfill({ json: snapshot });
+  });
   await page.goto("/");
   const learning = page.getByRole("button", { name: "Learning", exact: true });
   const opening = page.waitForRequest(`**${path}/open`);
@@ -289,11 +299,42 @@ test("Nocturne opens all learned passages and offers the full ending and selecte
     page.waitForRequest((request) => request.url().endsWith(`${path}/review`)),
     startSelected.tap(),
   ]);
-  expect(chunksRequest.postDataJSON()).toEqual({
+  const selection = {
     mode: "selected-chunks",
     chunk_indices: [0, snapshot.profile.chunks.length - 1],
     generation: snapshot.profile.generation,
+  };
+  expect(chunksRequest.postDataJSON()).toEqual(selection);
+
+  const repeat = controls.getByRole("button", {
+    name: "Repeat selected review",
   });
+  await expect(repeat).toHaveCount(0);
+  await disclosure.tap();
+  await expect(picker).toHaveCount(0);
+  // Simulate the final passage finishing without requiring a piano or a score scan.
+  snapshot.target = {
+    ...defaultReview,
+    start: 71,
+    end: 74,
+    review_mode: "selected-chunks",
+    passage_number: 2,
+    review_complete: true,
+    review_chunk_indices: selection.chunk_indices,
+  };
+  await expect(controls.getByText("Selected chunks reviewed.")).toBeVisible();
+  const [repeatRequest] = await Promise.all([
+    page.waitForRequest((request) => request.url().endsWith(`${path}/review`)),
+    repeat.tap(),
+  ]);
+  expect(repeatRequest.postDataJSON()).toEqual(selection);
+  await expect(
+    controls.getByText("Measures Pickup–4", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    controls.getByRole("button", { name: "Finish & evaluate" }),
+  ).toBeVisible();
+  await expect(repeat).toHaveCount(0);
   await page.getByRole("button", { name: "Exit score fullscreen" }).tap();
   await page.getByRole("button", { name: "Practice", exact: true }).click();
   const reopening = page.waitForRequest(`**${path}/open`);

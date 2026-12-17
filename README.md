@@ -50,7 +50,7 @@ PDF score collections, imported MusicXML references and sound libraries are **no
 - Set repetition counts, automatically finish correct passages and continue to the next attempt, or finish, pause and restart manually.
 - Opening Learning prepares **Start review** for all learned passages in score order, skipping gaps. Individual learned ranges are shown directly. **Return to learning** resumes your saved assignment.
 - After the final **Finish & evaluate** in a multi-passage review, choose any recorded passage under **Review passage** to see its **Played versus expected notes** and note differences.
-- Expand **Review selected chunks** below the range buttons, tick the learned ranges you want, then press **Start selected review**. Studio plays only those chunks in score order.
+- Expand **Review selected chunks** below the range buttons, tick the learned ranges you want, then press **Start selected review**. After finishing, press **Repeat selected review** to start a fresh take from the first checked range.
 - During a take, the live staff and attempt controls stay in view when you scroll other Learning options, including in score fullscreen. The staff advances after you play the current measure's required notes. Hidden recall shows the pitches you play, and a peek reveals the score.
 - Save personal note adaptations, correct individual local reference notes, or explicitly count a take or stage by your own assessment. Automatic results and past attempts remain in history.
 - Use the middle pedal to repeat an attempt and keep the score beside an adjustable controls panel, including in fullscreen. Learning preloads and renders the assigned PDF pages during hidden recall, keeping them concealed until you peek or return to visible study.

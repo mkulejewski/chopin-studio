@@ -193,13 +193,15 @@ class Learning:
             return [start, end]
         return None
 
-    def _passage_review_assignment(self, profile, spans, mode, passage_number=1):
+    def _passage_review_assignment(self, profile, spans, mode, passage_number=1, *, chunk_indices=None):
         (start, end), *remaining = spans
         target = self.review_assignment(profile, start, end)
         target.update(id=f"{target['id']}:{mode}", focus='Recall this connected learned passage.', review_mode=mode)
         if mode in PASSAGE_SEQUENCE_MODES:
             target.update(review_remaining=remaining, passage_number=passage_number,
                           passage_count=passage_number + len(remaining))
+        if chunk_indices is not None:
+            target['review_chunk_indices'] = chunk_indices
         return target
 
     def snapshot(self, *, opening=False):
@@ -408,6 +410,7 @@ class Learning:
                            for i in selected):
                         raise ValueError('Every selected chunk must be learned for the current hand.')
                     passages = self._learned_passages(profile['chunks'], selected)
+                    chunk_indices = sorted(selected)
                 elif passage_end is not None:
                     passages = [[passage_start, passage_end]] if any(
                         start <= passage_start <= passage_end <= end for start, end in passages) else []
@@ -415,7 +418,8 @@ class Learning:
                     passages = [span for span in passages if span[0] == passage_start]
                 if not passages:
                     raise ValueError('No matching learned passage. Choose one of the currently learned ranges.')
-                self.review_target = self._passage_review_assignment(profile, passages, mode)
+                self.review_target = self._passage_review_assignment(
+                    profile, passages, mode, chunk_indices=chunk_indices)
                 self.pending = None
                 return self.start()
             start = snap['review']['current_start'] if include_current else snap['review']['learned_start']
@@ -596,7 +600,8 @@ class Learning:
                 remaining = passage_review['review_remaining']
                 if remaining:
                     next_review = self._passage_review_assignment(
-                        profile, remaining, passage_mode, passage_review['passage_number'] + 1)
+                        profile, remaining, passage_mode, passage_review['passage_number'] + 1,
+                        chunk_indices=passage_review.get('review_chunk_indices'))
                     next_review['previous_passage_attempt_ids'] = [
                         *passage_review.get('previous_passage_attempt_ids', []), active['id']]
                     review_advanced = True

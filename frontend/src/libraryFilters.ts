@@ -20,6 +20,27 @@ export const tags = [
 ] as const;
 export type Tag = (typeof tags)[number];
 export const learnt = (p: Piece) => p.mastery != null || Boolean(p.forgotten);
+const unplannedStatus = "To explore";
+
+export function repertoireStatusLabel(status: string) {
+  return status === unplannedStatus ? "Unplanned" : status;
+}
+
+function matchesRepertoireScope(piece: Piece, scope: string) {
+  switch (scope) {
+    case "All":
+      return true;
+    case "Learnt":
+      return learnt(piece);
+    case "Planned":
+      return (
+        piece.practice_status === "Planned" || piece.practice_status === "Next"
+      );
+    default:
+      return repertoireStatusLabel(piece.practice_status) === scope;
+  }
+}
+
 export function libraryMatches(
   p: Piece,
   composer: string,
@@ -52,8 +73,7 @@ export function libraryMatches(
   return (
     (!composer || p.composer === composer) &&
     (!genre || p.genre === genre) &&
-    (status === "All" ||
-      (status === "Learnt" ? learnt(p) : p.practice_status === status)) &&
+    matchesRepertoireScope(p, status) &&
     (!selected.length || selected.some((tag) => matches[tag])) &&
     [
       p.title,
@@ -83,14 +103,14 @@ export function newPiece(composer: string): Piece {
     end_page: null,
     printed_page: "",
     favourite: 0,
-    practice_status: "To explore",
+    practice_status: unplannedStatus,
     notes: "",
     view: "{}",
     catalogue_path: "",
     mastery: null,
     liking: 0,
     forgotten: false,
-    intent: "To explore",
+    intent: unplannedStatus,
     preferred_edition: "",
     reference_count: 0,
   };

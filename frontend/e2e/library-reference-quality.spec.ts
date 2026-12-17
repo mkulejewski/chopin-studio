@@ -54,13 +54,25 @@ test("Library opens to learnt scores, including forgotten pieces", async ({
     "Learning",
     "Maintaining",
     "Review",
-    "Next",
     "Planned",
+    "Next",
     "Dream",
+    "Unplanned",
   ]);
   for (const name of ["Composers", "Genres", "Score tags"]) {
     await expect(page.getByRole("group", { name })).toBeVisible();
   }
+  const nextWaltz = page.locator('[data-piece-id="w64-1"]');
+  await scope.getByRole("button", { name: "Planned", exact: true }).tap();
+  await expect(planned).toBeVisible();
+  await expect(nextWaltz).toBeVisible();
+  await scope.getByRole("button", { name: "Next", exact: true }).tap();
+  await expect(planned).toHaveCount(0);
+  await expect(nextWaltz).toBeVisible();
+  await scope.getByRole("button", { name: "Unplanned", exact: true }).tap();
+  await expect(page.locator("article[data-piece-id]")).toHaveCount(0);
+  await learnt.tap();
+
   await page.getByRole("button", { name: "Waltzes", exact: true }).tap();
   await page.getByRole("button", { name: "Show fewer filters" }).tap();
   await expect(scope.getByRole("button")).toHaveText(["All", "Learnt"]);
@@ -73,7 +85,6 @@ test("Library opens to learnt scores, including forgotten pieces", async ({
   await page.getByRole("textbox", { name: "Search pieces" }).fill("64");
   await expect(maintained).toBeVisible();
   await expect(forgotten).toHaveCount(0);
-  const nextWaltz = page.locator('[data-piece-id="w64-1"]');
   await expect(nextWaltz).toHaveCount(0);
   await all.tap();
   await expect(nextWaltz).toBeVisible();

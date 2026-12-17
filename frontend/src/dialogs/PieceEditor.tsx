@@ -2,6 +2,7 @@ import { Check } from "lucide-react";
 import React from "react";
 import { TouchButton } from "../TouchButton";
 import { api, json, type Piece, type Volume } from "../api";
+import { repertoireStatusLabel } from "../libraryFilters";
 
 type Props = {
   run: (action: () => Promise<unknown>) => Promise<void>;
@@ -126,11 +127,13 @@ export function PieceEditor({
               "Maintaining",
               "Resting",
               "Review",
-              "Next",
               "Planned",
+              "Next",
               "Dream",
             ].map((v) => (
-              <option key={v}>{v}</option>
+              <option key={v} value={v}>
+                {repertoireStatusLabel(v)}
+              </option>
             ))}
           </select>
         </label>
@@ -215,12 +218,14 @@ export function PieceEditor({
               "Learning",
               "Maintaining",
               "Review",
-              "Next",
               "Planned",
+              "Next",
               "Dream",
               "To explore",
             ].map((s) => (
-              <option key={s}>{s}</option>
+              <option key={s} value={s}>
+                {repertoireStatusLabel(s)}
+              </option>
             ))}
           </select>
         </label>

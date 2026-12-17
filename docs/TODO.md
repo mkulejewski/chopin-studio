@@ -254,7 +254,8 @@ Learning queue above remains unchanged.
 - [x] Automatically enhance saved Linux microphone and recorded piano audio, including older takes. Offer Original and Enhanced playback and downloads while keeping analysis on the source audio.
 - [x] Show saved pitch scores in the Linux Recordings Library for both kinds of digital score, with coverage, source and an edition-review caveat for unreviewed scores. Rank audio recordings by descending score within each piece.
 - [x] Select one preferred MusicXML score for Linux Practice and keep superseded files as historical evidence.
-- [ ] Extend the Score Library to **All / Whitelisted / Learnt**. **All** should cover every Chopin work and all other works in the library. **Whitelisted** should be the personal learning wishlist, initially the pieces currently listed. **Learnt** should show pieces flagged as learnt, including forgotten ones.
+- [x] Include **Next** priorities in the **Planned** Score Library filter and offer a separate **Next** filter. Add **Unplanned** for new catalogue entries and existing works marked **To explore**.
+- [ ] Add a **Whitelisted** view for the personal learning wishlist, initially populated with the original 44-work repertoire. Expand **All** to cover the full Chopin catalogue alongside works by other composers.
 - [ ] Integrate a reviewed local OMR/scan-to-MusicXML workflow, retaining sources, corrections and unresolved notation. Importing externally prepared MusicXML already works.
 - [x] Export standalone MusicXML for Nocturnes Op. 9 Nos. 1–2 and Op. 72 No. 1 with selected Paderewski corrections and a measure-specific change manifest.
 - [ ] Complete the both-staff Paderewski audits for Op. 9 Nos. 1–2 and Op. 72 No. 1 before marking the revised scores as Reviewed. The scope is digital score references.

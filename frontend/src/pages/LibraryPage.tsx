@@ -18,6 +18,7 @@ import {
   knownComposers,
   libraryMatches,
   newPiece,
+  repertoireStatusLabel,
   tags,
   learnt as isLearnt,
   type Tag,
@@ -88,9 +89,10 @@ const extraScopes = [
   "Learning",
   "Maintaining",
   "Review",
-  "Next",
   "Planned",
+  "Next",
   "Dream",
+  "Unplanned",
 ];
 
 function PerformanceSummary({ performance }: { performance: Performance }) {
@@ -580,7 +582,7 @@ export function LibraryPage({
                     )}
                     <p>
                       {[
-                        p.practice_status,
+                        repertoireStatusLabel(p.practice_status),
                         p.mastery != null && `Level ${p.mastery}`,
                         p.favourite ? "Favourite" : "",
                       ]

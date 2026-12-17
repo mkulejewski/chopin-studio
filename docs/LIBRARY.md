@@ -8,6 +8,8 @@ On Linux, a **Learnt** bookmark appears on cards with a saved personal learning 
 
 Score Library initially selects **Chopin** and **Learnt**. Composer choice persists. Choose **All** in the status row to see every status for the selected composer or **Clear all** for the whole catalogue. Search, composer, genre, status and score tags work together. Multiple tags match any selected tag.
 
+Choose **Show more filters** to see all repertoire statuses. **Planned** shows the full plan, including works marked **Next**, while **Next** shows just the immediate priorities. **Unplanned** is the default for new works and includes entries previously labelled **To explore**. Set a work's priority or return it to **Unplanned** in **Edit**.
+
 ## Performance summary
 
 Linux score cards show the recording date, strict pitch score, reference coverage, reference quality and inferred quarter-note tempo for the **Best complete take**. The highest pitch score wins, with ties going to the most recent performance. The pitch score combines pitch precision and recall. Tempo is a separate estimate in BPM and may be unavailable.

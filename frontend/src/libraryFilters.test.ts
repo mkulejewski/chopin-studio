@@ -85,6 +85,36 @@ describe("Score Library filters", () => {
     ).toBe(false);
   });
 
+  it.each([
+    ["Planned", "Planned", true],
+    ["Planned", "Next", true],
+    ["Next", "Next", true],
+    ["Next", "Planned", false],
+    ["Planned", "Dream", false],
+    ["Unplanned", "To explore", true],
+    ["Unplanned", "Unplanned", true],
+    ["Unplanned", "Planned", false],
+    ["Unplanned", "Next", false],
+    ["Unplanned", "Dream", false],
+  ])(
+    "matches the %s scope against %s status (%s)",
+    (scope, status, expected) => {
+      expect(
+        libraryMatches(
+          { ...piece, practice_status: status },
+          "",
+          "",
+          scope,
+          "",
+          [],
+          undefined,
+          [],
+          new Set(),
+        ),
+      ).toBe(expected);
+    },
+  );
+
   it("finds a reviewed Learning study without an imported MusicXML file", () => {
     expect(
       libraryMatches(
